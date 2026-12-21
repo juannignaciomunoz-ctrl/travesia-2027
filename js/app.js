@@ -47,6 +47,25 @@ function descargar(nombre, contenido, tipo) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+const botonAyuda = clave => `<button class="btn-icono ayuda-btn" data-a="abrirSheet" data-tipo="ayuda" data-clave="${clave}" aria-label="Ayuda">❔</button>`;
+
+function tarjetaEstaSemana(enHoja = false) {
+  const p = D.PLAN_POR_ID[E.perfil.aldeaActual];
+  const f = hoy();
+  const foco = D.FOCO_TRIMESTRE[L.trimestre(f)];
+  const curso = (E.cursos || []).find(c => f >= c.inicio && f <= c.fin);
+  const proximoCurso = (E.cursos || []).filter(c => c.inicio > f).sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
+  const sociales = Object.entries(D.ESCALERAS).map(([k, e]) => `<li><span class="ayuda-ic">🙋</span><div><strong>${esc(e.nombre)}</strong><p>${esc(e.peldanos[E.escaleras[k]?.peldano ?? 0])}</p></div></li>`).join('');
+  return `<section class="${enHoja ? '' : 'tarjeta esta-semana'}">
+    ${enHoja ? '' : '<h3>📌 Esta semana</h3>'}
+    <ul class="ayuda">
+      ${p && !E.perfil.temporadaSinLectura ? `<li><span class="ayuda-ic">📖</span><div><strong>Leer · semana ${p.semana}: ${esc(p.tema)}</strong><p>${esc(p.texto)}</p><p>🎬 ${esc(p.obra)}</p><p class="pregunta">${esc(p.preguntaBloque)}</p></div></li>` : ''}
+      ${sociales}
+      <li><span class="ayuda-ic">🎓</span><div><strong>Cursos</strong><p>${curso ? esc(curso.titulo) : proximoCurso ? `Empieza el ${esc(fmtDia(proximoCurso.inicio))}: ${esc(proximoCurso.titulo)}` : 'Ninguno por ahora'}</p></div></li>
+      <li><span class="ayuda-ic">🧭</span><div><strong>Foco · ${esc(foco.nombre.toLowerCase())}</strong><p>💼 ${esc(foco.trabajo)}</p><p>⛰️ ${esc(foco.montana)}</p><p>🤝 ${esc(foco.gente)}</p></div></li>
+    </ul></section>`;
+}
+
 const cabeceraPagina = titulo => `<header class="barra-pagina"><button class="btn-icono" data-a="atras" aria-label="Volver">←</button><h2>${esc(titulo)}</h2></header>`;
 
 // ───────────────────────── luces y campamentos ─────────────────────────
@@ -283,7 +302,11 @@ function vistaSendero() {
   <div class="dock">
     ${pista ? `<p class="pildora">${esc(pista)}</p>` : ''}
     ${si && d.energia ? `<p class="pildora si">Si ${esc(si.si)} → ${esc(si.entonces)}</p>` : ''}
-    <button class="fab" data-a="abrirRegistro" aria-label="Registrar">＋</button>
+    <div class="dock-fila">
+      <button class="dock-btn" data-a="abrirSheet" data-tipo="estaSemana">📌<span>Esta semana</span></button>
+      <button class="fab" data-a="abrirRegistro" aria-label="Registrar lo de hoy">＋</button>
+      <button class="dock-btn" data-a="abrirSheet" data-tipo="ayuda" data-clave="sendero">❔<span>Ayuda</span></button>
+    </div>
   </div>`;
 }
 
@@ -319,9 +342,9 @@ function ficha(tipo, f) {
   const n = d.acciones.filter(a => a.tipo === tipo).length;
   const lleno = !L.puedeAgregar(d, tipo);
   const menu = (E.semanas[L.semanaISO(f).id]?.menu || []).includes(tipo);
-  const etiqueta = tipo === 'aldea' && E.perfil.aldeaActual ? `Aldea S${D.PLAN_POR_ID[E.perfil.aldeaActual]?.semana ?? ''}` : fi.corto;
+  const etiqueta = tipo === 'aldea' && E.perfil.aldeaActual ? `Lectura S${D.PLAN_POR_ID[E.perfil.aldeaActual]?.semana ?? ''}` : fi.corto;
   return `<button class="ficha ${n ? 'hecha' : ''} ${menu ? 'menu' : ''}" data-a="${def.subflujo ? 'abrirSheet' : 'agregar'}" data-tipo="${tipo}" ${lleno ? 'disabled' : ''} aria-label="${esc(def.nombre)}${n ? `, registrado ${n}` : ''}">
-    <span class="ficha-ic">${fi.icono}</span><span class="ficha-txt">${esc(etiqueta)}</span>
+    <span class="ficha-ic">${fi.icono}</span><span class="ficha-txt">${esc(etiqueta)}</span><span class="ficha-sub">${esc(fi.sub)}</span>
     ${n ? `<span class="insignia">${def.tope > 1 ? n : '✓'}</span>` : `<span class="mas-destellos">+${def.destellos}✦</span>`}</button>`;
 }
 
@@ -332,12 +355,15 @@ function vistaRegistro() {
   const fichas = FICHAS_ORDEN.filter(t => !(t === 'aldea' && E.perfil.temporadaSinLectura) && !(t === 'curso' && !cursoVigente(f)));
   return `
     <div class="tarjeta-cab"><h3>${esHoy ? 'Hoy' : esc(fmtDia(f))}</h3>
-      ${esHoy ? `<button class="enlace" data-a="abrirSheet" data-tipo="otroDia">Otro día</button>` : `<button class="enlace" data-a="volverHoy">Volver a hoy</button>`}</div>
+      <span>${esHoy ? `<button class="enlace" data-a="abrirSheet" data-tipo="otroDia">Otro día</button>` : `<button class="enlace" data-a="volverHoy">Volver a hoy</button>`}${botonAyuda('registro')}</span></div>
+    <h4 class="paso-titulo">1 · ¿Cómo amaneces?</h4>
     ${bloqueAmanezco(f)}
+    <h4 class="paso-titulo">2 · ¿Qué hiciste ${esHoy ? 'hoy' : 'ese día'}? <span class="suave">toca lo que hiciste</span></h4>
     <div class="fichas">${fichas.map(t => ficha(t, f)).join('')}</div>
+    <h4 class="paso-titulo">3 · Para mañana <span class="suave">opcional</span></h4>
     <div class="fila2 manana">
-      <button class="btn ${d.manana?.cerro ? 'activo' : ''}" data-a="manana" data-k="cerro">⛰️ Cerro mañana</button>
-      <button class="btn ${d.manana?.importante ? 'activo' : ''}" data-a="manana" data-k="importante">⭐ Mañana importa</button>
+      <button class="btn con-sub ${d.manana?.cerro ? 'activo' : ''}" data-a="manana" data-k="cerro">⛰️ Cerro mañana<small>hoy descansar cuenta</small></button>
+      <button class="btn con-sub ${d.manana?.importante ? 'activo' : ''}" data-a="manana" data-k="importante">⭐ Día importante<small>dormir temprano</small></button>
     </div>
     ${d.acciones.length ? `<details class="registrado"><summary>Registrado: ${d.acciones.length}</summary><ul class="registro">${d.acciones.map(a => `<li><span>${esc(descAccion(a))}</span><button class="btn-icono" data-a="quitar" data-id="${a.id}" aria-label="Quitar ${esc(descAccion(a))}">✕</button></li>`).join('')}</ul></details>` : ''}
     <div class="fila2 pie-hoja">
@@ -413,7 +439,8 @@ function vistaCierre() {
         <span class="metros-sem">${sem.cerrada ? '✓ cerrada' : 'abierta'} · ${L.metrosSemana(sem)} m</span></div>
       <button class="btn cuadrado" data-a="semanaNav" data-d="1" aria-label="Semana siguiente" ${esFutura ? 'disabled' : ''}>›</button>
     </div>
-    <p class="suave centro-txt">Borde punteado = sugerencia. Tú decides.</p>
+    <div class="tarjeta-cab"><h3>¿Cómo te fue esta semana en cada área?</h3>${botonAyuda('semana')}</div>
+    <p class="suave">● Avancé · ◐ Algo · ☾ Pausa elegida. El borde punteado es una sugerencia según lo que registraste.</p>
     ${filas}
     <button class="btn ancho" data-a="toggleOpcionales">${ui.verOpcionales ? 'Ocultar extras' : '＋ Logro, energía, menú y si-entonces'}</button>
     ${ui.verOpcionales ? opcionales : ''}
@@ -444,7 +471,7 @@ function vistaProgreso() {
     <p class="leyenda"><span><span class="hm-celda hm-avance">●</span> Avancé</span><span><span class="hm-celda hm-algo">◐</span> Algo</span><span><span class="hm-celda hm-pausa">☾</span> Pausa</span><span><span class="hm-celda"></span> Sin marcar</span></p>
     <h3>🧭 Foco: ${esc(foco.nombre.toLowerCase())}</h3>
     <dl class="foco"><dt>💼 Trabajo</dt><dd>${esc(foco.trabajo)}</dd><dt>📖 Estudio</dt><dd>${esc(foco.estudio)}</dd><dt>⛰️ Montaña y deporte</dt><dd>${esc(foco.montana)}</dd><dt>🤝 Gente</dt><dd>${esc(foco.gente)}</dd></dl>
-    <h3>📝 Cierre para la consolidación</h3>
+    <h3>📝 Resumen para tu consolidación <span class="suave">días 1 y 15</span></h3>
     <div class="fila2"><button class="btn" data-a="cierre" data-n="2">2 semanas</button><button class="btn" data-a="cierre" data-n="4">4 semanas</button></div>
     ${ui.textoCierre ? `<textarea class="campo alto" readonly>${esc(ui.textoCierre)}</textarea>
       <div class="fila2"><button class="btn" data-a="copiarCierre">Copiar</button><button class="btn" data-a="descargarCierre">Descargar .txt</button></div>` : ''}`;
@@ -466,9 +493,11 @@ function vistaAtlas() {
   }).join('');
   return `
   <main class="pantalla con-nav atlas">
-    <h2>✨ Libertad, voluntad y destino</h2>
+    <div class="tarjeta-cab"><h2>✨ Atlas</h2>${botonAyuda('atlas')}</div>
+    ${tarjetaEstaSemana()}
+    <h2>Libertad, voluntad y destino</h2>
     ${plan(1)}
-    <h2>✨ Poder, territorio y comunidad</h2>
+    <h2>Poder, territorio y comunidad</h2>
     ${plan(2)}
   </main>`;
 }
@@ -482,7 +511,7 @@ function vistaMochila() {
   ];
   return `
   <main class="pantalla con-nav">
-    <h2>🎒 Mochila</h2>
+    <div class="tarjeta-cab"><h2>🎒 Mochila</h2>${botonAyuda('mochila')}</div>
     <div class="mosaico">${items.map(([p, ic, t]) => `<button class="tesela" data-a="irPagina" data-p="${p}"><span class="tesela-ic">${ic}</span><span>${t}</span></button>`).join('')}</div>
   </main>`;
 }
@@ -598,7 +627,7 @@ function vistaSheet() {
     const esc_ = D.ESCALERAS[s.escalera];
     const actual = E.escaleras[s.escalera]?.peldano ?? 0;
     const bandas = k => `<div class="fila5">${L.BANDAS_ANSIEDAD.map(b => `<button class="btn cuadrado ${s[k] === b ? 'activo' : ''}" data-a="sheetSet" data-k="${k}" data-v="${b}">${b}</button>`).join('')}</div>`;
-    cuerpo = `<h3>🙋 Peldaño</h3>
+    cuerpo = `<h3>🙋 Ejercicio social</h3><p class="suave">Elige la escalera. El ejercicio que te toca aparece abajo.</p>
       <div class="fila3">${Object.entries(D.ESCALERAS).map(([k, e]) => `<button class="btn ${s.escalera === k ? 'activo' : ''}" data-a="sheetSet" data-k="escalera" data-v="${k}">${esc(e.nombre.split(' ')[0])}</button>`).join('')}</div>
       <p class="peldano-txt">${esc(esc_.peldanos[actual])}</p>
       <p class="etiqueta">Ansiedad antes</p>${bandas('antes')}
@@ -644,6 +673,12 @@ function vistaSheet() {
     cuerpo = `<p class="etiqueta">Plan ${p.plan} · Semana ${p.semana}${est ? ` · ${est === 'previa' ? 'recorrida antes' : 'visitada'}` : ''}</p>
       <h3>${esc(p.tema)}</h3><p>📖 ${esc(p.texto)}</p><p>🎬 ${esc(p.obra)}</p><p class="pregunta">${esc(p.preguntaBloque)}</p>
       ${E.perfil.aldeaActual === s.id ? '<p class="suave">Es tu aldea en curso.</p>' : `<button class="btn primario ancho" data-a="fijarAldea" data-id="${s.id}">Fijar como aldea en curso</button>`}`;
+  } else if (s.tipo === 'ayuda') {
+    const a = D.AYUDA[s.clave];
+    cuerpo = `<h3>❔ ${esc(a.titulo)}</h3><ul class="ayuda">${a.items.map(([ic, t, x]) => `<li><span class="ayuda-ic">${ic}</span><div><strong>${esc(t)}</strong><p>${esc(x)}</p></div></li>`).join('')}</ul>
+      <button class="btn primario ancho" data-a="cerrarSheet">Entendido</button>`;
+  } else if (s.tipo === 'estaSemana') {
+    cuerpo = `<h3>📌 Esta semana</h3>${tarjetaEstaSemana(true)}<button class="btn primario ancho" data-a="cerrarSheet">Listo</button>`;
   } else if (s.tipo === 'ofertaPeldano') {
     cuerpo = `<div class="fragmento"><span class="frag-ic">🙋</span><h3>Este peldaño ya pesa poco</h3><p>Tus 2 últimos intentos tuvieron ansiedad máxima de 3 o menos. ¿Ves el siguiente?</p></div>
       <div class="fila2"><button class="btn" data-a="cerrarSheet">Todavía no</button><button class="btn primario" data-a="subirPeldano" data-k="${s.escalera}">Ver el siguiente</button></div>`;
@@ -749,7 +784,7 @@ const A = {
 
   abrirSheet: d => {
     if ((d.tipo === 'peldano' || d.tipo === 'ahorroO') && !L.puedeAgregar(diaDe(fechaRegistro()), d.tipo)) return;
-    ui.sheet = { tipo: d.tipo, desde: d.desde, escalera: ui.ultimaEscalera || 'club', volverRegistro: ui.sheet?.tipo === 'registro' };
+    ui.sheet = { tipo: d.tipo, desde: d.desde, clave: d.clave, escalera: ui.ultimaEscalera || 'club', volverRegistro: ui.sheet?.tipo === 'registro' };
     render();
   },
   cerrarSheet: () => {
@@ -769,7 +804,7 @@ const A = {
       const max = D.ESCALERAS[s.escalera].peldanos.length - 1;
       ui.sheet = L.ofrecerSiguientePeldano(L.registrosEscalera(E, s.escalera), peldano) && peldano < max ? { tipo: 'ofertaPeldano', escalera: s.escalera, volverRegistro: true } : { tipo: 'registro' };
     });
-    toast('🙋 Peldaño registrado · +3 ✦');
+    toast('🙋 Ejercicio social registrado · +3 ✦');
   },
   subirPeldano: d => cambiar(() => {
     const max = D.ESCALERAS[d.k].peldanos.length - 1;

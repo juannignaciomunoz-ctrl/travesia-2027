@@ -193,7 +193,7 @@ Pregunta guía: ¿cómo los sistemas de poder (el Estado, el mercado o un movimi
 ## 7. Hábitos y reglas de salud vigentes
 
 - **Entrenamiento:** BodBot martes y jueves de 18:00 a 20:00, y el sábado temprano o cerro. Viernes de descanso si hay cerro el sábado.
-- **Mano:** tengo una lesión en el pulgar. Antes de cargarla (cerro con bastones, juegos), reviso el semáforo de rigidez. El juego nuevo no debe pedir uso intensivo de la mano ni sesiones largas con el pulgar.
+- **Mano:** el pulgar ya está bien (21-12-2026). El juego puede usar gestos normales. Si vuelve la rigidez, el semáforo de la mano queda como registro opcional dentro del juego.
 - **Brawl Stars:** máximo 10 partidas al día, en bloques de 3 a 4 con al menos 2 horas entre bloques.
 - **Sueño:** protocolo de descanso y energía en curso. Antes de días importantes duermo poco, y con poco sueño sube la ansiedad.
 - **Herramientas que el juego puede reforzar:** medir cada mañana la energía y decidir cuánto hacer según eso; una lista semanal pequeña y movible; frente a la autocrítica, reparar con tres preguntas (qué pasó, qué reparo y qué hago distinto), y ahí termina.
@@ -243,7 +243,7 @@ Me gusta más o menos como está hecha, y varias piezas sirven para el juego:
 
 ### Otras
 
-- **Bitácora del pulgar:** registro diario de la mano (semáforo de rigidez).
+- **Bitácora del pulgar:** registro diario de la mano (semáforo de rigidez). Reemplazada por el semáforo opcional de Travesía 2027.
 - **Bitácora emocional:** la tengo, pero no estoy seguro de que me sirva. Lo que busco es que la opinión externa pese menos en cómo me percibo, no medir emociones.
 - **Consolidación quincenal:** los días 1 y 15 de cada mes actualizo un archivo de estado actual con lo avanzado.
 

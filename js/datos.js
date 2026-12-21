@@ -250,15 +250,55 @@ export const FRAGMENTO_POR_ID = Object.fromEntries(Object.values(FRAGMENTOS).fla
 
 // Íconos y nombres cortos para las fichas de registro
 export const FICHAS = {
-  fuerza: { icono: '🏋️', corto: 'Fuerza' },
-  caminata: { icono: '🥾', corto: 'Caminata' },
-  aldea: { icono: '📖', corto: 'Aldea' },
-  curso: { icono: '🎓', corto: 'Curso' },
-  postulacion: { icono: '✉️', corto: 'Postulé' },
-  conversacion: { icono: '💬', corto: 'Conversé' },
-  articulo: { icono: '✍️', corto: 'Artículo' },
-  pasoO: { icono: '🚩', corto: 'Paso O' },
-  ahorroO: { icono: '💰', corto: 'Ahorro O' },
-  peldano: { icono: '🙋', corto: 'Peldaño' },
-  pausa: { icono: '🌙', corto: 'Pausa' },
+  fuerza: { icono: '🏋️', corto: 'Fuerza', sub: 'sesión BodBot' },
+  caminata: { icono: '🥾', corto: 'Caminata', sub: 'larga, con mochila' },
+  aldea: { icono: '📖', corto: 'Lectura', sub: 'texto u obra del plan' },
+  curso: { icono: '🎓', corto: 'Curso', sub: 'avancé un módulo' },
+  postulacion: { icono: '✉️', corto: 'Postulé', sub: 'a un trabajo' },
+  conversacion: { icono: '💬', corto: 'Conversé', sub: 'informativa o voluntariado' },
+  articulo: { icono: '✍️', corto: 'Artículo', sub: 'avancé la tesina' },
+  pasoO: { icono: '🚩', corto: 'Circuito O', sub: 'equipo o reservas' },
+  ahorroO: { icono: '💰', corto: 'Ahorro O', sub: 'plata para el viaje' },
+  peldano: { icono: '🙋', corto: 'Social', sub: 'ejercicio de la escalera' },
+  pausa: { icono: '🌙', corto: 'Pausa', sub: 'descanso elegido' },
+};
+
+// Ayuda «?» de cada pantalla: qué es, cómo se registra y qué da en el juego.
+export const AYUDA = {
+  sendero: { titulo: 'El sendero', items: [
+    ['🧗', 'Tú', 'Subes por la senda cuando cierras la semana. Cada área marcada te da metros.'],
+    ['✦', 'Destellos', 'Lo que registras cada día da destellos. Cada 3 forman una luz que despeja una casilla de niebla.'],
+    ['🌫️', 'Niebla', 'El ícono gris es una pista de lo que hay debajo. Tócala para saber más.'],
+    ['⛺', 'Campamento', 'Cada 150 m llegas a uno y eliges un recuerdo para tu mochila.'],
+    ['＋', 'Registrar', 'El botón naranja abre lo de hoy: cómo amaneces y qué hiciste.'],
+    ['📌', 'Esta semana', 'Lo que toca leer, el ejercicio social y el foco del trimestre.'],
+  ] },
+  registro: { titulo: 'Registrar el día', items: [
+    ['🙂', '¿Cómo amaneces?', 'Tu energía (1 a 5), la mano y cuánto dormiste. Sirve para sugerirte cuánto hacer hoy.'],
+    ['🏋️', '¿Qué hiciste hoy?', 'Toca lo que hiciste de verdad. Cada ficha muestra los destellos que da. Si te equivocas, toca «Deshacer».'],
+    ['🙋', 'Social', 'Un ejercicio de tu escalera social: eliges club, trabajo o viaje, y anotas la ansiedad antes y la máxima durante.'],
+    ['⛰️', 'Cerro mañana', 'Si mañana subes un cerro, te recuerda que hoy descansar también cuenta.'],
+    ['⭐', 'Día importante mañana', 'Te recuerda dormir temprano: con poco sueño sube la ansiedad.'],
+    ['🩹', 'Reparar', 'Para cuando te hablas con dureza: qué pasó, qué reparo y qué hago distinto. Y ahí termina.'],
+  ] },
+  semana: { titulo: 'Cierre de la semana', items: [
+    ['📅', 'Qué es', 'Una vez por semana marcas cómo te fue en cada una de tus 9 áreas. Lo que hiciste ya quedó en lo diario: aquí solo dices cómo te fue.'],
+    ['●', 'Avancé', 'Avanzaste en esa área. +10 m.'],
+    ['◐', 'Algo', 'Hiciste algo, aunque sea poco. +6 m.'],
+    ['☾', 'Pausa', 'Decidiste descansar de esa área. También cuenta: +3 m.'],
+    ['⬚', 'Borde punteado', 'Es una sugerencia según lo que registraste. Nada viene marcado: tú decides.'],
+    ['📝', 'Resumen', 'En Progreso está el texto para tu consolidación de los días 1 y 15.'],
+  ] },
+  atlas: { titulo: 'El Atlas', items: [
+    ['✨', 'Constelaciones', 'Cada tarjeta es un bloque de tus planes de lectura; cada estrella, una semana.'],
+    ['🟢', 'Estrella en curso', 'La semana que estás leyendo. Toca cualquier estrella para ver el texto y la obra, o fijarla como la actual.'],
+    ['📖', 'Registrar lectura', 'En ＋ › Lectura marcas que avanzaste en la aldea en curso.'],
+    ['🔜', 'Próximamente', 'Cuaderno de una página por semana, repaso de ideas e hilos entre autores.'],
+  ] },
+  mochila: { titulo: 'La mochila', items: [
+    ['🧗', 'Escaleras', 'Tus ejercicios sociales en orden. Se registran con ＋ › Social.'],
+    ['🔁', 'Si-entonces', 'Planes del tipo «si pasa X, hago Y». Activa hasta 2 y se verán en el sendero.'],
+    ['🧭', 'Recuerdos', 'Lo que juntaste en los campamentos y las casillas que descubriste.'],
+    ['💾', 'Respaldo', 'Descarga un archivo con todos tus datos. Hazlo cada 2 semanas.'],
+  ] },
 };

@@ -685,3 +685,131 @@ Juan probó la etapa 1 y dijo que se veía como una pantalla de registro, no com
 - **Semana:** Cierre y Progreso juntos en una misma pestaña, con dos pestañas internas. El Cierre en texto se exporta desde Progreso.
 - **Atlas:** cada bloque es una constelación con una estrella por semana. Tocar una estrella muestra el texto, la obra y la pregunta, y permite fijarla como aldea en curso.
 - **Mochila:** mosaico con logros, escaleras, si-entonces, reparar, recuerdos, respaldo, ajustes y teoría.
+
+## 21. Expedición por turnos (capa de juego, decidida el 21-12-2026)
+Juan pidió un juego de verdad: desafío, ingenio y ganas de explorar, al estilo souls pero **sin perder lo acumulado** (regla 1). Eligió la expedición por turnos, con **lo real como combustible**.
+
+### 21.1 Bucle
+```
+Vida real ──► ⚡ energía (lo diario) ─┐
+          ──► 🎒 equipo (hábitos acumulados) ─┼─► Jornada por turnos en el tramo ──► ⛺ campamento ──► siguiente tramo
+          ──► 📏 metros (cierre semanal) ───► abren el paso al tramo siguiente
+```
+- **Base en la evidencia:** el desafío óptimo (difícil pero alcanzable) satisface la necesidad de competencia y favorece el flujo (Csikszentmihalyi, 1990; Ryan, Rigby y Przybylski, 2006). El fracaso sin pérdida de lo acumulado conserva ese desafío sin aversión a la pérdida. El vínculo hábito → capacidad en el juego refleja la vida real: entrenar fuerza te da la cuerda; leer te da la brújula.
+- **Riesgo de reemplazo (límite de Brawl Stars):** hay **una jornada por día**, que dura entre 2 y 5 minutos. La energía viene de lo real, salvo un aliento diario pequeño.
+
+### 21.2 Recursos
+| Recurso | Cómo se gana | Reglas |
+|---|---|---|
+| ⚡ Energía | 1 destello = 1 ⚡ (tabla §7.4). Además, un **aliento de 3 ⚡** el primer ingreso de cada día. | Se acumula sin tope y nunca vence. Los días sin abrir la app no generan aliento, pero tampoco restan nada. |
+| 📏 Metros | Cierre semanal (§4). | El paso del campamento N al tramo N+1 se abre cuando `metrosGanados ≥ N × 150`. Si está cerrado: "Paso con nieve: se abre con X m más (cierra tu semana)". |
+| 🎒 Equipo | Contadores **acumulados** de acciones reales (nunca rachas). | Es permanente: una vez ganado, no se pierde. |
+
+**Equipo y cómo se gana:**
+| Ítem | Requisito real acumulado | Efecto en el juego | Paralelo real |
+|---|---|---|---|
+| 🪢 Cuerda | 6 sesiones de fuerza | Cruza el río (🌊) por 2 ⚡ | La fuerza te deja pasar lo que antes no |
+| 🥢 Bastones | 3 caminatas largas | El pedrero cuesta 1 ⚡ en vez de 2 | Resistencia |
+| ⛏️ Piolet | 2 salidas a cerro registradas, o el curso invernal | Cruza grietas (2 ⚡) y la nieve cuesta 2 en vez de 3 | Preparación técnica |
+| 🔦 Frontal | 7 noches de sueño registradas | Visión de radio 2 en vez de 1 | Descansar te deja ver más lejos |
+| 🧭 Brújula | 3 aldeas visitadas | Muestra la dirección al campamento y las pistas a distancia 2 | Leer orienta |
+| 📻 Radio | 1 conversación informativa | Pronóstico exacto del clima (turno y zona) | Preguntar a otros te informa |
+| ⛺ Carpa liviana | $50.000 acumulados en Ahorro O | Arma un refugio propio una vez por tramo | Ahorrar te da autonomía |
+| 🤝 Compañía | Peldaño 2 en cualquier escalera social | Un paso gratis por jornada | Caminar acompañado |
+
+- **Mochila de 3 espacios:** antes de cada jornada eliges qué 3 ítems llevas. Esa es la decisión estratégica principal.
+
+### 21.3 El tramo
+- **Tablero:** 7 columnas × 10 filas de hexágonos. Se empieza en el campamento anterior (abajo) y la meta es ⛺ (arriba).
+- **Terrenos y costo en ⚡:**
+
+  | Terreno | Costo |
+  |---|---|
+  | Senda / sendero conocido | 1 |
+  | Pasto | 1 |
+  | Bosque | 2 |
+  | Pedrero | 2 (1 con bastones) |
+  | Cresta (expuesta) | 2 |
+  | Nieve (expuesta) | 3 (2 con piolet) |
+  | Río | Infranqueable sin cuerda; 2 con cuerda |
+  | Grieta | Infranqueable sin piolet; 2 con piolet |
+  | Roca | Infranqueable |
+
+- **Refugio 🛖:** pasar por encima lo activa como punto de reinicio (como una hoguera).
+- **Niebla:** la visión es de radio 1 (2 con frontal). Lo que ya viste queda visible para siempre.
+- **Fragmentos ✨:** de 4 a 6 por tramo, sacados de METAS.md (banco §8). Se recogen al pisar la casilla y dan +1 ⚡.
+- **Sendero conocido:** toda casilla que ya pisaste pasa a costar 1 ⚡.
+- **Generación:** es determinista, con una semilla por tramo. Al generarlo se verifica con Dijkstra que exista un camino **sin equipo** con costo ≤ 45 ⚡, y que el equipo abra al menos un atajo ≥ 25 % más barato. Si no se cumple, se prueba la semilla siguiente.
+
+### 21.4 La jornada (turnos)
+1. **Preparar:** ves tu ⚡, el pronóstico y la mochila, y eliges 3 ítems.
+2. **Planificar:** tocas casillas para trazar una ruta. Se muestra el costo total en ⚡ y en qué turno pasarías por cada casilla. Puedes **deshacer** sin costo.
+3. **Avanzar:** se ejecuta la ruta. Cada casilla es un turno.
+4. **Clima** (desde el tramo 2, determinista por fecha y tramo):
+
+   | Clima | Efecto |
+   |---|---|
+   | Despejado | Ninguno |
+   | Viento | La cresta cuesta +1 |
+   | Niebla | Visión −1 (mínimo 1) |
+   | Tormenta | Desde el turno T, las casillas expuestas de una franja de filas son peligrosas |
+
+   Sin radio se ve un pronóstico aproximado (fila ± 1, turno ± 1); con radio, el exacto.
+5. **Repliegue** (el desafío sin castigo): si terminas un turno en una casilla expuesta cuando la tormenta está activa, te repliegas al último refugio activado.
+   - **Se te devuelve todo el ⚡** gastado desde ese refugio.
+   - Todo lo que viste y los fragmentos que recogiste **se conservan**.
+   - La jornada termina; mañana puedes intentarlo con lo aprendido.
+6. **Acampar:** puedes terminar la jornada cuando quieras. Al día siguiente empiezas donde quedaste.
+7. **Llegar a ⛺:** elegir un recuerdo (§5.3). Si el paso está abierto por metros, entras al tramo siguiente.
+
+### 21.5 Cumbres (jefes)
+- Cada 4 tramos, la meta es una **cumbre** en vez de un campamento. La tormenta es segura y hay más grietas y ríos. La recompensa es una insignia y un recuerdo especial.
+- Los nombres siguen tus hitos reales (por ejemplo, "Cumbre de La Cruz" en el tramo 8).
+- Los **hitos reales** marcados como hechos dan **insignias permanentes**:
+  - correo al profesor → +1 ⚡ de aliento diario;
+  - Cerro La Cruz real → +1 de visión en nieve;
+  - el resto de los hitos de METAS.md, con efectos de este tipo.
+
+### 21.6 Contra la frustración
+- **Tres repliegues en el mismo tramo** → se ofrece una **pista**, que marca una ruta segura con el equipo que ya tienes. Es opcional, como las invocaciones de los souls.
+- Nunca se muestran porcentajes de fracaso ni contadores de intentos fallidos.
+
+### 21.7 Migración desde v0.2
+- Las luces automáticas se reemplazan por caminar: el ⚡ inicial es igual a los destellos totales menos 3 por cada casilla ya revelada, con mínimo 0.
+- Los fragmentos ya descubiertos se conservan en Mochila › Recuerdos.
+
+## 22. Claridad (pedido de Juan, 21-12-2026)
+- **Hoja de registro con títulos:**
+  - **"¿Cómo amaneces?"**;
+  - **"¿Qué hiciste hoy?"**, con fichas que llevan un subtítulo (por ejemplo, Fuerza = "sesión BodBot" y Ahorro O = "plata para el Circuito O");
+  - **"Para mañana"** ("Cerro mañana" = sugiere descanso el viernes; "Día importante mañana" = dormir temprano).
+- **Renombres:**
+  - "Peldaño" → **"Ejercicio social"**;
+  - "Cierre para la consolidación" → **"Resumen para tu consolidación (días 1 y 15)"**;
+  - en Semana, el encabezado pasa a ser **"¿Cómo te fue esta semana en cada área?"**.
+- **Ayuda "?"** en cada pantalla: una hoja corta que explica qué es cada cosa, cómo se registra y qué da en el juego.
+- **Tarjeta "📌 Esta semana"** en el Sendero y arriba del Atlas, con:
+  - el texto y la obra de la aldea en curso;
+  - el próximo ejercicio social de cada escalera;
+  - el módulo de curso que toca;
+  - el próximo paso de LinkedIn;
+  - el foco del trimestre.
+
+## 23. LinkedIn (meta nueva, 21-12-2026)
+- Va dentro de la dimensión **Trabajo**, con una checklist editable. Pasos propuestos (Juan los confirma o cambia):
+  1. foto profesional;
+  2. titular;
+  3. extracto "Acerca de";
+  4. experiencia de la práctica con logros concretos (Diccionario de Competencias, 9 perfiles de cargo, Protocolo de Reclutamiento);
+  5. formación y tesina;
+  6. aptitudes;
+  7. una publicación sobre un aprendizaje de la práctica (opcional; apoya su meta de ser la cara visible de su trabajo).
+- Ficha **"LinkedIn"**: cada paso hecho da +2 ⚡.
+- **Sin métricas de visitas, reacciones ni seguidores** (regla 7).
+
+## 24. Tareas semanales de cursos
+- Cada curso tiene una lista de **módulos** editable: título, semana sugerida y estado.
+- Valores iniciales:
+  - marco lógico: 13 semanas, de marzo a mayo;
+  - *Social Psychology* (Plous): el número de módulos lo confirma Juan con el temario de Coursera.
+- La tarjeta "Esta semana" muestra el módulo que toca. La ficha "Curso" marca el módulo como hecho.
