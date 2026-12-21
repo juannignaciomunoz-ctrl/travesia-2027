@@ -7,7 +7,8 @@ PWA de metas personales: progreso acumulativo y sin castigos. El diseño complet
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 1 | Instalable sin conexión, primera apertura, registro diario, cierre semanal, progreso, peldaños, si-entonces, logros, reparar, volver al sendero, respaldo y Cierre | Hecha |
-| 2 | Sendero: mapa con niebla y pistas, luces, campamentos con recuerdos, proyección semanal | Hecha (adelantada en el rediseño visual) |
+| 2 | Expedición por turnos (§21): tablero con niebla, terrenos, refugios, clima y tormenta, equipo ganado con hábitos reales, 3 intentos diarios, mirador semanal, campamentos con recuerdos | Hecha |
+| 2b | Claridad: pasos con título, ayuda ❔, tarjeta Esta semana, LinkedIn y módulos de cursos | Hecha |
 | 3 | Aldeas con cuaderno, repaso espaciado y Atlas (hilos, constelaciones, torpedo, miradores) | Pendiente |
 | 4 | Circuito O, montaña con checklist, expediente de carrera, notificación diaria opcional | Pendiente |
 
@@ -34,6 +35,7 @@ Después de publicar una versión nueva, sube `VERSION` en `sw.js` para que el t
 ## Estructura
 
 - `index.html`, `manifest.webmanifest`, `sw.js`: la PWA.
+- `js/expedicion.js`: motor de la expedición (tablero, rutas, clima, equipo). Tiene pruebas.
 - `js/logic.js`: reglas puras (fechas, semanas ISO, destellos, topes, metros, sugerencias, escalera y Cierre). Tiene pruebas.
 - `js/datos.js`: contenido de METAS.md (46 semanas de los planes, escaleras, foco del trimestre, logros).
 - `js/db.js`: IndexedDB.

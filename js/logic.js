@@ -144,6 +144,8 @@ export const ESTADOS_DIM = {
 export const ACCIONES = {
   fuerza:       { nombre: 'Fuerza', dim: 'deporte', destellos: 2, grupo: 'fuerza', tope: 1, fisica: true },
   caminata:     { nombre: 'Caminata larga', dim: 'deporte', destellos: 3, grupo: 'caminata', tope: 1, fisica: true },
+  salida:       { nombre: 'Salida a cerro', dim: 'montana', destellos: 2, grupo: 'salida', tope: 1, fisica: true },
+  linkedin:     { nombre: 'Paso de LinkedIn', dim: 'trabajo', destellos: 2, grupo: 'linkedin', tope: 2, subflujo: true },
   aldea:        { nombre: 'Aldea', dim: 'estudio', destellos: 2, grupo: 'visita', tope: 1 },
   curso:        { nombre: 'Curso', dim: 'estudio', destellos: 2, grupo: 'visita', tope: 1 },
   postulacion:  { nombre: 'Postulación', dim: 'trabajo', destellos: 2, grupo: 'carrera', tope: 3 },
@@ -276,7 +278,8 @@ export function sugerenciasSemana(c) {
   const o = n('pasoO') + n('ahorroO');
   if (o >= 2) s.circuitoO = 'avance'; else if (o === 1) s.circuitoO = 'algo';
   if (n('conversacion') >= 1) s.carrera = 'avance';
-  if (n('postulacion') >= 2) s.trabajo = 'avance'; else if (n('postulacion') === 1) s.trabajo = 'algo';
+  const trab = n('postulacion') + n('linkedin');
+  if (trab >= 2) s.trabajo = 'avance'; else if (trab === 1) s.trabajo = 'algo';
   if (n('articuloHito') >= 1) s.articulo = 'avance'; else if (n('articulo') >= 1) s.articulo = 'algo';
   if (n('sueno') >= 5) s.sueno = 'algo';
   if (n('peldano') >= 1) s.social = 'avance';
@@ -294,7 +297,7 @@ export function contextoDim(dimId, c) {
     case 'estudio': add('aldea', 'aldea'); add('curso', 'curso'); break;
     case 'circuitoO': add('pasoO', 'paso'); add('ahorroO', 'ahorro'); break;
     case 'carrera': add('conversacion', 'conversación/voluntariado'); break;
-    case 'trabajo': add('postulacion', 'postulación'); break;
+    case 'trabajo': add('postulacion', 'postulación'); add('linkedin', 'LinkedIn'); break;
     case 'articulo': add('articulo', 'acción'); break;
     case 'sueno': add('sueno', 'noches registradas'); add('pausa', 'pausa elegida'); break;
     case 'social': add('peldano', 'peldaño'); break;
@@ -394,12 +397,12 @@ export function uuid() {
   return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 }
 
-export const VERSION_ESTADO = 2;
+export const VERSION_ESTADO = 3;
 
 export function estadoVacio(hoy) {
   return {
     meta: {
-      version: VERSION_ESTADO, appVersion: '0.2.0', creado: hoy,
+      version: VERSION_ESTADO, appVersion: '0.3.0', creado: hoy,
       migracionesAplicadas: [], exportadoEn: null, ultimoRespaldo: null,
       ultimaApertura: null, configurado: false, tarjetasVistas: {},
     },

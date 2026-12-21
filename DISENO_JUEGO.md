@@ -686,97 +686,113 @@ Juan probó la etapa 1 y dijo que se veía como una pantalla de registro, no com
 - **Atlas:** cada bloque es una constelación con una estrella por semana. Tocar una estrella muestra el texto, la obra y la pregunta, y permite fijarla como aldea en curso.
 - **Mochila:** mosaico con logros, escaleras, si-entonces, reparar, recuerdos, respaldo, ajustes y teoría.
 
-## 21. Expedición por turnos (capa de juego, decidida el 21-12-2026)
-Juan pidió un juego de verdad: desafío, ingenio y ganas de explorar, al estilo souls pero **sin perder lo acumulado** (regla 1). Eligió la expedición por turnos, con **lo real como combustible**.
+## 21. Expedición por turnos (v2, corregida tras la revisión de Gemini del 21-12-2026)
+Juan pidió un juego de verdad: desafío, ingenio y ganas de explorar, al estilo souls pero **sin perder lo acumulado** (regla 1). Eligió la expedición por turnos, con **lo real como combustible**. Esta versión reemplaza el mapa de luces de §5 y §20: el tablero de la expedición **es** el Sendero.
 
-### 21.1 Bucle
+### 21.1 Bucle y base
 ```
-Vida real ──► ⚡ energía (lo diario) ─┐
-          ──► 🎒 equipo (hábitos acumulados) ─┼─► Jornada por turnos en el tramo ──► ⛺ campamento ──► siguiente tramo
-          ──► 📏 metros (cierre semanal) ───► abren el paso al tramo siguiente
+Vida real (lo diario) ──► ⚡ energía ──► intentos por turnos: de refugio en refugio hasta ⛺
+Hábitos acumulados    ──► 🎒 equipo  ──► atajos y obstáculos que se pueden cruzar
+Cierre semanal        ──► 📏 metros  ──► altitud, bioma (qué terrenos salen) y un mirador
 ```
-- **Base en la evidencia:** el desafío óptimo (difícil pero alcanzable) satisface la necesidad de competencia y favorece el flujo (Csikszentmihalyi, 1990; Ryan, Rigby y Przybylski, 2006). El fracaso sin pérdida de lo acumulado conserva ese desafío sin aversión a la pérdida. El vínculo hábito → capacidad en el juego refleja la vida real: entrenar fuerza te da la cuerda; leer te da la brújula.
-- **Riesgo de reemplazo (límite de Brawl Stars):** hay **una jornada por día**, que dura entre 2 y 5 minutos. La energía viene de lo real, salvo un aliento diario pequeño.
+- **Base empírica:** el desafío ajustado a la habilidad, con retroalimentación inmediata y metas claras, sostiene la sensación de competencia (Ryan, Rigby y Przybylski, 2006) y es una condición del flujo (Csikszentmihalyi, 1990). **Alcance:** ese estudio explica por qué un juego motiva, no que esa motivación pase a los hábitos reales. Por eso el juego solo se alimenta de lo real, y los hábitos siguen teniendo su propio valor (metas de METAS.md).
+- **Hipótesis de diseño, a probar en el uso:**
+  - que fallar sin perder lo acumulado mantenga el desafío;
+  - que la metáfora hábito → capacidad (fuerza → cuerda) refuerce los hábitos.
+- **Contra el reemplazo (límite de Brawl Stars):** hay **3 intentos por día**, cada uno de 1 a 2 minutos. Todo el ⚡ viene de acciones registradas; no hay bono por abrir la app.
 
 ### 21.2 Recursos
 | Recurso | Cómo se gana | Reglas |
 |---|---|---|
-| ⚡ Energía | 1 destello = 1 ⚡ (tabla §7.4). Además, un **aliento de 3 ⚡** el primer ingreso de cada día. | Se acumula sin tope y nunca vence. Los días sin abrir la app no generan aliento, pero tampoco restan nada. |
-| 📏 Metros | Cierre semanal (§4). | El paso del campamento N al tramo N+1 se abre cuando `metrosGanados ≥ N × 150`. Si está cerrado: "Paso con nieve: se abre con X m más (cierra tu semana)". |
-| 🎒 Equipo | Contadores **acumulados** de acciones reales (nunca rachas). | Es permanente: una vez ganado, no se pierde. |
+| ⚡ Energía | 1 destello = 1 ⚡ (tabla §7.4). | `disponible = max(0, ganada − gastada)`. La **ganada** se recalcula desde los registros; la **gastada** es lo confirmado al llegar a un refugio. Si borras un registro pasado, la disponible baja (mínimo 0), pero lo ya recorrido no se deshace (marca de agua). |
+| 💪 Aguante | Por intento: `min(10, ⚡ disponible)`. | Es el límite de cada intento. Ahí está el puzzle: llegar al próximo refugio con 10 ⚡ o menos. |
+| 🎒 Equipo | Contadores **acumulados** de acciones registradas desde que empezaste a usar la app. Las aldeas previas no cuentan, igual que en la primera apertura. | Es permanente. |
+| 📏 Metros | Cierre semanal (§4). | Dan altitud y bioma, y **cada semana cerrada regala un mirador**: despeja toda la niebla del tramo actual una vez. **No hay muro por metros**: el avance entre tramos depende solo de jugar. Así la pausa elegida no se vuelve un obstáculo (reglas 2 y 6). |
 
-**Equipo y cómo se gana:**
-| Ítem | Requisito real acumulado | Efecto en el juego | Paralelo real |
-|---|---|---|---|
-| 🪢 Cuerda | 6 sesiones de fuerza | Cruza el río (🌊) por 2 ⚡ | La fuerza te deja pasar lo que antes no |
-| 🥢 Bastones | 3 caminatas largas | El pedrero cuesta 1 ⚡ en vez de 2 | Resistencia |
-| ⛏️ Piolet | 2 salidas a cerro registradas, o el curso invernal | Cruza grietas (2 ⚡) y la nieve cuesta 2 en vez de 3 | Preparación técnica |
-| 🔦 Frontal | 7 noches de sueño registradas | Visión de radio 2 en vez de 1 | Descansar te deja ver más lejos |
-| 🧭 Brújula | 3 aldeas visitadas | Muestra la dirección al campamento y las pistas a distancia 2 | Leer orienta |
-| 📻 Radio | 1 conversación informativa | Pronóstico exacto del clima (turno y zona) | Preguntar a otros te informa |
-| ⛺ Carpa liviana | $50.000 acumulados en Ahorro O | Arma un refugio propio una vez por tramo | Ahorrar te da autonomía |
-| 🤝 Compañía | Peldaño 2 en cualquier escalera social | Un paso gratis por jornada | Caminar acompañado |
+**Equipo:**
+| Ítem | Requisito acumulado | Efecto exacto |
+|---|---|---|
+| 🪢 Cuerda | 6 sesiones de fuerza | El río se puede cruzar y cuesta 2 |
+| 🥢 Bastones | 3 caminatas largas | El pedrero cuesta 1 |
+| ⛏️ Piolet | 2 salidas a cerro | La grieta se puede cruzar y cuesta 2; la nieve cuesta 2 |
+| 🔦 Frontal | 7 noches de sueño registradas | Visión de radio 2 |
+| 🧭 Brújula | 3 aldeas distintas visitadas | Muestra a través de la niebla dónde están los refugios y los fragmentos |
+| 📻 Radio | 1 conversación informativa o voluntariado | Pronóstico exacto (sin radio: rango visible de filas y turnos) |
+| ⛺ Carpa | $50.000 acumulados en Ahorro O | Una vez por tramo convierte tu casilla (no expuesta) en refugio. Cuesta 1 ⚡ |
+| 🤝 Compañía | Peldaño 2 en cualquier escalera | El primer paso de cada intento es gratis, salvo que sea río o grieta |
 
-- **Mochila de 3 espacios:** antes de cada jornada eliges qué 3 ítems llevas. Esa es la decisión estratégica principal.
+- Más adelante en 2027 habrá un **nivel 2** de cada ítem, al doble del requisito. Por ejemplo, la cuerda 2 haría que el río cueste 1. Así hay herramientas nuevas en el segundo semestre.
 
-### 21.3 El tramo
-- **Tablero:** 7 columnas × 10 filas de hexágonos. Se empieza en el campamento anterior (abajo) y la meta es ⛺ (arriba).
-- **Terrenos y costo en ⚡:**
+### 21.3 Tablero (motor)
+- **Tamaño:** 6 columnas × 8 filas, en coordenadas *odd-r* (las filas impares se desplazan media casilla a la derecha). La fila 0 está abajo. En 344 dp útiles, cada hexágono mide unos 53 dp, por sobre los 48 dp mínimos para el dedo.
+- **Inicio** (columna 2, fila 0) = campamento anterior. **Meta** (columna 3, fila 7) = ⛺ o la cumbre.
+- **Refugios 🛖:** 2 por tramo, uno en la fila 3 y otro en la fila 5 (columna según la semilla). Nunca sobre un obstáculo.
+- **Terrenos:** 6 distinguibles en el celular.
 
-  | Terreno | Costo |
-  |---|---|
-  | Senda / sendero conocido | 1 |
-  | Pasto | 1 |
-  | Bosque | 2 |
-  | Pedrero | 2 (1 con bastones) |
-  | Cresta (expuesta) | 2 |
-  | Nieve (expuesta) | 3 (2 con piolet) |
-  | Río | Infranqueable sin cuerda; 2 con cuerda |
-  | Grieta | Infranqueable sin piolet; 2 con piolet |
-  | Roca | Infranqueable |
+  | Terreno | Costo | Expuesto |
+  |---|---|---|
+  | 🟫 Senda / pasto | 1 | No |
+  | 🪨 Pedrero / bosque | 2 (1 con bastones) | No |
+  | 🏔️ Cresta | 2 | Sí |
+  | ❄️ Nieve | 3 (2 con piolet) | Sí |
+  | 🌊 Río | Requiere cuerda; cuesta 2 | No |
+  | 🕳️ Grieta | Requiere piolet; cuesta 2 | No |
+  | ⬛ Roca | Infranqueable | No |
 
-- **Refugio 🛖:** pasar por encima lo activa como punto de reinicio (como una hoguera).
-- **Niebla:** la visión es de radio 1 (2 con frontal). Lo que ya viste queda visible para siempre.
-- **Fragmentos ✨:** de 4 a 6 por tramo, sacados de METAS.md (banco §8). Se recogen al pisar la casilla y dan +1 ⚡.
-- **Sendero conocido:** toda casilla que ya pisaste pasa a costar 1 ⚡.
-- **Generación:** es determinista, con una semilla por tramo. Al generarlo se verifica con Dijkstra que exista un camino **sin equipo** con costo ≤ 45 ⚡, y que el equipo abra al menos un atajo ≥ 25 % más barato. Si no se cumple, se prueba la semilla siguiente.
+  El sendero conocido **nunca** permite cruzar un río o una grieta sin el ítem: solo baja a 1 el costo de los terrenos que ya se pueden pisar.
+- **Revelación progresiva:**
+  - tramo 1: senda, pedrero y roca, sin clima ni equipo;
+  - tramo 2: aparece el río, con un vado de pedrero, y el clima;
+  - desde el tramo 3: grietas, nieve, cresta y mochila de 3 espacios.
 
-### 21.4 La jornada (turnos)
-1. **Preparar:** ves tu ⚡, el pronóstico y la mochila, y eliges 3 ítems.
-2. **Planificar:** tocas casillas para trazar una ruta. Se muestra el costo total en ⚡ y en qué turno pasarías por cada casilla. Puedes **deshacer** sin costo.
-3. **Avanzar:** se ejecuta la ruta. Cada casilla es un turno.
-4. **Clima** (desde el tramo 2, determinista por fecha y tramo):
+  Los biomas cambian las proporciones: más nieve en alta montaña y más cresta en la estepa.
+- **Fragmentos ✨:** 3 por tramo, en casillas que se pueden pisar. Se guardan al pisarlos, aunque el intento falle, y **no dan ⚡** (no se busca fallar a propósito).
+- **Generación** (determinista con la semilla `travesia-<tramo>-<intentoDeGeneración>`), en este orden de verificación:
+  1. Cada segmento (inicio → refugio 1 → refugio 2 → meta) debe poder hacerse **sin equipo** con costo ≤ 10 y no ser trivial: el costo mínimo es ≥ 6.
+  2. Desde el tramo 3, al menos un segmento debe tener un atajo ≥ 25 % más barato usando hasta 3 ítems.
+  3. Si no se cumple, se prueba la semilla siguiente (hasta 50 veces).
 
-   | Clima | Efecto |
-   |---|---|
-   | Despejado | Ninguno |
-   | Viento | La cresta cuesta +1 |
-   | Niebla | Visión −1 (mínimo 1) |
-   | Tormenta | Desde el turno T, las casillas expuestas de una franja de filas son peligrosas |
+### 21.4 Intento (turnos)
+1. **Parte del tramo** (siempre visible arriba): clima pronosticado y obstáculos ya vistos. Desde el tramo 3, antes de cada intento se eligen hasta 3 ítems de la mochila.
+2. **Planificar:**
+   - Tocar una casilla muestra una banda fija con su terreno, costo, si es expuesta y el turno de llegada, y **traza la ruta más barata** hasta ella por casillas visibles.
+   - Una casilla con niebla adyacente a la ruta se puede agregar: su costo se conoce al llegar. Si resulta infranqueable, la ruta se detiene antes **sin costo**.
+   - Tocar una casilla que ya está en la ruta la recorta hasta ahí. Hay botones de 56 dp: **Deshacer paso** y **Limpiar**.
+3. **Avanzar:** cada casilla es un turno. Se paga del aguante, se revela la visión y se evalúa el clima. Si no alcanza el aguante, la ruta se detiene.
+4. **Clima** (depende del tramo y del número de intento dentro del tramo, **no de la fecha**, para que no convenga esperar otro día):
+   - tramo 1: despejado;
+   - desde el tramo 2: despejado 50 %, viento 20 % (cresta +1), niebla 15 % (visión −1, mínimo 1) y tormenta 15 %;
+   - en las cumbres, tormenta siempre.
 
-   Sin radio se ve un pronóstico aproximado (fila ± 1, turno ± 1); con radio, el exacto.
-5. **Repliegue** (el desafío sin castigo): si terminas un turno en una casilla expuesta cuando la tormenta está activa, te repliegas al último refugio activado.
-   - **Se te devuelve todo el ⚡** gastado desde ese refugio.
-   - Todo lo que viste y los fragmentos que recogiste **se conservan**.
-   - La jornada termina; mañana puedes intentarlo con lo aprendido.
-6. **Acampar:** puedes terminar la jornada cuando quieras. Al día siguiente empiezas donde quedaste.
-7. **Llegar a ⛺:** elegir un recuerdo (§5.3). Si el paso está abierto por metros, entras al tramo siguiente.
+   La **tormenta** afecta 2 filas desde el turno T (entre 4 y 6) hasta el final del intento. Sin radio se ven el rango de filas ± 1 y el turno ± 1.
+5. **Llegar a un refugio:** el progreso queda fijo, el ⚡ gastado se confirma y las casillas pisadas pasan a ser sendero conocido. Puedes seguir en el mismo intento con el aguante que te quede.
+6. **Fallar** (terminar un turno en una casilla expuesta dentro de la tormenta, quedarte sin aguante antes de un refugio, o tocar «Volver al refugio»):
+   - vuelves al último refugio;
+   - **se te devuelve todo el ⚡** gastado desde ahí;
+   - **se conserva lo que viste** y los fragmentos;
+   - lo pisado no se vuelve sendero conocido.
 
-### 21.5 Cumbres (jefes)
-- Cada 4 tramos, la meta es una **cumbre** en vez de un campamento. La tormenta es segura y hay más grietas y ríos. La recompensa es una insignia y un recuerdo especial.
-- Los nombres siguen tus hitos reales (por ejemplo, "Cumbre de La Cruz" en el tramo 8).
-- Los **hitos reales** marcados como hechos dan **insignias permanentes**:
-  - correo al profesor → +1 ⚡ de aliento diario;
-  - Cerro La Cruz real → +1 de visión en nieve;
-  - el resto de los hitos de METAS.md, con efectos de este tipo.
+   Gastas 1 de los 3 intentos del día. Nada de días anteriores se deshace.
+7. **Pista:** después de 3 fallos en el mismo segmento (aunque sea el mismo día), se ofrece marcar la ruta segura más barata que permite tu equipo. Es opcional.
+8. **Llegar a ⛺:** se muestra con qué subiste ("Este tramo lo subiste con 6 sesiones de fuerza, 2 lecturas y 1 conversación": las acciones reales del período), eliges un recuerdo (§5.3) y empieza el tramo siguiente.
 
-### 21.6 Contra la frustración
-- **Tres repliegues en el mismo tramo** → se ofrece una **pista**, que marca una ruta segura con el equipo que ya tienes. Es opcional, como las invocaciones de los souls.
-- Nunca se muestran porcentajes de fracaso ni contadores de intentos fallidos.
+### 21.5 Cumbres e insignias
+- **Cumbres:** cada 4 tramos (aproximadamente una por mes), con tormenta segura, más grietas y nieve. Llevan nombres de tus hitos: tramo 4 San Cristóbal, 8 El Carbón, 12 La Cruz, 16 Sierra de Ramón y 20 Paso John Gardner, en ciclo.
+- **Insignias de hitos reales** (correo al profesor, envío del artículo, Cerro La Cruz real, curso invernal, decisión de junio): son **solo conmemorativas**, se ven en la Mochila y no dan ⚡. Siguen P10.
 
-### 21.7 Migración desde v0.2
-- Las luces automáticas se reemplazan por caminar: el ⚡ inicial es igual a los destellos totales menos 3 por cada casilla ya revelada, con mínimo 0.
-- Los fragmentos ya descubiertos se conservan en Mochila › Recuerdos.
+### 21.6 Reconciliación con secciones anteriores
+| Antes | Ahora |
+|---|---|
+| Mapa de luces 6 × 6 y `modoLuz` (§5, §20) | Reemplazados por el tablero de la expedición. El Sendero muestra el tramo actual. |
+| Barra superior con 3 puntos de luz | ⛰️ altitud · ⚡ disponible · tramo con refugios alcanzados (0/2) |
+| Miradores del Atlas (§6.5) | Iluminar una constelación da un mirador (despeja el tramo actual). Lo mismo cada semana cerrada. |
+| Aldeas y Ruta del O en el mapa | Se ven en el Atlas y en la Mochila. El tablero solo muestra el tramo. |
+| Fragmentos ya descubiertos (v0.2) | Se conservan en Mochila › Recuerdos. |
+
+### 21.7 Migración v2 → v3
+- `expedicion = { tramo: 1, refugio: 'inicio', intentosHoy: {fecha, usados}, gastado: 0, vistas: [], pisadas: [], fragmentos: [], carpas: {}, fallosSegmento: {}, miradoresUsados: [] }`.
+- El ⚡ ganado incluye todos los destellos anteriores.
+- `hexRevelados` queda solo como historial de fragmentos.
 
 ## 22. Claridad (pedido de Juan, 21-12-2026)
 - **Hoja de registro con títulos:**
@@ -788,7 +804,7 @@ Vida real ──► ⚡ energía (lo diario) ─┐
   - "Cierre para la consolidación" → **"Resumen para tu consolidación (días 1 y 15)"**;
   - en Semana, el encabezado pasa a ser **"¿Cómo te fue esta semana en cada área?"**.
 - **Ayuda "?"** en cada pantalla: una hoja corta que explica qué es cada cosa, cómo se registra y qué da en el juego.
-- **Tarjeta "📌 Esta semana"** en el Sendero y arriba del Atlas, con:
+- **Tarjeta "📌 Esta semana"**: una hoja que se abre desde el Sendero (no ocupa el mapa). En el Atlas solo muestra lectura y cursos. Muestra solo la escalera social en uso, no las tres. Contenido:
   - el texto y la obra de la aldea en curso;
   - el próximo ejercicio social de cada escalera;
   - el módulo de curso que toca;
@@ -804,7 +820,8 @@ Vida real ──► ⚡ energía (lo diario) ─┐
   5. formación y tesina;
   6. aptitudes;
   7. una publicación sobre un aprendizaje de la práctica (opcional; apoya su meta de ser la cara visible de su trabajo).
-- Ficha **"LinkedIn"**: cada paso hecho da +2 ⚡.
+- Ficha **"LinkedIn"**: cada paso hecho da +2 ⚡, con un tope de 2 pasos por día. Cuenta como acción de Trabajo para la sugerencia semanal.
+- El paso 7 (publicar) se acompaña de "¿cómo me hablé después?" y de un si-entonces sugerido: "Si me tienta revisar reacciones, cierro LinkedIn: el logro era publicar".
 - **Sin métricas de visitas, reacciones ni seguidores** (regla 7).
 
 ## 24. Tareas semanales de cursos
@@ -812,4 +829,6 @@ Vida real ──► ⚡ energía (lo diario) ─┐
 - Valores iniciales:
   - marco lógico: 13 semanas, de marzo a mayo;
   - *Social Psychology* (Plous): el número de módulos lo confirma Juan con el temario de Coursera.
-- La tarjeta "Esta semana" muestra el módulo que toca. La ficha "Curso" marca el módulo como hecho.
+- La tarjeta "Esta semana" muestra el **próximo módulo sin terminar**, en orden y nunca por fecha obligatoria, así que no hay atrasos.
+- La ficha diaria "Curso" (+2 ⚡) registra que estudiaste. "Marcar módulo terminado" es un botón aparte.
+- Si no hay un curso vigente, la ficha y la fila del curso no aparecen.

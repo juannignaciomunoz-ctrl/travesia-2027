@@ -252,6 +252,8 @@ export const FRAGMENTO_POR_ID = Object.fromEntries(Object.values(FRAGMENTOS).fla
 export const FICHAS = {
   fuerza: { icono: '🏋️', corto: 'Fuerza', sub: 'sesión BodBot' },
   caminata: { icono: '🥾', corto: 'Caminata', sub: 'larga, con mochila' },
+  salida: { icono: '⛰️', corto: 'Cerro', sub: 'salida a la montaña' },
+  linkedin: { icono: '💼', corto: 'LinkedIn', sub: 'un paso del perfil' },
   aldea: { icono: '📖', corto: 'Lectura', sub: 'texto u obra del plan' },
   curso: { icono: '🎓', corto: 'Curso', sub: 'avancé un módulo' },
   postulacion: { icono: '✉️', corto: 'Postulé', sub: 'a un trabajo' },
@@ -263,6 +265,16 @@ export const FICHAS = {
   pausa: { icono: '🌙', corto: 'Pausa', sub: 'descanso elegido' },
 };
 
+export const LINKEDIN_PASOS = [
+  'Foto profesional',
+  'Titular (qué haces y qué buscas)',
+  'Extracto «Acerca de»',
+  'Experiencia de la práctica con logros concretos (Diccionario de Competencias, 9 perfiles de cargo, Protocolo de Reclutamiento)',
+  'Formación y tesina',
+  'Aptitudes',
+  'Publicar un aprendizaje de la práctica (opcional; después: ¿cómo me hablé?)',
+];
+
 // Ayuda «?» de cada pantalla: qué es, cómo se registra y qué da en el juego.
 export const AYUDA = {
   sendero: { titulo: 'El sendero', items: [
@@ -272,6 +284,18 @@ export const AYUDA = {
     ['⛺', 'Campamento', 'Cada 150 m llegas a uno y eliges un recuerdo para tu mochila.'],
     ['＋', 'Registrar', 'El botón naranja abre lo de hoy: cómo amaneces y qué hiciste.'],
     ['📌', 'Esta semana', 'Lo que toca leer, el ejercicio social y el foco del trimestre.'],
+  ] },
+  expedicion: { titulo: 'Cómo se juega la expedición', items: [
+    ['🎯', 'La meta', 'Llegar al ⛺ de arriba pasando por los refugios 🏠. Cada refugio guarda tu avance para siempre.'],
+    ['⚡', 'Energía', 'Sale de tu vida real: cada destello que registras con ＋ es 1 ⚡. En cada intento puedes usar hasta 10: tu aguante.'],
+    ['👆', 'Trazar y avanzar', 'Toca una casilla: se marca el camino más barato con los turnos. Toca Avanzar ▶ para caminar. Deshacer y Limpiar no cuestan nada.'],
+    ['🌫️', 'Niebla', 'Solo ves cerca de ti. Lo que descubres queda visible para siempre. Puedes trazar hacia una casilla con niebla que esté al lado de lo que ves.'],
+    ['🌲', 'Terrenos', 'Senda 1 ⚡ · 🌲 pedrero 2 · 🏔️ cresta 2 · ❄️ nieve 3 · 🌊 río y 🕳️ grieta necesitan equipo · 🧱 roca no se pasa.'],
+    ['⛈️', 'Tormenta', 'La franja morada se vuelve peligrosa desde cierto turno, solo en terreno expuesto (cresta y nieve). Planifica para no estar ahí.'],
+    ['🔁', 'Si fallas', 'Vuelves al último refugio con TODA tu energía y con lo que descubriste. Solo gastas 1 de tus 3 intentos del día.'],
+    ['🎒', 'Equipo', 'Se gana con hábitos reales: 6 sesiones de fuerza dan la ➰ cuerda para cruzar ríos. Revisa Mochila › Equipo.'],
+    ['🔭', 'Mirador', 'Cada semana que cierras ves todo el tramo una vez.'],
+    ['💡', 'Pista', 'Después de 3 fallos en el mismo tramo puedes pedir una pista.'],
   ] },
   registro: { titulo: 'Registrar el día', items: [
     ['🙂', '¿Cómo amaneces?', 'Tu energía (1 a 5), la mano y cuánto dormiste. Sirve para sugerirte cuánto hacer hoy.'],
@@ -296,7 +320,10 @@ export const AYUDA = {
     ['🔜', 'Próximamente', 'Cuaderno de una página por semana, repaso de ideas e hilos entre autores.'],
   ] },
   mochila: { titulo: 'La mochila', items: [
+    ['🎒', 'Equipo', 'Lo que ganas con hábitos reales para la expedición, y cuánto te falta para cada ítem.'],
     ['🧗', 'Escaleras', 'Tus ejercicios sociales en orden. Se registran con ＋ › Social.'],
+    ['💼', 'LinkedIn', 'Tu lista de pasos. Se registran con ＋ › LinkedIn.'],
+    ['🎓', 'Cursos', 'Módulos de cada curso. Marca el que terminas; la tarjeta Esta semana muestra el próximo.'],
     ['🔁', 'Si-entonces', 'Planes del tipo «si pasa X, hago Y». Activa hasta 2 y se verán en el sendero.'],
     ['🧭', 'Recuerdos', 'Lo que juntaste en los campamentos y las casillas que descubriste.'],
     ['💾', 'Respaldo', 'Descarga un archivo con todos tus datos. Hazlo cada 2 semanas.'],

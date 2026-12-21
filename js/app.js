@@ -2,6 +2,7 @@
 import * as L from './logic.js';
 import * as D from './datos.js';
 import * as DB from './db.js';
+import * as X from './expedicion.js';
 
 const raiz = document.getElementById('app');
 let E = null; // estado persistido
@@ -49,52 +50,255 @@ function descargar(nombre, contenido, tipo) {
 
 const botonAyuda = clave => `<button class="btn-icono ayuda-btn" data-a="abrirSheet" data-tipo="ayuda" data-clave="${clave}" aria-label="Ayuda">❔</button>`;
 
-function tarjetaEstaSemana(enHoja = false) {
+function tarjetaEstaSemana(enHoja = false, soloEstudio = false) {
   const p = D.PLAN_POR_ID[E.perfil.aldeaActual];
   const f = hoy();
   const foco = D.FOCO_TRIMESTRE[L.trimestre(f)];
   const curso = (E.cursos || []).find(c => f >= c.inicio && f <= c.fin);
   const proximoCurso = (E.cursos || []).filter(c => c.inicio > f).sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
-  const sociales = Object.entries(D.ESCALERAS).map(([k, e]) => `<li><span class="ayuda-ic">🙋</span><div><strong>${esc(e.nombre)}</strong><p>${esc(e.peldanos[E.escaleras[k]?.peldano ?? 0])}</p></div></li>`).join('');
+  const escUso = ui.ultimaEscalera || 'club';
+  const sociales = soloEstudio ? '' : Object.entries(D.ESCALERAS).filter(([k]) => k === escUso).map(([k, e]) => `<li><span class="ayuda-ic">🙋</span><div><strong>${esc(e.nombre)}</strong><p>${esc(e.peldanos[E.escaleras[k]?.peldano ?? 0])}</p></div></li>`).join('');
   return `<section class="${enHoja ? '' : 'tarjeta esta-semana'}">
     ${enHoja ? '' : '<h3>📌 Esta semana</h3>'}
     <ul class="ayuda">
       ${p && !E.perfil.temporadaSinLectura ? `<li><span class="ayuda-ic">📖</span><div><strong>Leer · semana ${p.semana}: ${esc(p.tema)}</strong><p>${esc(p.texto)}</p><p>🎬 ${esc(p.obra)}</p><p class="pregunta">${esc(p.preguntaBloque)}</p></div></li>` : ''}
       ${sociales}
-      <li><span class="ayuda-ic">🎓</span><div><strong>Cursos</strong><p>${curso ? esc(curso.titulo) : proximoCurso ? `Empieza el ${esc(fmtDia(proximoCurso.inicio))}: ${esc(proximoCurso.titulo)}` : 'Ninguno por ahora'}</p></div></li>
-      <li><span class="ayuda-ic">🧭</span><div><strong>Foco · ${esc(foco.nombre.toLowerCase())}</strong><p>💼 ${esc(foco.trabajo)}</p><p>⛰️ ${esc(foco.montana)}</p><p>🤝 ${esc(foco.gente)}</p></div></li>
+      ${filaCurso(curso, proximoCurso)}
+      ${soloEstudio ? '' : filaLinkedin()}
+      ${soloEstudio ? '' : `<li><span class="ayuda-ic">🧭</span><div><strong>Foco · ${esc(foco.nombre.toLowerCase())}</strong><p>💼 ${esc(foco.trabajo)}</p><p>⛰️ ${esc(foco.montana)}</p><p>🤝 ${esc(foco.gente)}</p></div></li>`}
     </ul></section>`;
+}
+
+function proximoModulo(curso) { return (curso?.modulos || []).find(m => !m.hecho); }
+function filaCurso(curso, proximo) {
+  if (curso) {
+    const m = proximoModulo(curso);
+    return `<li><span class="ayuda-ic">🎓</span><div><strong>${esc(curso.titulo)}</strong>${m ? `<p>Próximo: ${esc(m.titulo)}</p><button class="btn chico-btn" data-a="marcarModulo" data-c="${curso.id}" data-m="${m.id}">✓ Terminé este módulo</button>` : `<p>${curso.modulos?.length ? 'Todos los módulos listos 🎉' : 'Define los módulos en Mochila › Cursos'}</p>`}</div></li>`;
+  }
+  return proximo ? `<li><span class="ayuda-ic">🎓</span><div><strong>Cursos</strong><p>Empieza el ${esc(fmtDia(proximo.inicio))}: ${esc(proximo.titulo)}</p></div></li>` : '';
+}
+function filaLinkedin() {
+  const p = (E.linkedin?.pasos || []).find(x => !x.hecho);
+  return p ? `<li><span class="ayuda-ic">💼</span><div><strong>LinkedIn · próximo paso</strong><p>${esc(p.texto)}</p></div></li>` : '';
 }
 
 const cabeceraPagina = titulo => `<header class="barra-pagina"><button class="btn-icono" data-a="atras" aria-label="Volver">←</button><h2>${esc(titulo)}</h2></header>`;
 
-// ───────────────────────── luces y campamentos ─────────────────────────
-function colocarLuces() {
-  const p = L.progreso(E);
-  const fila = L.filaActual(p.metrosGanados);
-  const nuevos = [];
-  const n = Math.max(0, L.lucesDisponibles(E));
-  const reparto = L.repartirLuces(L.pesoDims(E, hoy()), n);
-  for (const dimPref of reparto) {
-    const id = L.elegirHex(E, hoy(), p.tramo, fila, dimPref);
-    if (!id) break;
-    const dim = L.pistaHex(id);
-    const fragmentoId = L.elegirFragmento(D.FRAGMENTOS, dim, E.mapa.hexRevelados);
-    E.mapa.hexRevelados.push({ hexId: id, tramo: L.parseHex(id).tramo, dim, fragmentoId, fecha: hoy(), origen: 'luz' });
-    nuevos.push(id);
+// ───────────────────────── expedición (control) ─────────────────────────
+const esperar = ms => new Promise(r => setTimeout(r, reducirMovimiento() ? 0 : ms));
+
+function expedicionVacia() {
+  return {
+    tramo: 1, tablero: null, refugio: X.k(...X.INICIO), refugiosActivos: [], vistas: [], conocidas: [], gastado: 0,
+    intentosDia: { fecha: null, usados: 0 }, intentoN: 0, fallosSegmento: {}, carpas: {}, mochila: [],
+    miradoresUsados: [], tramosHechos: [], inicioTramoFecha: hoy(), fragmentosRecogidos: [],
+  };
+}
+const exp = () => (E.expedicion ||= expedicionVacia());
+
+function asegurarTablero() {
+  const x = exp();
+  if (!x.tablero) {
+    x.tablero = X.generarTramo(x.tramo, L.progreso(E).bioma.id);
+    x.vistas = [...new Set([...x.vistas, ...X.enRadio(X.dek(x.refugio), 1)])];
   }
-  return nuevos;
+  return x.tablero;
+}
+
+const energiaDisp = () => X.energiaDisponible(L.destellosTotales(E), exp().gastado + (ui.intento?.gastado || 0));
+const intentosRestantes = () => { const i = exp().intentosDia; return i.fecha === hoy() ? Math.max(0, X.INTENTOS_DIA - i.usados) : X.INTENTOS_DIA; };
+const equipoPropio = () => Object.entries(X.progresoEquipo(E)).filter(([, v]) => v.tiene).map(([id]) => id);
+
+function equipoIntento() {
+  const propios = equipoPropio();
+  if (exp().tramo < 3) return Object.fromEntries(propios.map(id => [id, true]));
+  return Object.fromEntries((exp().mochila || []).filter(id => propios.includes(id)).slice(0, 3).map(id => [id, true]));
+}
+
+function refugiosDelTramo() {
+  const x = exp();
+  const t = asegurarTablero();
+  return new Set([...t.refugios.map(p => X.k(...p)), X.k(...X.META), ...(x.carpas[x.tramo] ? [x.carpas[x.tramo]] : [])]);
+}
+
+function revelar(key) {
+  const x = exp();
+  const radio = X.radioVision(ui.intento?.equipo || equipoIntento(), ui.intento?.cl);
+  x.vistas = [...new Set([...x.vistas, ...X.enRadio(X.dek(key), radio)])];
+}
+
+function siguienteMeta() {
+  const x = exp();
+  const t = asegurarTablero();
+  const fila = X.dek(x.refugio)[1];
+  const prox = [...t.refugios].sort((a, b) => a[1] - b[1]).find(p => p[1] > fila);
+  return prox ? X.k(...prox) : X.k(...X.META);
+}
+
+function costoRuta(it) {
+  const x = exp();
+  const conocidas = new Set(x.conocidas);
+  let total = 0; let incierto = false; let primero = it.primerPaso;
+  for (const key of it.ruta) {
+    if (!x.vistas.includes(key)) { incierto = true; primero = false; continue; }
+    const terr = x.tablero.celdas[key];
+    let c = X.costo(terr, it.equipo, { conocido: conocidas.has(key), clima: it.cl });
+    if (primero && it.equipo.compania && terr !== 'rio' && terr !== 'grieta') c = 0;
+    primero = false;
+    total += c;
+  }
+  return { total, incierto };
+}
+
+function empezarIntento(desdeMochila = false) {
+  const x = exp();
+  if (intentosRestantes() <= 0 || energiaDisp() <= 0) return;
+  if (!desdeMochila && x.tramo >= 3 && equipoPropio().length > 3) { ui.sheet = { tipo: 'mochila' }; render(); return; }
+  if (x.intentosDia.fecha !== hoy()) x.intentosDia = { fecha: hoy(), usados: 0 };
+  x.intentosDia.usados++;
+  const cl = X.clima(x.tramo, x.intentoN);
+  x.intentoN++;
+  ui.intento = { pos: x.refugio, turno: 0, aguante: X.aguanteInicial(energiaDisp()), gastado: 0, pisadas: [], ruta: [], cl, equipo: equipoIntento(), primerPaso: true };
+  revelar(x.refugio);
+  ui.seleccion = null; ui.pista = null;
+  guardar();
+}
+
+function planificar(dest) {
+  const it = ui.intento;
+  const x = exp();
+  const t = x.tablero;
+  const idx = it.ruta.indexOf(dest);
+  if (idx >= 0) { it.ruta = it.ruta.slice(0, idx + 1); return; }
+  if (dest === it.pos) { it.ruta = []; return; }
+  const vistas = new Set(x.vistas);
+  const desde = it.ruta.length ? it.ruta[it.ruta.length - 1] : it.pos;
+  const opts = { conocidas: new Set(x.conocidas), clima: it.cl, permitida: n => vistas.has(n) };
+  let camino = [];
+  if (vistas.has(dest)) camino = X.ruta(t, X.dek(desde), X.dek(dest), it.equipo, opts).camino;
+  else {
+    let mejor = null;
+    for (const v of X.vecinos(...X.dek(dest)).map(p => X.k(...p)).filter(n => vistas.has(n))) {
+      const r = v === desde ? { costo: 0, camino: [desde] } : X.ruta(t, X.dek(desde), X.dek(v), it.equipo, opts);
+      if (isFinite(r.costo) && (!mejor || r.costo < mejor.costo)) mejor = r;
+    }
+    if (mejor) camino = [...mejor.camino, dest];
+  }
+  if (camino.length < 2) { toast('No hay una ruta conocida hasta ahí.'); return; }
+  it.ruta = [...it.ruta, ...camino.slice(1)];
+}
+
+function recogerFragmento(key) {
+  const x = exp();
+  const id = `${x.tramo}:${key}`;
+  if (!x.tablero.fragmentos.includes(key) || x.fragmentosRecogidos.includes(id)) return null;
+  x.fragmentosRecogidos.push(id);
+  const dim = L.repartirLuces(L.pesoDims(E, hoy()), 1)[0] || L.DIMS_PISTA[x.fragmentosRecogidos.length % L.DIMS_PISTA.length];
+  const fragmentoId = L.elegirFragmento(D.FRAGMENTOS, dim, E.mapa.hexRevelados);
+  const hexId = `x${x.tramo}-${key}`;
+  E.mapa.hexRevelados.push({ hexId, tramo: x.tramo, dim, fragmentoId, fecha: hoy(), origen: 'expedicion' });
+  return hexId;
+}
+
+function llegarRefugio(key) {
+  const x = exp();
+  const it = ui.intento;
+  x.gastado += it.gastado; it.gastado = 0;
+  x.conocidas = [...new Set([...x.conocidas, ...it.pisadas])]; it.pisadas = [];
+  x.refugio = key;
+  if (!x.refugiosActivos.includes(key)) x.refugiosActivos.push(key);
+}
+
+function terminarIntento(motivo) {
+  const x = exp();
+  const seg = `${x.tramo}:${x.refugio}`;
+  if (motivo === 'tormenta' || motivo === 'aguante') x.fallosSegmento[seg] = (x.fallosSegmento[seg] || 0) + 1;
+  ui.intento = null; ui.seleccion = null;
+  const msg = {
+    tormenta: '⛈️ La tormenta te alcanzó en terreno expuesto. Vuelves al refugio con toda tu energía: ya sabes por dónde no.',
+    aguante: '💪 Se acabó el aguante antes del refugio. Vuelves con toda tu energía y con lo que viste.',
+    volver: '🏠 Volviste al refugio. Recuperaste la energía de este intento.',
+    fin: '🏠 Intento terminado en un refugio. Tu avance quedó guardado.',
+  }[motivo];
+  toast(msg);
+  if ((x.fallosSegmento[seg] || 0) >= X.FALLOS_PARA_PISTA) setTimeout(() => toast('💡 Hay una pista disponible para este tramo.'), 3400);
+}
+
+function resumenTramo(desde, hasta) {
+  const c = {};
+  for (const [f, d] of Object.entries(E.dias)) {
+    if (f < desde || f > hasta) continue;
+    for (const a of d.acciones || []) c[a.tipo] = (c[a.tipo] || 0) + 1;
+  }
+  return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([tipo, n]) => `${D.FICHAS[tipo]?.icono || ''} ${n} × ${L.ACCIONES[tipo]?.nombre.toLowerCase() || tipo}`);
+}
+
+function completarTramo() {
+  const x = exp();
+  x.tramosHechos.push({ tramo: x.tramo, desde: x.inicioTramoFecha, hasta: hoy() });
+  ui.intento = null;
+  ui.sheet = { tipo: 'tramoCompleto', tramo: x.tramo, cumbre: x.tablero.cumbre, resumen: resumenTramo(x.inicioTramoFecha, hoy()) };
+}
+
+function nuevoTramo() {
+  const x = exp();
+  x.tramo++;
+  Object.assign(x, { tablero: null, refugio: X.k(...X.INICIO), refugiosActivos: [], vistas: [], conocidas: [], intentoN: 0, fallosSegmento: {}, inicioTramoFecha: hoy() });
+  asegurarTablero();
+}
+
+async function avanzar() {
+  const it = ui.intento;
+  if (!it || ui.animando || !it.ruta.length) return;
+  const x = exp();
+  const t = x.tablero;
+  const refugios = refugiosDelTramo();
+  ui.animando = true;
+  let fragmento = null;
+  while (it.ruta.length) {
+    const dest = it.ruta[0];
+    const turno = it.turno + 1;
+    const r = X.evaluarPaso(t, dest, { equipo: it.equipo, conocidas: new Set(x.conocidas), cl: it.cl, turno, aguante: it.aguante, primerPaso: it.primerPaso });
+    if (!r.ok) {
+      it.ruta = [];
+      if (r.motivo === 'bloqueado') { revelar(dest); toast(`${X.TERRENOS[r.terreno].icono} ${X.TERRENOS[r.terreno].nombre}: no se puede cruzar${r.terreno === 'rio' ? ' sin ➰ cuerda' : r.terreno === 'grieta' ? ' sin ⛏️ piolet' : ''}. Te detienes antes, sin gastar.`); }
+      else toast(`Ese paso cuesta ${r.costo} ⚡ y te quedan ${it.aguante} de aguante.`);
+      break;
+    }
+    it.ruta.shift();
+    Object.assign(it, { turno, aguante: it.aguante - r.costo, gastado: it.gastado + r.costo, primerPaso: false, pos: dest });
+    it.pisadas.push(dest);
+    revelar(dest);
+    fragmento = recogerFragmento(dest) || fragmento;
+    render();
+    await esperar(240);
+    if (r.falla) { terminarIntento('tormenta'); ui.animando = false; await guardar(); render(); return; }
+    if (refugios.has(dest)) {
+      llegarRefugio(dest);
+      if (dest === X.k(...X.META)) { completarTramo(); ui.animando = false; await guardar(); render(); return; }
+      toast('🏠 Refugio alcanzado: tu avance quedó guardado. Puedes seguir con el aguante que te queda.');
+    }
+  }
+  ui.animando = false;
+  if (ui.intento && ui.intento.aguante <= 0) terminarIntento(refugios.has(ui.intento.pos) ? 'fin' : 'aguante');
+  if (fragmento && !ui.sheet) ui.sheet = { tipo: 'fragmento', id: fragmento };
+  await guardar();
+  render();
+}
+
+function calcularPista() {
+  const x = exp();
+  const t = x.tablero;
+  const eq = Object.fromEntries(equipoPropio().map(id => [id, true]));
+  const sinExpuestas = n => !X.TERRENOS[t.celdas[n]].expuesta;
+  let r = X.ruta(t, X.dek(x.refugio), X.dek(siguienteMeta()), eq, { conocidas: new Set(x.conocidas), permitida: sinExpuestas });
+  if (!isFinite(r.costo)) r = X.ruta(t, X.dek(x.refugio), X.dek(siguienteMeta()), eq, { conocidas: new Set(x.conocidas) });
+  return r.camino;
 }
 
 async function alVolverAlMapa() {
-  const nuevos = colocarLuces();
-  if (nuevos.length) {
-    ui.nuevosHex = nuevos;
-    await guardar();
-    toast(nuevos.length === 1 ? '✦ Se despejó una casilla. Tócala para ver qué hay.' : `✦ Se despejaron ${nuevos.length} casillas. Toca una para ver qué hay.`);
-  }
-  const pend = L.campamentosPendientes(E);
-  if (pend.length && !ui.sheet) ui.sheet = { tipo: 'campamento', tramo: pend[0] };
+  asegurarTablero();
+  await guardar();
   ui.centrar = true;
   render();
 }
@@ -163,6 +367,7 @@ function terminarOnboarding() {
   E.cursos = D.CURSOS.map(c => ({ ...c }));
   E.meta.configurado = true;
   E.meta.ultimaApertura = f;
+  migrar();
 }
 
 function vistaReentrada() {
@@ -180,11 +385,13 @@ function vistaReentrada() {
     </main>`;
 }
 
-// ───────────────────────── Sendero (mapa) ─────────────────────────
-const R = 30;                       // radio del hexágono
-const HW = Math.sqrt(3) * R;        // ancho
-const DY = 1.5 * R;                 // alto de fila
-const ANCHO_MAPA = HW * 6.5 + 4;
+// ───────────────────────── Sendero: tablero de la expedición ─────────────────────────
+const R = 30;
+const HW = Math.sqrt(3) * R;
+const DY = 1.5 * R;
+const ANCHO = HW * (X.COLS + 0.5) + 4;
+const ALTO = DY * (X.FILAS - 1) + 2 * R + 8;
+const centroCelda = (c, r) => [HW / 2 + 2 + c * HW + (r % 2 ? HW / 2 : 0), ALTO - (R + 4 + r * DY)];
 
 function puntosHex(cx, cy) {
   return Array.from({ length: 6 }, (_, i) => {
@@ -193,68 +400,79 @@ function puntosHex(cx, cy) {
   }).join(' ');
 }
 
-function vistaMapaSVG(p) {
-  const tramos = p.tramo + 1; // el siguiente se ve con niebla, como desde un mirador
-  const filasTot = tramos * L.FILAS_TRAMO;
-  const alto = filasTot * DY + R + 8;
-  const centro = (t, r, c) => {
-    const g = (t - 1) * L.FILAS_TRAMO + r;
-    return [R * 0.9 + c * HW + (g % 2 ? HW / 2 : 0), alto - (g * DY + R + 4)];
-  };
-  const revelados = new Map(E.mapa.hexRevelados.map(h => [h.hexId, h]));
-  const filaYo = L.filaActual(p.metrosGanados);
-  const proy = Math.min(L.FILAS_TRAMO - 1, L.filaActual(p.metrosGanados + L.metrosProyectados(E, hoy())));
-  const campamentos = new Map(E.mapa.campamentos.map(c => [c.tramo, c]));
-  const nuevos = new Set(ui.nuevosHex);
-  let celdas = '';
-  let senda = '';
-  for (let t = 1; t <= tramos; t++) {
-    const bioma = L.BIOMAS.slice().reverse().find(b => (t - 1) * L.METROS_POR_TRAMO >= b.desde).id;
-    for (let r = 0; r < L.FILAS_TRAMO; r++) {
-      for (let c = 0; c < L.COLS_TRAMO; c++) {
-        const [cx, cy] = centro(t, r, c);
-        const id = L.hexId(t, r, c);
-        if (c === L.colSenda(t, r)) {
-          const pasado = t < p.tramo || (t === p.tramo && r <= filaYo);
-          const enProy = t === p.tramo && r > filaYo && r <= proy;
-          senda += `<polygon class="hx senda ${pasado ? 'pisada' : ''} ${enProy ? 'proy' : ''}" points="${puntosHex(cx, cy)}"/>`;
-          if (r === L.FILAS_TRAMO - 1) {
-            const camp = campamentos.get(t);
-            const rec = camp && L.RECUERDOS.find(x => x.id === camp.recuerdo);
-            senda += `<text class="ic" x="${cx}" y="${cy}">⛺</text>${rec ? `<text class="ic chico" x="${cx + 17}" y="${cy - 15}">${rec.icono}</text>` : ''}`;
-          }
-          continue;
-        }
-        const h = revelados.get(id);
-        if (h) {
-          celdas += `<g class="hxg ${nuevos.has(id) ? 'nuevo' : ''}" data-a="verFragmento" data-id="${id}" role="button" aria-label="Fragmento: ${esc(D.TITULO_FRAGMENTO[h.dim])}">
-            <polygon class="hx revelado d-${h.dim}" points="${puntosHex(cx, cy)}"/><text class="ic" x="${cx}" y="${cy}">${D.ICONO_DIM[h.dim]}</text>
-            ${nuevos.has(id) ? `<polygon class="hx niebla sale" points="${puntosHex(cx, cy)}"/>` : ''}</g>`;
-        } else {
-          const pista = L.pistaHex(id);
-          celdas += `<g class="hxg" data-a="verNiebla" data-id="${id}" role="button" aria-label="Niebla">
-            <polygon class="hx niebla b-${bioma}" points="${puntosHex(cx, cy)}"/><text class="ic pista" x="${cx}" y="${cy}">${D.ICONO_DIM[pista]}</text></g>`;
-        }
-      }
+function textoClima(p) {
+  if (p.tipo === 'despejado') return '☀️ Despejado';
+  if (p.tipo === 'viento') return '🌬️ Viento: la cresta cuesta +1';
+  if (p.tipo === 'niebla') return '🌫️ Niebla: ves menos';
+  return p.exacto ? `⛈️ Tormenta en la franja morada desde el turno ${p.turno}` : `⛈️ Tormenta probable en la franja morada, entre los turnos ${p.turnos[0]} y ${p.turnos[1]}`;
+}
+
+function vistaTablero() {
+  const x = exp();
+  const t = asegurarTablero();
+  const it = ui.intento;
+  const vistas = new Set(x.vistas);
+  const conocidas = new Set(x.conocidas);
+  const equipo = it?.equipo || equipoIntento();
+  const cl = it?.cl || X.clima(x.tramo, x.intentoN);
+  const pron = X.pronostico(cl, !!equipo.radio);
+  const enRuta = new Map((it?.ruta || []).map((key, i) => [key, it.turno + i + 1]));
+  const pista = new Set(ui.pista || []);
+  const refugios = new Set(t.refugios.map(p => X.k(...p)));
+  if (x.carpas[x.tramo]) refugios.add(x.carpas[x.tramo]);
+  const meta = X.k(...X.META);
+  const inicio = X.k(...X.INICIO);
+  const frag = new Set(t.fragmentos.filter(f => !x.fragmentosRecogidos.includes(`${x.tramo}:${f}`)));
+  const pisadas = new Set(it?.pisadas || []);
+  let svg = '';
+  if (pron.tipo === 'tormenta') {
+    const yTop = centroCelda(0, pron.filas[1])[1] - R;
+    const yBot = centroCelda(0, pron.filas[0])[1] + R;
+    svg += `<rect class="franja ${pron.exacto ? '' : 'incierta'}" x="0" y="${yTop.toFixed(0)}" width="${ANCHO.toFixed(0)}" height="${(yBot - yTop).toFixed(0)}" rx="12"/>`;
+  }
+  for (let r = 0; r < X.FILAS; r++) {
+    for (let c = 0; c < X.COLS; c++) {
+      const key = X.k(c, r);
+      const [cx, cy] = centroCelda(c, r);
+      const visto = vistas.has(key);
+      const terr = t.celdas[key];
+      let clase = visto ? `t-${terr}` : 'niebla';
+      if (visto && conocidas.has(key)) clase += ' conocida';
+      if (pisadas.has(key)) clase += ' pisada';
+      if (enRuta.has(key)) clase += ' en-ruta';
+      if (pista.has(key)) clase += ' pista';
+      if (ui.seleccion === key) clase += ' sel';
+      let icono = '';
+      let tenue = !visto;
+      if (key === meta) { icono = t.cumbre ? '🗻' : '⛺'; tenue = false; }
+      else if (key === inicio) icono = x.tramo === 1 ? '🚩' : '⛺';
+      else if (refugios.has(key) && (visto || equipo.brujula)) icono = '🏠';
+      else if (frag.has(key) && (visto || equipo.brujula)) icono = '✨';
+      else if (visto) icono = X.TERRENOS[terr].icono;
+      svg += `<g class="celda" data-a="celda" data-k="${key}"><polygon class="hx ${clase}" points="${puntosHex(cx, cy)}"/>`
+        + (icono ? `<text class="ic ${tenue ? 'tenue' : ''}" x="${cx.toFixed(1)}" y="${cy.toFixed(1)}">${icono}</text>` : '')
+        + (enRuta.has(key) ? `<circle class="turno-bg" cx="${(cx + 15).toFixed(1)}" cy="${(cy - 15).toFixed(1)}" r="9"/><text class="turno" x="${(cx + 15).toFixed(1)}" y="${(cy - 15).toFixed(1)}">${enRuta.get(key)}</text>` : '')
+        + (x.refugiosActivos.includes(key) && key !== meta ? `<text class="ic mini" x="${(cx - 15).toFixed(1)}" y="${(cy - 15).toFixed(1)}">✅</text>` : '')
+        + '</g>';
     }
   }
-  // Aldeas visitadas: casita junto a la senda donde estabas al visitarla
-  let marcas = '';
-  for (const [aid, a] of Object.entries(E.aldeas).filter(([, a]) => a.estado !== 'previa')) {
-    const m = a.posicionMetros || 0;
-    const t = Math.floor(m / L.METROS_POR_TRAMO) + 1;
-    const r = L.filaActual(m);
-    const [cx, cy] = centro(t, r, L.colSenda(t, r));
-    marcas += `<text class="ic chico marca" x="${cx - 18}" y="${cy + 15}" data-a="verAldea" data-id="${aid}">🏠</text>`;
-  }
-  if (Object.values(E.aldeas).some(a => a.estado === 'previa')) {
-    const [cx, cy] = centro(1, 0, L.colSenda(1, 0));
-    marcas += `<text class="ic chico" x="${cx + 19}" y="${cy + 15}">🏘️</text>`;
-  }
-  const [mx, my] = centro(p.tramo, filaYo, L.colSenda(p.tramo, filaYo));
-  const yo = `<g class="yo" id="yo"><circle cx="${mx}" cy="${my}" r="${R * 0.64}"/><text class="ic" x="${mx}" y="${my}">🧗</text></g>`;
-  return `<svg class="mapa" viewBox="0 0 ${ANCHO_MAPA.toFixed(0)} ${alto.toFixed(0)}" width="100%" role="img" aria-label="Mapa de la travesía">
-    ${senda}${celdas}${marcas}${yo}</svg>`;
+  const [px, py] = centroCelda(...X.dek(it?.pos || x.refugio));
+  svg += `<g class="yo" id="yo"><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(R * 0.6).toFixed(1)}"/><text class="ic" x="${px.toFixed(1)}" y="${py.toFixed(1)}">🧗</text></g>`;
+  return `<svg class="tablero" viewBox="0 0 ${ANCHO.toFixed(0)} ${ALTO.toFixed(0)}" width="100%" role="img" aria-label="Tramo ${x.tramo}">${svg}</svg>`;
+}
+
+function bandaCelda(key) {
+  const x = exp();
+  if (!x.vistas.includes(key)) return '🌫️ Niebla: sabrás qué hay al acercarte. Puedes trazar hasta ella si está al lado de lo que ya ves.';
+  const terr = x.tablero.celdas[key];
+  const T = X.TERRENOS[terr];
+  const eq = ui.intento?.equipo || equipoIntento();
+  const c = X.costo(terr, eq, { conocido: x.conocidas.includes(key), clima: ui.intento?.cl });
+  const partes = [`${T.icono || '🟫'} ${T.nombre}${x.conocidas.includes(key) ? ' (sendero conocido)' : ''}`];
+  partes.push(isFinite(c) ? `${c} ⚡` : terr === 'rio' ? 'necesitas ➰ cuerda' : terr === 'grieta' ? 'necesitas ⛏️ piolet' : 'no se puede pasar');
+  if (T.expuesta) partes.push('expuesta a tormenta');
+  if (refugiosDelTramo().has(key)) partes.push(key === X.k(...X.META) ? (x.tablero.cumbre ? 'cumbre: meta del tramo' : 'campamento: meta del tramo') : 'refugio: guarda tu avance');
+  return partes.join(' · ');
 }
 
 function banners(f) {
@@ -265,53 +483,79 @@ function banners(f) {
     if (t === 'semanaNueva') {
       const ant = L.semanaAnterior(L.semanaISO(f).id);
       const cerrada = E.semanas[ant]?.cerrada;
-      out.push(`<div class="banner"><button class="banner-txt" data-a="irSemana" data-id="${cerrada ? L.semanaISO(f).id : ant}">📅 ${cerrada ? 'Semana nueva · elige tu menú' : 'Cierra la semana pasada · 30 s'} ›</button><button class="btn-icono" data-a="verTarjeta" data-t="${t}" aria-label="Ocultar">✕</button></div>`);
+      out.push(`<div class="banner"><button class="banner-txt" data-a="irSemana" data-id="${cerrada ? L.semanaISO(f).id : ant}">📅 ${cerrada ? 'Semana nueva · elige tu menú' : 'Cierra la semana pasada y gana un 🔭 mirador'} ›</button><button class="btn-icono" data-a="verTarjeta" data-t="${t}" aria-label="Ocultar">✕</button></div>`);
     }
-    if (t === 'cierreQuincenal') out.push(`<div class="banner"><button class="banner-txt" data-a="irProgreso">📝 Cierre quincenal listo para exportar ›</button><button class="btn-icono" data-a="verTarjeta" data-t="${t}" aria-label="Ocultar">✕</button></div>`);
+    if (t === 'cierreQuincenal') out.push(`<div class="banner"><button class="banner-txt" data-a="irProgreso">📝 Tu resumen quincenal está listo ›</button><button class="btn-icono" data-a="verTarjeta" data-t="${t}" aria-label="Ocultar">✕</button></div>`);
     if (t === 'trimestreNuevo') out.push(`<div class="banner"><button class="banner-txt" data-a="irProgreso">🧭 Trimestre nuevo · ${esc(D.FOCO_TRIMESTRE[L.trimestre(f)].nombre)} ›</button><button class="btn-icono" data-a="verTarjeta" data-t="${t}" aria-label="Ocultar">✕</button></div>`);
   }
   if (L.necesitaRecordatorioRespaldo(E.meta, f)) out.push(`<div class="banner"><button class="banner-txt" data-a="irPagina" data-p="respaldo">💾 Hace 14 días o más sin respaldo ›</button></div>`);
-  const pend = L.campamentosPendientes(E);
-  if (pend.length) out.push(`<div class="banner"><button class="banner-txt" data-a="abrirCampamento" data-t="${pend[0]}">⛺ Llegaste a un campamento · elige tu recuerdo ›</button></div>`);
   return out.slice(0, 2).join('');
 }
 
 function vistaSendero() {
-  const f = hoy();
+  const x = exp();
+  const t = asegurarTablero();
   const p = L.progreso(E);
-  const lin = L.linterna(E);
-  const d = diaDe(f);
-  const avance = (p.metrosGanados % L.METROS_POR_TRAMO) / L.METROS_POR_TRAMO;
-  const si = E.siEntonces.find(s => s.activo);
-  let pista;
-  if (!d.energia) pista = '¿Cómo amaneces? Toca ＋';
-  else if (d.mano === 'amarillo' || d.mano === 'rojo') pista = 'Mano sensible: revisa agarre y bastones.';
-  else if (d.manana?.importante) pista = 'Mañana es importante: ¿cierras temprano hoy?';
-  else pista = L.sugerenciaEnergia(d.energia);
+  const it = ui.intento;
+  const disp = energiaDisp();
+  const restantes = intentosRestantes();
+  const equipo = it?.equipo || equipoIntento();
+  const pron = X.pronostico(it?.cl || X.clima(x.tramo, x.intentoN), !!equipo.radio);
+  const titulo = t.cumbre ? `Cumbre ${X.nombreCumbre(x.tramo)}` : `Tramo ${x.tramo}`;
+  const fallos = x.fallosSegmento[`${x.tramo}:${x.refugio}`] || 0;
+  const d = diaDe(hoy());
+  let dock;
+  if (it) {
+    const cr = costoRuta(it);
+    const enRefugio = refugiosDelTramo().has(it.pos);
+    const puedeCarpa = it.equipo.carpa && !x.carpas[x.tramo] && !X.TERRENOS[t.celdas[it.pos]].expuesta && !enRefugio && it.aguante >= 1;
+    dock = `<div class="panel">
+      <div class="panel-estado"><span>💪 Aguante <strong>${it.aguante}</strong></span><span>Turno ${it.turno}</span>
+        <span>${it.ruta.length ? `Ruta: ${cr.total}${cr.incierto ? '+?' : ''} ⚡` : 'Toca una casilla para trazar'}</span></div>
+      ${ui.seleccion ? `<p class="banda">${esc(bandaCelda(ui.seleccion))}</p>` : ''}
+      <div class="fila3">
+        <button class="btn" data-a="deshacerPaso" ${it.ruta.length ? '' : 'disabled'}>↩︎ Deshacer</button>
+        <button class="btn" data-a="limpiarRuta" ${it.ruta.length ? '' : 'disabled'}>🗑 Limpiar</button>
+        <button class="btn primario" data-a="avanzar" ${it.ruta.length && !ui.animando ? '' : 'disabled'}>Avanzar ▶</button>
+      </div>
+      <div class="fila2">
+        <button class="btn" data-a="volverRefugio">${enRefugio ? '✋ Terminar aquí' : '🏠 Volver al refugio'}</button>
+        ${puedeCarpa ? `<button class="btn" data-a="armarCarpa">⛺ Armar carpa (1 ⚡)</button>` : `<button class="btn" data-a="abrirSheet" data-tipo="ayuda" data-clave="expedicion">❔ Cómo se juega</button>`}
+      </div>
+    </div>`;
+  } else {
+    let boton;
+    if (restantes <= 0) boton = `<p class="pildora">Usaste los 3 intentos de hoy. Mañana hay 3 nuevos. Lo que registres hoy es la energía de mañana.</p>`;
+    else if (disp <= 0) boton = `<p class="pildora">Sin energía: registra lo que hiciste con ＋ y cada destello será 1 ⚡.</p>`;
+    else boton = `<button class="btn primario ancho grande-btn" data-a="empezar">▶ Empezar intento · aguante ${X.aguanteInicial(disp)} ⚡ · ${restantes} de 3 hoy</button>`;
+    dock = `<div class="dock-col">
+      ${!d.energia ? `<p class="pildora">¿Cómo amaneces? Toca ＋ para registrar tu día.</p>` : ''}
+      ${ui.seleccion ? `<p class="pildora">${esc(bandaCelda(ui.seleccion))}</p>` : ''}
+      ${fallos >= X.FALLOS_PARA_PISTA ? `<button class="btn ancho" data-a="verPista">💡 ${ui.pista ? 'Ocultar' : 'Ver'} pista para este tramo</button>` : ''}
+      ${boton}
+      <div class="dock-fila">
+        <button class="dock-btn" data-a="abrirSheet" data-tipo="estaSemana">📌<span>Esta semana</span></button>
+        <button class="fab" data-a="abrirRegistro" aria-label="Registrar lo de hoy">＋</button>
+        <button class="dock-btn" data-a="abrirSheet" data-tipo="ayuda" data-clave="expedicion">❔<span>Cómo jugar</span></button>
+      </div>
+    </div>`;
+  }
   return `
   <div class="hud" role="status">
-    <div class="hud-item"><span class="hud-ic">⛰️</span><strong>${fmtNum(p.altitud)} m</strong></div>
-    <div class="hud-item" aria-label="${lin.resto} de 3 destellos para la próxima luz"><span class="hud-ic destello">✦</span>
-      <span class="puntos">${[0, 1, 2].map(i => `<i class="${i < lin.resto ? 'on' : ''}"></i>`).join('')}</span></div>
-    <div class="hud-item hud-camp" aria-label="Faltan ${p.alCampamento} metros para el campamento"><span class="hud-ic">⛺</span><span class="barra"><span style="width:${Math.round(avance * 100)}%"></span></span><span class="hud-num">${p.alCampamento} m</span></div>
+    <div class="hud-item" aria-label="Altitud"><span class="hud-ic">⛰️</span><strong>${fmtNum(p.altitud)} m</strong></div>
+    <div class="hud-item" aria-label="Energía disponible"><span class="hud-ic">⚡</span><strong>${disp}</strong></div>
+    <div class="hud-item hud-camp"><span class="hud-ic">🏠</span><span>${Math.min(2, x.refugiosActivos.filter(r => r !== X.k(...X.META)).length)}/2</span><span class="hud-num">${esc(titulo)}</span></div>
   </div>
-  <main class="sendero">
-    ${banners(f)}
-    <div class="lienzo b-${p.bioma.id}">${vistaMapaSVG(p)}</div>
+  <main class="sendero ${it ? 'jugando' : ''}">
+    ${it ? '' : banners(hoy())}
+    <p class="parte">${esc(textoClima(pron))}</p>
+    <div class="lienzo b-${p.bioma.id}">${vistaTablero()}</div>
   </main>
-  <div class="dock">
-    ${pista ? `<p class="pildora">${esc(pista)}</p>` : ''}
-    ${si && d.energia ? `<p class="pildora si">Si ${esc(si.si)} → ${esc(si.entonces)}</p>` : ''}
-    <div class="dock-fila">
-      <button class="dock-btn" data-a="abrirSheet" data-tipo="estaSemana">📌<span>Esta semana</span></button>
-      <button class="fab" data-a="abrirRegistro" aria-label="Registrar lo de hoy">＋</button>
-      <button class="dock-btn" data-a="abrirSheet" data-tipo="ayuda" data-clave="sendero">❔<span>Ayuda</span></button>
-    </div>
-  </div>`;
+  <div class="dock">${dock}</div>`;
 }
 
 // ───────────────────────── hoja de registro ─────────────────────────
-const FICHAS_ORDEN = ['fuerza', 'caminata', 'aldea', 'curso', 'postulacion', 'conversacion', 'articulo', 'pasoO', 'ahorroO', 'peldano', 'pausa'];
+const FICHAS_ORDEN = ['fuerza', 'caminata', 'salida', 'aldea', 'curso', 'postulacion', 'linkedin', 'conversacion', 'articulo', 'pasoO', 'ahorroO', 'peldano', 'pausa'];
 const cursoVigente = f => (E.cursos || []).some(c => f >= c.inicio && f <= c.fin);
 
 function bloquesAmanezco(d) {
@@ -494,7 +738,7 @@ function vistaAtlas() {
   return `
   <main class="pantalla con-nav atlas">
     <div class="tarjeta-cab"><h2>✨ Atlas</h2>${botonAyuda('atlas')}</div>
-    ${tarjetaEstaSemana()}
+    ${tarjetaEstaSemana(false, true)}
     <h2>Libertad, voluntad y destino</h2>
     ${plan(1)}
     <h2>Poder, territorio y comunidad</h2>
@@ -505,7 +749,8 @@ function vistaAtlas() {
 // ───────────────────────── Mochila ─────────────────────────
 function vistaMochila() {
   const items = [
-    ['logros', '🏆', 'Logros'], ['escaleras', '🧗', 'Escaleras'], ['siEntonces', '🔁', 'Si-entonces'],
+    ['equipo', '🎒', 'Equipo'], ['logros', '🏆', 'Logros'], ['escaleras', '🧗', 'Escaleras'], ['siEntonces', '🔁', 'Si-entonces'],
+    ['linkedin', '💼', 'LinkedIn'], ['cursos', '🎓', 'Cursos'],
     ['reparaciones', '🩹', 'Reparar'], ['recuerdos', '🧭', 'Recuerdos'], ['respaldo', '💾', 'Respaldo'],
     ['ajustes', '⚙️', 'Ajustes'], ['teoria', '🔬', 'Por qué funciona'],
   ];
@@ -513,6 +758,42 @@ function vistaMochila() {
   <main class="pantalla con-nav">
     <div class="tarjeta-cab"><h2>🎒 Mochila</h2>${botonAyuda('mochila')}</div>
     <div class="mosaico">${items.map(([p, ic, t]) => `<button class="tesela" data-a="irPagina" data-p="${p}"><span class="tesela-ic">${ic}</span><span>${t}</span></button>`).join('')}</div>
+  </main>`;
+}
+
+function vistaEquipo() {
+  const prog = X.progresoEquipo(E);
+  const x = exp();
+  return `<main class="pantalla con-nav">${cabeceraPagina('Equipo')}
+    <p class="suave">Se gana con lo que haces de verdad y no se pierde nunca.${x.tramo >= 3 ? ' En cada intento llevas hasta 3.' : ' Desde el tramo 3 eliges hasta 3 por intento.'}</p>
+    ${Object.entries(X.EQUIPO).map(([id, it]) => {
+      const p = prog[id];
+      const pct = Math.min(100, Math.round(p.cuenta / it.meta * 100));
+      const cuenta = id === 'carpa' ? fmtPeso(p.cuenta) + ' de ' + fmtPeso(it.meta) : `${p.cuenta} de ${it.meta}`;
+      return `<section class="tarjeta item ${p.tiene ? 'tiene' : ''}"><div class="item-cab"><span class="item-ic">${it.icono}</span><div><strong>${esc(it.nombre)}</strong> ${p.tiene ? '✓' : ''}<p class="suave">${esc(it.efecto)}</p></div></div>
+        ${p.tiene ? '' : `<div class="barra-item"><span style="width:${pct}%"></span></div><p class="suave">${esc(cuenta)} ${esc(it.requisito)}</p>`}</section>`;
+    }).join('')}
+  </main>`;
+}
+
+function vistaLinkedin() {
+  const pasos = E.linkedin.pasos;
+  return `<main class="pantalla con-nav">${cabeceraPagina('LinkedIn')}
+    <p class="suave">Cada paso cuenta como avance de Trabajo. No se miden visitas ni reacciones: el logro es hacerlo.</p>
+    <ul class="lista">${pasos.map(p => `<li><button class="check ${p.hecho ? 'on' : ''}" data-a="togglePasoLi" data-id="${p.id}" aria-pressed="${p.hecho}">${p.hecho ? '✓' : ''}</button><span class="crece">${esc(p.texto)}</span><button class="btn-icono" data-a="borrarPasoLi" data-id="${p.id}" aria-label="Borrar">✕</button></li>`).join('')}</ul>
+    <div class="fila-campo"><input class="campo" id="nuevoPasoLi" placeholder="Agregar un paso"><button class="btn primario" data-a="agregarPasoLi" aria-label="Agregar">＋</button></div>
+  </main>`;
+}
+
+function vistaCursos() {
+  return `<main class="pantalla con-nav">${cabeceraPagina('Cursos')}
+    <p class="suave">Se muestra el próximo módulo sin terminar, sin fechas obligatorias.</p>
+    ${E.cursos.map(c => `<section class="tarjeta"><h3>🎓 ${esc(c.titulo)}</h3><p class="suave">${esc(fmtDia(c.inicio))} – ${esc(fmtDia(c.fin))}</p>
+      <div class="selector"><button class="btn cuadrado" data-a="modulos" data-c="${c.id}" data-d="-1" aria-label="Menos módulos">−</button>
+        <div class="selector-centro"><strong>${c.modulos.length} módulos</strong><span class="suave">${c.modulos.filter(m => m.hecho).length} terminados</span></div>
+        <button class="btn cuadrado" data-a="modulos" data-c="${c.id}" data-d="1" aria-label="Más módulos">＋</button></div>
+      <ul class="lista">${c.modulos.map(m => `<li><button class="check ${m.hecho ? 'on' : ''}" data-a="marcarModulo" data-c="${c.id}" data-m="${m.id}" aria-pressed="${m.hecho}">${m.hecho ? '✓' : ''}</button><span class="crece">${esc(m.titulo)}</span></li>`).join('')}</ul>
+    </section>`).join('')}
   </main>`;
 }
 
@@ -623,6 +904,7 @@ function vistaSheet() {
   if (!s) return '';
   let cuerpo = '';
   if (s.tipo === 'registro') cuerpo = vistaRegistro();
+  else if (s.tipo === 'fragmento' && !E.mapa.hexRevelados.find(x => x.hexId === s.id)) cuerpo = '';
   else if (s.tipo === 'peldano') {
     const esc_ = D.ESCALERAS[s.escalera];
     const actual = E.escaleras[s.escalera]?.peldano ?? 0;
@@ -673,6 +955,21 @@ function vistaSheet() {
     cuerpo = `<p class="etiqueta">Plan ${p.plan} · Semana ${p.semana}${est ? ` · ${est === 'previa' ? 'recorrida antes' : 'visitada'}` : ''}</p>
       <h3>${esc(p.tema)}</h3><p>📖 ${esc(p.texto)}</p><p>🎬 ${esc(p.obra)}</p><p class="pregunta">${esc(p.preguntaBloque)}</p>
       ${E.perfil.aldeaActual === s.id ? '<p class="suave">Es tu aldea en curso.</p>' : `<button class="btn primario ancho" data-a="fijarAldea" data-id="${s.id}">Fijar como aldea en curso</button>`}`;
+  } else if (s.tipo === 'mochila') {
+    const propios = equipoPropio();
+    const sel = exp().mochila || [];
+    cuerpo = `<h3>🎒 ¿Qué llevas? <span class="suave">hasta 3</span></h3><p class="suave">${esc(textoClima(X.pronostico(X.clima(exp().tramo, exp().intentoN), sel.includes('radio'))))}</p>
+      <div class="fichas">${propios.map(id => `<button class="ficha ${sel.includes(id) ? 'hecha' : ''}" data-a="toggleMochila" data-id="${id}"><span class="ficha-ic">${X.EQUIPO[id].icono}</span><span class="ficha-txt">${esc(X.EQUIPO[id].nombre)}</span><span class="ficha-sub">${esc(X.EQUIPO[id].efecto)}</span></button>`).join('')}</div>
+      <button class="btn primario ancho" data-a="confirmarMochila">▶ Empezar intento</button>`;
+  } else if (s.tipo === 'tramoCompleto') {
+    cuerpo = `<div class="fragmento"><span class="frag-ic">${s.cumbre ? '🗻' : '⛺'}</span><h3>${s.cumbre ? 'Cumbre ' + esc(X.nombreCumbre(s.tramo)) : 'Campamento ' + s.tramo}</h3>
+      <p>Este tramo lo subiste con:</p>${s.resumen.length ? `<ul class="resumen">${s.resumen.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '<p class="suave">tu energía guardada</p>'}
+      <p><strong>Elige un recuerdo para tu mochila:</strong></p></div>
+      <div class="fila3">${L.opcionesRecuerdo(s.tramo).map(r => `<button class="btn recuerdo" data-a="elegirRecuerdo" data-t="${s.tramo}" data-r="${r.id}"><span class="frag-ic">${r.icono}</span><small>${esc(r.nombre)}</small></button>`).join('')}</div>`;
+  } else if (s.tipo === 'linkedin') {
+    const pend = E.linkedin.pasos.filter(p => !p.hecho);
+    cuerpo = `<h3>💼 ¿Qué paso de LinkedIn hiciste?</h3>
+      ${pend.length ? `<div class="pila">${pend.map(p => `<button class="btn ancho izq" data-a="pasoLinkedin" data-id="${p.id}">${esc(p.texto)}</button>`).join('')}</div>` : '<p>Todos los pasos están listos. Puedes agregar más en Mochila › LinkedIn.</p>'}`;
   } else if (s.tipo === 'ayuda') {
     const a = D.AYUDA[s.clave];
     cuerpo = `<h3>❔ ${esc(a.titulo)}</h3><ul class="ayuda">${a.items.map(([ic, t, x]) => `<li><span class="ayuda-ic">${ic}</span><div><strong>${esc(t)}</strong><p>${esc(x)}</p></div></li>`).join('')}</ul>
@@ -708,7 +1005,7 @@ function render() {
   if (!E.meta.configurado) html = vistaOnboarding() + vistaSheet();
   else if (ui.reentrada) html = vistaReentrada() + vistaSheet();
   else {
-    const paginas = { ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
+    const paginas = { equipo: vistaEquipo, linkedin: vistaLinkedin, cursos: vistaCursos, ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
     const tabs = { sendero: vistaSendero, semana: vistaSemanaTab, atlas: vistaAtlas, mochila: vistaMochila };
     html = (ui.pagina ? paginas[ui.pagina]() : tabs[ui.tab]()) + nav() + vistaSheet();
   }
@@ -727,6 +1024,51 @@ function render() {
 
 // ───────────────────────── acciones ─────────────────────────
 const A = {
+  celda: d => {
+    if (ui.animando) return;
+    if (ui.intento) { planificar(d.k); ui.seleccion = d.k; }
+    else ui.seleccion = ui.seleccion === d.k ? null : d.k;
+    render();
+  },
+  empezar: () => { empezarIntento(); render(); },
+  avanzar: () => avanzar(),
+  deshacerPaso: () => { ui.intento?.ruta.pop(); render(); },
+  limpiarRuta: () => { if (ui.intento) ui.intento.ruta = []; render(); },
+  volverRefugio: async () => { terminarIntento(refugiosDelTramo().has(ui.intento.pos) ? 'fin' : 'volver'); await guardar(); render(); },
+  armarCarpa: async () => {
+    const it = ui.intento; const x = exp();
+    it.aguante--; it.gastado++;
+    x.carpas[x.tramo] = it.pos;
+    llegarRefugio(it.pos);
+    toast('⛺ Carpa armada: ahora es un refugio y tu avance quedó guardado.');
+    await guardar(); render();
+  },
+  verPista: () => { ui.pista = ui.pista ? null : calcularPista(); render(); },
+  toggleMochila: d => {
+    const x = exp(); const m = new Set(x.mochila || []);
+    if (m.has(d.id)) m.delete(d.id); else if (m.size >= 3) { toast('La mochila tiene 3 espacios.'); return; } else m.add(d.id);
+    x.mochila = [...m]; render();
+  },
+  confirmarMochila: () => { ui.sheet = null; empezarIntento(true); render(); },
+  pasoLinkedin: d => {
+    const f = fechaRegistro();
+    if (!L.puedeAgregar(diaDe(f), 'linkedin')) return;
+    cambiar(() => {
+      const p = E.linkedin.pasos.find(x => x.id === d.id); p.hecho = true; p.fecha = f;
+      diaMut(f).acciones.push({ id: L.uuid(), tipo: 'linkedin', datos: { paso: d.id } });
+      ui.sheet = { tipo: 'registro' };
+    });
+    toast('💼 Paso de LinkedIn · +2 ✦');
+  },
+  togglePasoLi: d => cambiar(() => { const p = E.linkedin.pasos.find(x => x.id === d.id); p.hecho = !p.hecho; p.fecha = p.hecho ? hoy() : null; }),
+  borrarPasoLi: d => cambiar(() => { E.linkedin.pasos = E.linkedin.pasos.filter(x => x.id !== d.id); }),
+  agregarPasoLi: () => { const t = document.getElementById('nuevoPasoLi')?.value.trim(); if (t) cambiar(() => E.linkedin.pasos.push({ id: L.uuid(), texto: t, hecho: false, fecha: null })); },
+  marcarModulo: d => cambiar(() => { const m = E.cursos.find(c => c.id === d.c)?.modulos.find(x => x.id === d.m); if (m) { m.hecho = !m.hecho; m.fecha = m.hecho ? hoy() : null; } }),
+  modulos: d => cambiar(() => {
+    const c = E.cursos.find(x => x.id === d.c);
+    if (Number(d.d) > 0) c.modulos.push({ id: L.uuid(), titulo: `Módulo ${c.modulos.length + 1}`, hecho: false, fecha: null });
+    else if (c.modulos.length && !c.modulos[c.modulos.length - 1].hecho) c.modulos.pop();
+  }),
   onbSig: () => { ui.onb.paso++; render(); },
   onbMano: d => { ui.onb.mano = d.v; render(); },
   onbAldea: d => { const n = Number(d.d) > 0 ? L.siguienteAldea(ui.onb.aldea) : L.anteriorAldea(ui.onb.aldea); if (n) ui.onb.aldea = n; render(); },
@@ -783,7 +1125,7 @@ const A = {
   quitar: d => cambiar(() => { const dia = diaMut(fechaRegistro()); dia.acciones = dia.acciones.filter(a => a.id !== d.id); }),
 
   abrirSheet: d => {
-    if ((d.tipo === 'peldano' || d.tipo === 'ahorroO') && !L.puedeAgregar(diaDe(fechaRegistro()), d.tipo)) return;
+    if ((d.tipo === 'peldano' || d.tipo === 'ahorroO' || d.tipo === 'linkedin') && !L.puedeAgregar(diaDe(fechaRegistro()), d.tipo)) return;
     ui.sheet = { tipo: d.tipo, desde: d.desde, clave: d.clave, escalera: ui.ultimaEscalera || 'club', volverRegistro: ui.sheet?.tipo === 'registro' };
     render();
   },
@@ -832,7 +1174,7 @@ const A = {
   fijarAldea: d => cambiar(() => { E.perfil.aldeaActual = d.id; ui.sheet = null; }),
   abrirCampamento: d => { ui.sheet = { tipo: 'campamento', tramo: Number(d.t) }; render(); },
   elegirRecuerdo: d => {
-    cambiar(() => { E.mapa.campamentos.push({ tramo: Number(d.t), fecha: hoy(), recuerdo: d.r }); ui.sheet = null; });
+    cambiar(() => { E.mapa.campamentos.push({ tramo: Number(d.t), fecha: hoy(), recuerdo: d.r }); ui.sheet = null; if (Number(d.t) === exp().tramo) nuevoTramo(); ui.centrar = true; });
     toast(`${L.RECUERDOS.find(r => r.id === d.r).icono} Guardado en tu mochila.`);
   },
   verTarjeta: d => cambiar(() => { E.meta.tarjetasVistas = { ...(E.meta.tarjetasVistas || {}), [`${hoy()}:${d.t}`]: true }; }),
@@ -859,9 +1201,18 @@ const A = {
     const sem = semMut(semanaActualId());
     const eraCerrada = sem.cerrada;
     sem.cerrada = true; sem.modo = ui.verOpcionales ? 'completo' : (sem.modo || 'expres');
+    const idSem = semanaActualId();
+    const x = exp();
+    let mirador = false;
+    if (!x.miradoresUsados.includes(idSem)) {
+      asegurarTablero();
+      x.vistas = Object.keys(x.tablero.celdas);
+      x.miradoresUsados.push(idSem);
+      mirador = true;
+    }
     await guardar();
     ui.tab = 'sendero'; ui.pagina = null;
-    toast(eraCerrada ? 'Cambios guardados.' : `📅 Semana cerrada · subes ${L.metrosSemana(sem)} m`);
+    toast(eraCerrada ? 'Cambios guardados.' : `📅 Semana cerrada · subes ${L.metrosSemana(sem)} m${mirador ? ' · 🔭 mirador: ves todo el tramo' : ''}`);
     alVolverAlMapa();
   },
 
@@ -952,6 +1303,9 @@ setInterval(() => {
 
 // ───────────────────────── arranque ─────────────────────────
 async function migrar() {
+  E.expedicion ||= expedicionVacia();
+  E.linkedin ||= { pasos: D.LINKEDIN_PASOS.map(texto => ({ id: L.uuid(), texto, hecho: false, fecha: null })) };
+  for (const c of E.cursos || []) c.modulos ||= Array.from({ length: c.id === 'curso-marco-logico' ? 13 : 0 }, (_, i) => ({ id: L.uuid(), titulo: `Semana ${i + 1}`, hecho: false, fecha: null }));
   E.mapa ||= { hexRevelados: [], campamentos: [], miradores: [], cumbresMapa: [] };
   E.mapa.hexRevelados ||= [];
   E.mapa.campamentos ||= [];
