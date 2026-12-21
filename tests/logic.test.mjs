@@ -125,3 +125,74 @@ test('validar respaldo', () => {
   assert.ok(L.validarRespaldo({}));
   assert.ok(L.validarRespaldo({ meta: { version: 99 }, dias: {}, semanas: {} }));
 });
+
+test('mapa: 30 casillas con niebla por tramo, pistas deterministas', () => {
+  assert.equal(L.hexesNiebla(1).length, 30);
+  assert.ok(!L.hexesNiebla(1).includes(L.hexId(1, 0, L.colSenda(1, 0))));
+  assert.equal(L.pistaHex('t3-r2-c1'), L.pistaHex('t3-r2-c1'));
+  assert.ok(L.DIMS_PISTA.includes(L.pistaHex('t3-r2-c1')));
+  assert.equal(L.filaActual(0), 0);
+  assert.equal(L.filaActual(149), 5);
+  assert.equal(L.filaActual(150), 0);
+});
+
+test('mapa: luces disponibles y elección de casilla', () => {
+  const e = L.estadoVacio('2026-12-20');
+  e.dias['2026-12-20'] = { energia: 3, acciones: [{ tipo: 'fuerza' }, { tipo: 'aldea' }] }; // 5 destellos → 1 luz
+  assert.equal(L.lucesDisponibles(e), 1);
+  const h = L.elegirHex(e, '2026-12-20', 1, 0);
+  assert.ok(L.hexesNiebla(1).includes(h));
+  e.mapa.hexRevelados.push({ hexId: h, tramo: 1, dim: L.pistaHex(h), fragmentoId: 'x', fecha: '2026-12-20' });
+  assert.equal(L.lucesDisponibles(e), 0);
+  // con el tramo 1 lleno pasa al tramo 2
+  e.mapa.hexRevelados = L.hexesNiebla(1).map(id => ({ hexId: id, tramo: 1, dim: L.pistaHex(id), fragmentoId: 'x' }));
+  assert.equal(L.parseHex(L.elegirHex(e, '2026-12-20', 1, 0)).tramo, 2);
+});
+
+test('mapa: prefiere la pista de la dimensión más trabajada', () => {
+  const e = L.estadoVacio('2026-12-20');
+  e.dias['2026-12-20'] = { acciones: [{ tipo: 'caminata' }, { tipo: 'fuerza' }] };
+  assert.equal(L.pistaHex(L.elegirHex(e, '2026-12-20', 1, 0)), 'deporte');
+});
+
+test('fragmentos: primero los no vistos, luego en ciclo', () => {
+  const banco = { deporte: [{ id: 'd1' }, { id: 'd2' }] };
+  assert.equal(L.elegirFragmento(banco, 'deporte', []), 'd1');
+  assert.equal(L.elegirFragmento(banco, 'deporte', [{ fragmentoId: 'd1', dim: 'deporte' }]), 'd2');
+  assert.equal(L.elegirFragmento(banco, 'deporte', [{ fragmentoId: 'd1', dim: 'deporte' }, { fragmentoId: 'd2', dim: 'deporte' }]), 'd1');
+});
+
+test('campamentos pendientes y recuerdos', () => {
+  const e = L.estadoVacio('2026-12-20');
+  e.semanas.a = { dims: Object.fromEntries(L.DIMS.map(d => [d.id, 'avance'])), logro: 'x', energiaMas: { texto: 'a' }, energiaMenos: { texto: 'b' } };
+  e.semanas.b = { dims: { carrera: 'avance', trabajo: 'avance', articulo: 'avance', estudio: 'avance', montana: 'avance' } }; // 105 + 50 = 155
+  assert.deepEqual(L.campamentosPendientes(e), [1]);
+  e.mapa.campamentos.push({ tramo: 1, recuerdo: 'brujula' });
+  assert.deepEqual(L.campamentosPendientes(e), []);
+  assert.equal(new Set(L.opcionesRecuerdo(3).map(r => r.id)).size, 3);
+});
+
+test('metros proyectados: solo dimensiones sin marcar con sugerencia', () => {
+  const e = L.estadoVacio('2026-12-21');
+  e.dias['2026-12-21'] = { acciones: [{ tipo: 'fuerza' }, { tipo: 'postulacion' }] };
+  assert.equal(L.metrosProyectados(e, '2026-12-21'), 12); // deporte algo 6 + trabajo algo 6
+  e.semanas['2026-W52'] = { dims: { deporte: 'avance' } };
+  assert.equal(L.metrosProyectados(e, '2026-12-21'), 6);
+});
+
+test('reparto de luces proporcional a lo trabajado', () => {
+  const r = L.repartirLuces({ deporte: 5, estudio: 2, trabajo: 2 }, 4);
+  assert.equal(r.length, 4);
+  assert.ok(r.includes('estudio') || r.includes('trabajo'));
+  assert.equal(r.filter(d => d === 'deporte').length, 2);
+  assert.deepEqual(L.repartirLuces({}, 2), [null, null]);
+});
+
+test('elegirHex respeta la dimensión preferida aunque haya que mirar al tramo siguiente', () => {
+  const e = L.estadoVacio('2026-12-20');
+  for (const dim of L.DIMS_PISTA) {
+    const h = L.elegirHex(e, '2026-12-20', 1, 0, dim);
+    assert.equal(L.pistaHex(h), dim);
+    assert.ok(L.parseHex(h).tramo <= 2);
+  }
+});

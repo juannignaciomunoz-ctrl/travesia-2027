@@ -1,6 +1,6 @@
 # DISENO_JUEGO.md · «Travesía 2027»
 
-Versión 0.3 · 20-12-2026 · Diseño listo para programar: corregido tras la revisión cruzada con Gemini (§19) y con las decisiones de Juan (§18).
+Versión 0.4 · 20-12-2026 · Diseño en programación. Correcciones de la revisión con Gemini (§19), decisiones de Juan (§18) y rediseño visual tras la primera prueba (§20).
 Fuente de metas, reglas y planes: `METAS.md`. Si este documento contradice a `METAS.md`, manda `METAS.md`.
 Los puntos marcados **PUNTO A REVISAR POR JUAN** son decisiones que no se pueden resolver sin ti.
 
@@ -673,3 +673,15 @@ Una ronda de revisión independiente con Gemini (Antigravity), con 27 observacio
 - JSON con marca de agua, UUID y campos faltantes;
 - cursos, hitos de trabajo, Foco del trimestre y mapa de 12 semanas integrados;
 - citas corregidas en P1, P2 y P10.
+
+## 20. Rediseño visual tras la primera prueba (20-12-2026)
+Juan probó la etapa 1 y dijo que se veía como una pantalla de registro, no como un juego. Lo que le costó: pestañas vacías, cierre semanal escondido y demasiado texto. Eligió la dirección «el sendero al centro». Cambios:
+
+- **Navegación:** Sendero · Semana · Atlas · Mochila, con íconos. Reemplaza a Hoy · Mapa · Atlas · Más.
+- **Sendero = pantalla principal:** el mapa (antes etapa 2) se adelantó. Barra superior con altitud, destellos hacia la próxima luz (3 puntos) y barra hacia el campamento. Botón grande **＋** que abre la hoja de registro.
+- **Registro:** «Cómo amanezco» paso a paso y fichas con ícono en una cuadrícula de 4 columnas. Cada ficha muestra los destellos que da; al tocarla aparece «Deshacer». Al cerrar la hoja, las luces nuevas despejan casillas con animación.
+- **Mapa:** tramo de 6 × 6 casillas. Una casilla por fila es la senda, siempre visible, y las otras **30** tienen niebla con pista. Las luces se reparten entre dimensiones en proporción a lo registrado en los últimos 7 días. Si la dimensión elegida no tiene casillas en el tramo, se busca en el siguiente. La línea punteada muestra los metros proyectados de la semana. Cada campamento ofrece elegir 1 de 3 recuerdos.
+- **Fragmentos:** salen solo de METAS.md (metas, reglas, planes e itinerario del O marcado «verificar»). No se usan datos externos sin verificar.
+- **Semana:** Cierre y Progreso juntos en una misma pestaña, con dos pestañas internas. El Cierre en texto se exporta desde Progreso.
+- **Atlas:** cada bloque es una constelación con una estrella por semana. Tocar una estrella muestra el texto, la obra y la pregunta, y permite fijarla como aldea en curso.
+- **Mochila:** mosaico con logros, escaleras, si-entonces, reparar, recuerdos, respaldo, ajustes y teoría.

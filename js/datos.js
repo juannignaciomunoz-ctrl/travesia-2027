@@ -152,3 +152,113 @@ export const TEORIA = [
   { titulo: 'Metas cercanas', texto: 'El esfuerzo aumenta al acercarse a la meta: por eso hay un campamento cada 150 m.', ref: 'Kivetz, Urminsky y Zheng, 2006' },
   { titulo: 'Repaso de ideas', texto: 'Recordar sin mirar y espaciar el repaso mejora la retención a largo plazo.', ref: 'Roediger y Karpicke, 2006; Cepeda et al., 2006' },
 ];
+
+// ───────────────────────── Fragmentos que revela la niebla ─────────────────────────
+// Todo sale de METAS.md (tus metas, reglas y planes). Los datos del circuito O se marcan «verificar».
+export const ICONO_DIM = {
+  deporte: '💪', estudio: '📖', montana: '⛰️', social: '🤝', carrera: '🧭',
+  circuitoO: '🏕️', trabajo: '💼', sueno: '🌙', articulo: '✍️',
+};
+
+export const TITULO_FRAGMENTO = {
+  deporte: 'Bitácora de fuerza', estudio: 'Idea del camino', montana: 'Hoja de montaña', social: 'Carta de campo',
+  carrera: 'Cruce de caminos', circuitoO: 'Mapa del O', trabajo: 'Señal de trabajo', sueno: 'Contemplación', articulo: 'Página del artículo',
+};
+
+const f = (dim, textos) => textos.map((texto, i) => ({ id: `${dim}-${i + 1}`, dim, texto }));
+
+export const FRAGMENTOS = {
+  deporte: f('deporte', [
+    'Fuerza martes, jueves y sábado con BodBot.',
+    'El sábado crece de a poco: hacia 90-120 minutos, con más peso en la mochila.',
+    'Viernes de descanso si el sábado hay cerro.',
+    'Antes de cargar la mano con bastones, revisa el semáforo de rigidez.',
+    'Una sesión corta también es una sesión.',
+  ]),
+  montana: f('montana', [
+    'Verano: reconocer las cumbres de la Sierra de Ramón.',
+    'Otoño: Cerro La Cruz, de día.',
+    'Invierno: curso de montaña invernal. La integral invernal en solitario, solo después.',
+    'Primavera: la Sierra de Ramón integral.',
+    'Solo rutas y accesos legales y oficiales, con registro y alguien que conozca tu hoja de ruta.',
+    'Nada nocturno ni de alto desnivel sin preparación previa.',
+    'Ya pisaste El Carbón: 21-11-2026.',
+  ]),
+  circuitoO: f('circuitoO', [
+    'Ruta B: fines de febrero de 2028. Reserva apenas abra la temporada 2027-28.',
+    'Marzo de 2027: una ruta corta en el sur, para probar mochila y piernas.',
+    'Itinerario de referencia: Central → Serón → Dickson → Los Perros.',
+    'Itinerario de referencia: Paso John Gardner → Grey → Paine Grande.',
+    'Itinerario de referencia: Valle del Francés y Cuernos → vuelta a Central. Unos 8 días.',
+    'Reglas 2025-26 (verificar): máximo 100 personas al día y un solo sentido.',
+    'Reglas 2025-26 (verificar): registro en la Guardería Coirón y todos los campamentos reservados antes de entrar.',
+    'Entrada para residentes en Chile, temporada 2025-26: $14.200 (verificar).',
+    'Señales de avance: ahorro, equipo listo, campamentos reservados y caminatas largas con mochila.',
+  ]),
+  estudio: f('estudio', [
+    'Entender la idea y su propósito, no memorizar frases.',
+    'Explica en voz alta antes de mirar. Después compara.',
+    'Leer en espejo: por cada autor que te convence, busca a su mejor crítico.',
+    'Registro «cambié de opinión»: el antídoto contra el sesgo de confirmación.',
+    'El plan es un menú: si un texto pesa, usa un resumen y sigue.',
+    'Una página por semana: la idea central, dónde la ves y en qué no estás de acuerdo.',
+    '¿Hay libertad si el destino ya está escrito?',
+    'Si todo tiene una causa, ¿qué significa que una acción sea mía?',
+    '¿La libertad de Eren es afirmación o pura reacción?',
+    '¿Qué distingue la libertad de Eren de la de Mikasa?',
+    '¿Formar a alguien de élite lo hace más libre o más útil para otro?',
+  ]),
+  social: f('social', [
+    'Club: saludar a dos personas por su nombre.',
+    'Club: preguntar qué ruta han hecho.',
+    'Club: quedarme 10 minutos después.',
+    'Se sube un peldaño cuando el anterior pesa 3 de 10 o menos.',
+    'Cuenta lo que hiciste y cómo te hablaste después, no cómo te evaluaron.',
+    'Viaje: saludar en el sendero y preguntar de dónde viene alguien.',
+    'Trabajo: saludar y decir tu nombre.',
+  ]),
+  carrera: f('carrera', [
+    'Febrero: la primera conversación informativa.',
+    'Meta: 3 conversaciones informativas y 1 voluntariado en terreno.',
+    'Marzo a junio: voluntariado.',
+    'Fines de junio: terreno, investigación o plan B (gestión de personas en empresa).',
+    'La señal para decidir es tu registro semanal de energía.',
+  ]),
+  trabajo: f('trabajo', [
+    'Enero: part time y postular como encuestador en terreno.',
+    'Abril-mayo: postular a los equipos del plan de invierno para personas en situación de calle.',
+    'Octubre: Servicio País, si ya tienes el título.',
+    'Señal de avance: postulaciones enviadas por mes.',
+  ]),
+  articulo: f('articulo', [
+    'Primera semana de enero: correo al profesor.',
+    'Enero: las correcciones de la tesina.',
+    'Meta: reenviar a una revista la tesina sobre personas en situación de calle, corregida.',
+  ]),
+  sueno: f('sueno', [
+    'El descanso decidido no es fracaso.',
+    'Con poco sueño sube la ansiedad: protege la noche antes de un día importante.',
+    'Frente a la autocrítica: qué pasó, qué reparo y qué hago distinto. Y ahí termina.',
+    'Defensa de práctica: 43 de 44 puntos, sin preguntas de la comisión.',
+    'Diccionario de Competencias oficial desde el 11-11-2026.',
+    'Nueve perfiles de cargo firmados por la Directora General.',
+    'Supervisión en terreno: 7,0.',
+  ]),
+};
+
+export const FRAGMENTO_POR_ID = Object.fromEntries(Object.values(FRAGMENTOS).flat().map(x => [x.id, x]));
+
+// Íconos y nombres cortos para las fichas de registro
+export const FICHAS = {
+  fuerza: { icono: '🏋️', corto: 'Fuerza' },
+  caminata: { icono: '🥾', corto: 'Caminata' },
+  aldea: { icono: '📖', corto: 'Aldea' },
+  curso: { icono: '🎓', corto: 'Curso' },
+  postulacion: { icono: '✉️', corto: 'Postulé' },
+  conversacion: { icono: '💬', corto: 'Conversé' },
+  articulo: { icono: '✍️', corto: 'Artículo' },
+  pasoO: { icono: '🚩', corto: 'Paso O' },
+  ahorroO: { icono: '💰', corto: 'Ahorro O' },
+  peldano: { icono: '🙋', corto: 'Peldaño' },
+  pausa: { icono: '🌙', corto: 'Pausa' },
+};

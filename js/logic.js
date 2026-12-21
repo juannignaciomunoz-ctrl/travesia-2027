@@ -399,7 +399,7 @@ export const VERSION_ESTADO = 2;
 export function estadoVacio(hoy) {
   return {
     meta: {
-      version: VERSION_ESTADO, appVersion: '0.1.0', creado: hoy,
+      version: VERSION_ESTADO, appVersion: '0.2.0', creado: hoy,
       migracionesAplicadas: [], exportadoEn: null, ultimoRespaldo: null,
       ultimaApertura: null, configurado: false, tarjetasVistas: {},
     },
@@ -433,4 +433,152 @@ export function validarRespaldo(obj) {
   if (obj.meta.version > VERSION_ESTADO) return 'El respaldo es de una versión más nueva de la app.';
   if (typeof obj.dias !== 'object' || typeof obj.semanas !== 'object') return 'Al respaldo le faltan los registros.';
   return null;
+}
+
+// ───────────────────────── Mapa: hexágonos, pistas, luces (etapa 2) ─────────────────────────
+// Cada tramo: 6 filas × 6 columnas. Una casilla por fila es la senda (siempre visible);
+// las otras 30 tienen niebla con una pista (la dimensión de lo que esconden).
+
+export const FILAS_TRAMO = 6;
+export const COLS_TRAMO = 6;
+export const METROS_POR_FILA = METROS_POR_TRAMO / FILAS_TRAMO; // 25
+export const DIMS_PISTA = ['deporte', 'estudio', 'montana', 'social', 'carrera', 'circuitoO', 'trabajo', 'sueno', 'articulo'];
+
+// Columna de la senda en cada fila: zigzag suave, continuo entre tramos.
+export function colSenda(tramo, fila) {
+  const k = (tramo - 1) * FILAS_TRAMO + fila;
+  return [2, 3, 3, 2, 2, 3][k % 6];
+}
+
+export function hexId(tramo, fila, col) { return `t${tramo}-r${fila}-c${col}`; }
+
+export function parseHex(id) {
+  const [, t, r, c] = id.match(/^t(\d+)-r(\d+)-c(\d+)$/).map(Number);
+  return { tramo: t, fila: r, col: c };
+}
+
+function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+export function pistaHex(id) { return DIMS_PISTA[hash(id) % DIMS_PISTA.length]; }
+
+export function hexesNiebla(tramo) {
+  const out = [];
+  for (let r = 0; r < FILAS_TRAMO; r++) for (let c = 0; c < COLS_TRAMO; c++) if (c !== colSenda(tramo, r)) out.push(hexId(tramo, r, c));
+  return out;
+}
+
+export function lucesDisponibles(estado) {
+  return linterna(estado).luces - (estado.mapa?.hexRevelados || []).filter(h => h.origen !== 'mirador').length;
+}
+
+// Peso de cada dimensión en lo registrado durante los últimos 7 días (para elegir qué despejar).
+export function pesoDims(estado, hoy) {
+  const peso = {};
+  for (let i = 0; i < 7; i++) {
+    const d = estado.dias?.[sumarDias(hoy, -i)];
+    if (!d) continue;
+    for (const a of d.acciones || []) {
+      const dim = ACCIONES[a.tipo]?.dim || (a.tipo === 'pausa' ? 'sueno' : null);
+      if (dim) peso[dim] = (peso[dim] || 0) + (ACCIONES[a.tipo]?.destellos || 1);
+    }
+    if (d.suenoHoras) peso.sueno = (peso.sueno || 0) + 1;
+  }
+  return peso;
+}
+
+// Distancia aproximada entre dos casillas (filas pesan más que columnas).
+function distancia(a, b) { return Math.abs((a.tramo * FILAS_TRAMO + a.fila) - (b.tramo * FILAS_TRAMO + b.fila)) * 1.2 + Math.abs(a.col - b.col); }
+
+// Elige la próxima casilla a despejar: tramo actual → siguiente (mirador) → anteriores.
+// Dentro del tramo prefiere la pista de la dimensión más trabajada y la casilla más cercana a ti.
+export function elegirHex(estado, hoy, tramoActual, filaActual, dimPreferida = null) {
+  const revelados = new Set((estado.mapa?.hexRevelados || []).map(h => h.hexId));
+  const orden = [tramoActual, tramoActual + 1];
+  for (let t = tramoActual - 1; t >= 1; t--) orden.push(t);
+  const peso = pesoDims(estado, hoy);
+  const dimsOrden = Object.keys(peso).sort((a, b) => peso[b] - peso[a]);
+  if (dimPreferida) dimsOrden.unshift(dimPreferida);
+  const yo = { tramo: tramoActual, fila: filaActual, col: colSenda(tramoActual, filaActual) };
+  // Si la dimensión preferida no tiene casillas en el tramo actual, se busca en el siguiente (mirador) antes de cambiar de dimensión.
+  if (dimPreferida) {
+    for (const t of [tramoActual, tramoActual + 1]) {
+      const c = hexesNiebla(t).filter(id => !revelados.has(id) && pistaHex(id) === dimPreferida)
+        .sort((x, y) => distancia(parseHex(x), yo) - distancia(parseHex(y), yo));
+      if (c.length) return c[0];
+    }
+  }
+  for (const t of orden) {
+    const libres = hexesNiebla(t).filter(id => !revelados.has(id));
+    if (!libres.length) continue;
+    const cerca = (x, y) => distancia(parseHex(x), yo) - distancia(parseHex(y), yo);
+    for (const dim of dimsOrden) {
+      const conPista = libres.filter(id => pistaHex(id) === dim).sort(cerca);
+      if (conPista.length) return conPista[0];
+    }
+    return libres.sort(cerca)[0];
+  }
+  return null;
+}
+
+// Fragmento siguiente para una dimensión: el primero del banco que aún no se ha revelado; luego repite en ciclo.
+export function elegirFragmento(banco, dim, revelados) {
+  const lista = banco[dim] || [];
+  if (!lista.length) return null;
+  const usados = new Set(revelados.map(h => h.fragmentoId));
+  const nuevo = lista.find(f => !usados.has(f.id));
+  if (nuevo) return nuevo.id;
+  const veces = revelados.filter(h => h.dim === dim).length;
+  return lista[veces % lista.length].id;
+}
+
+// Reparte n luces entre dimensiones en proporción a lo trabajado (no todas a la mayor).
+export function repartirLuces(peso, n) {
+  const asignadas = {};
+  const out = [];
+  const dims = Object.keys(peso);
+  if (!dims.length) return Array(n).fill(null);
+  for (let i = 0; i < n; i++) {
+    const dim = dims.reduce((mejor, d) => (peso[d] / (1 + (asignadas[d] || 0)) > peso[mejor] / (1 + (asignadas[mejor] || 0)) ? d : mejor), dims[0]);
+    asignadas[dim] = (asignadas[dim] || 0) + 1;
+    out.push(dim);
+  }
+  return out;
+}
+
+export function filaActual(metrosGanados) {
+  return Math.floor((metrosGanados % METROS_POR_TRAMO) / METROS_POR_FILA);
+}
+
+// Metros que sumaría la semana en curso si se aceptaran las sugerencias (para la línea punteada).
+export function metrosProyectados(estado, hoy) {
+  const id = semanaISO(hoy).id;
+  const sem = estado.semanas?.[id] || { dims: {} };
+  const sug = sugerenciasSemana(conteoSemana(estado, id));
+  let m = 0;
+  for (const d of DIMS) if (!sem.dims?.[d.id] && sug[d.id]) m += ESTADOS_DIM[sug[d.id]].metros;
+  return m;
+}
+
+export const RECUERDOS = [
+  { id: 'brujula', nombre: 'Brújula', icono: '🧭' }, { id: 'termo', nombre: 'Termo', icono: '☕' },
+  { id: 'piolet', nombre: 'Piolet', icono: '⛏️' }, { id: 'mapa', nombre: 'Mapa doblado', icono: '🗺️' },
+  { id: 'linterna', nombre: 'Linterna frontal', icono: '🔦' }, { id: 'panuelo', nombre: 'Pañuelo', icono: '🧣' },
+  { id: 'cuaderno', nombre: 'Cuaderno de campo', icono: '📓' }, { id: 'baston', nombre: 'Bastón', icono: '🥢' },
+  { id: 'piedra', nombre: 'Piedra de cumbre', icono: '🗻' }, { id: 'pluma', nombre: 'Pluma de cóndor', icono: '🦅' },
+  { id: 'estrella', nombre: 'Carta de estrellas', icono: '✨' }, { id: 'hoja', nombre: 'Hoja de lenga', icono: '🍂' },
+];
+
+export function opcionesRecuerdo(tramo) {
+  const n = RECUERDOS.length;
+  const a = hash('camp' + tramo) % n;
+  return [RECUERDOS[a], RECUERDOS[(a + 4) % n], RECUERDOS[(a + 8) % n]];
+}
+
+// Campamentos alcanzados que todavía no tienen recuerdo elegido.
+export function campamentosPendientes(estado) {
+  const p = progreso(estado);
+  const hechos = new Set((estado.mapa?.campamentos || []).map(c => c.tramo));
+  const out = [];
+  for (let t = 1; t < p.tramo; t++) if (!hechos.has(t)) out.push(t);
+  return out;
 }

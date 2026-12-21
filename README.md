@@ -2,14 +2,14 @@
 
 PWA de metas personales: progreso acumulativo y sin castigos. El diseño completo está en `DISENO_JUEGO.md` y las metas en `METAS.md`.
 
-## Estado: etapa 1 de 4
+## Estado
 
 | Etapa | Contenido | Estado |
 |---|---|---|
-| 1 | Instalable sin conexión, primera apertura, Hoy, cierre semanal, progreso (foco del trimestre y 12 semanas), peldaños, si-entonces, logros, reparar, volver al sendero, respaldo JSON y Cierre en texto | Hecha |
-| 2 | Mapa vertical con niebla, luces, campamentos y miradores | Pendiente |
-| 3 | Aldeas con cuaderno, repaso espaciado y Atlas (hilos, constelaciones y torpedo) | Pendiente |
-| 4 | Circuito O, montaña con checklist, expediente de carrera y notificación diaria opcional | Pendiente |
+| 1 | Instalable sin conexión, primera apertura, registro diario, cierre semanal, progreso, peldaños, si-entonces, logros, reparar, volver al sendero, respaldo y Cierre | Hecha |
+| 2 | Sendero: mapa con niebla y pistas, luces, campamentos con recuerdos, proyección semanal | Hecha (adelantada en el rediseño visual) |
+| 3 | Aldeas con cuaderno, repaso espaciado y Atlas (hilos, constelaciones, torpedo, miradores) | Pendiente |
+| 4 | Circuito O, montaña con checklist, expediente de carrera, notificación diaria opcional | Pendiente |
 
 ## Probar en este computador
 
