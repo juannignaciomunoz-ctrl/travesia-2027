@@ -1,0 +1,154 @@
+// datos.js — contenido estático tomado de METAS.md (20-12-2026).
+
+const B = (id, plan, pregunta, semanas) => semanas.map(([semana, tema, autores, texto, obra]) => ({
+  id: `P${plan}-S${String(semana).padStart(2, '0')}`, plan, bloque: id, semana, tema, autores, texto, obra, preguntaBloque: pregunta,
+}));
+
+export const BLOQUES = {
+  'P1-B1': { nombre: 'Grecia', pregunta: '¿Hay libertad si el destino ya está escrito?' },
+  'P1-B2': { nombre: 'Del libre albedrío a la autonomía', pregunta: 'Si todo tiene una causa, ¿qué significa que una acción sea mía?' },
+  'P1-B3': { nombre: 'Siglo XIX', pregunta: '¿La libertad de Eren es afirmación o pura reacción?' },
+  'P1-B4': { nombre: 'Siglo XX', pregunta: '¿Qué distingue la libertad de Eren de la de Mikasa?' },
+  'P1-B5': { nombre: 'Cultivar humanos', pregunta: '¿Formar a alguien de élite lo hace más libre o más útil para otro?' },
+  'P2-B1': { nombre: 'Poder y obediencia', pregunta: '¿Por qué la gente obedece, incluso a quien le hace daño?' },
+  'P2-B2': { nombre: 'Extremismos', pregunta: '¿Qué necesita un movimiento extremista para crecer, y qué lo frena?' },
+  'P2-B3': { nombre: 'Estado, recursos y territorio en Chile', pregunta: 'Cuando el Estado no está, ¿quién pone las reglas?' },
+  'P2-B4': { nombre: 'Intervenir sin ser salvador', pregunta: '¿Cómo se trabaja con una comunidad sin convertirse en su Paul Atreides?' },
+  'P2-B5': { nombre: 'El sistema global: personas como medios', pregunta: '¿Es inevitable que los sistemas usen a las personas, o se puede limitar su poder?' },
+};
+
+const q = id => BLOQUES[id].pregunta;
+
+export const PLANES = [
+  ...B('P1-B1', 1, q('P1-B1'), [
+    [1, 'El destino trágico', ['Sófocles'], 'Sófocles, Edipo rey', 'Dark'],
+    [2, 'Salir de la caverna', ['Platón'], 'Platón, República, libro VII', 'The Truman Show y Matrix'],
+    [3, 'Educar a una élite', ['Platón'], 'Platón, República, libros II-III', 'The Promised Neverland (Grace Field)'],
+    [4, 'Lo que depende de ti', ['Epicteto'], 'Epicteto, Enquiridión', 'Vinland Saga (temporada 2)'],
+  ]),
+  ...B('P1-B2', 1, q('P1-B2'), [
+    [5, 'Libre albedrío y culpa', ['Agustín'], 'Agustín, Del libre albedrío, libro I', 'El séptimo sello'],
+    [6, 'Miedo y murallas', ['Hobbes'], 'Hobbes, Leviatán, caps. 13-14', 'Death Note'],
+    [7, 'Spinoza, la entrada', ['Deleuze'], 'Deleuze, Spinoza: filosofía práctica, caps. 1-2', 'Videos de Darin McNabb'],
+    [8, 'Servidumbre y pasiones', ['Spinoza'], 'Spinoza, Ética, parte IV, y Carta 58', 'La llegada y «La historia de tu vida» (Ted Chiang)'],
+    [9, 'Libertad y necesidad', ['Hume'], 'Hume, Investigación sobre el entendimiento humano, sección VIII', 'Minority Report'],
+    [10, 'Atreverse a pensar', ['Rousseau', 'Kant'], 'Rousseau, El contrato social, libro I; Kant, «¿Qué es la Ilustración?»', 'Gattaca'],
+  ]),
+  ...B('P1-B3', 1, q('P1-B3'), [
+    [11, 'Amo y esclavo', ['Hegel', 'Kojève'], 'Hegel vía Kojève (fragmento)', 'Code Geass'],
+    [12, 'No elegimos lo que queremos', ['Schopenhauer'], 'Schopenhauer, Sobre la libertad de la voluntad', 'Berserk (Edad de Oro)'],
+    [13, 'Libertad contra la razón', ['Dostoievski'], 'Dostoievski, Memorias del subsuelo, parte I', 'Taxi Driver'],
+    [14, 'Libertad o seguridad', ['Dostoievski'], 'Dostoievski, «El Gran Inquisidor»', 'Psycho-Pass (temporada 1)'],
+    [15, 'Fuerzas reactivas', ['Nietzsche'], 'Nietzsche, La genealogía de la moral, tratado I', 'Relectura de Shingeki hasta Marley'],
+    [16, 'Camello, león, niño', ['Nietzsche'], 'Nietzsche, Zaratustra, «De las tres transformaciones»', '¿Quién es camello, león y niño en Shingeki?'],
+  ]),
+  ...B('P1-B4', 1, q('P1-B4'), [
+    [17, 'Condenados a ser libres', ['Sartre'], 'Sartre, El existencialismo es un humanismo', 'Evangelion'],
+    [18, 'El absurdo', ['Camus'], 'Camus, El extranjero y final de El mito de Sísifo', 'Perfect Days'],
+    [19, 'Huir de la libertad', ['Fromm'], 'Fromm, El miedo a la libertad, caps. 5 y 7', 'El club de la pelea'],
+    [20, 'Amar sin poseer', ['Fromm'], 'Fromm, El arte de amar', 'Her'],
+    [21, 'Dos libertades y la persona', ['Berlin', 'Frankfurt'], 'Berlin, «Dos conceptos de libertad»; Frankfurt, «La libertad de la voluntad y el concepto de persona»', 'Monster'],
+  ]),
+  ...B('P1-B5', 1, q('P1-B5'), [
+    [22, 'Criados para otros', ['Ishiguro'], 'Ishiguro, Nunca me abandones', 'The Promised Neverland (manga)'],
+    [23, 'Educar para la libertad', ['Freire'], 'Freire, Pedagogía del oprimido, cap. 2', 'Un mundo feliz (opcional)'],
+    [24, 'Relectura final', [], 'Shingeki no Kyojin, caps. 122-139', 'Ensayo: Ymir, Eren y Mikasa a la luz de tres autores'],
+  ]),
+  ...B('P2-B1', 2, q('P2-B1'), [
+    [1, 'Tipos de dominación', ['Weber'], 'Weber, La política como vocación', 'Herbert, El Mesías de Dune'],
+    [2, 'Obedecer a la autoridad', ['Milgram'], 'Milgram, Obediencia a la autoridad, caps. 1-2', 'Experimenter'],
+    [3, 'La banalidad del mal', ['Arendt'], 'Arendt, Eichmann en Jerusalén (cap. 1 y epílogo)', 'La ola'],
+    [4, 'El creyente total', ['Hoffer'], 'Hoffer, El verdadero creyente (primera parte)', 'Wild Wild Country'],
+  ]),
+  ...B('P2-B2', 2, q('P2-B2'), [
+    [5, 'Qué hace el fascismo', ['Paxton'], 'Paxton, Anatomía del fascismo, caps. 1-2', 'La cinta blanca'],
+    [6, 'De una idea a una red', ['Wright'], 'Wright, La torre elevada (caps. sobre Qutb)', 'The Looming Tower'],
+    [7, 'Democracias que se apagan', ['Levitsky', 'Ziblatt'], 'Levitsky y Ziblatt, Cómo mueren las democracias, caps. 1-2', 'Comparar una noticia chilena en dos medios de líneas opuestas'],
+    [8, 'Algoritmos e indignación', ['Fisher'], 'Fisher, Las redes del caos', 'El dilema de las redes'],
+  ]),
+  ...B('P2-B3', 2, q('P2-B3'), [
+    [9, 'El recurso como maldición', ['Kinzer'], 'Kinzer, Todos los hombres del Sha', 'Persépolis'],
+    [10, 'El Estado como protección armada', ['Tilly'], 'Tilly, «La guerra y la construcción del Estado como crimen organizado»', 'Ciudad de Dios'],
+    [11, 'Pueblo mapuche y Estado', ['Bengoa'], 'Bengoa, Historia del pueblo mapuche', 'Comparar una noticia de la Macrozona Sur en dos medios'],
+    [12, 'Zonas de sacrificio', [], 'Ficha del mapa del INDH y dos reportajes', 'Mi caso: ¿quién gana, quién pierde, quién decide?'],
+    [13, 'Campamentos y calle', [], 'Catastro de campamentos y mi tesina releída', '¿Qué cambiaría hoy de mi tesina?'],
+  ]),
+  ...B('P2-B4', 2, q('P2-B4'), [
+    [14, 'El mito del salvador', ['Mortenson', 'Krakauer'], 'Mortenson, Tres tazas de té, y Krakauer, Three Cups of Deceit', 'Comparar los dos relatos'],
+    [15, 'Qué es la psicología comunitaria', ['Montero'], 'Montero, Introducción a la psicología comunitaria, caps. 1-2', 'En el voluntariado: ¿quién decidía y quién ejecutaba?'],
+    [16, 'Psicología desde los oprimidos', ['Martín-Baró'], 'Martín-Baró, «Hacia una psicología de la liberación»', 'Machuca'],
+    [17, 'Investigar con la comunidad', ['Fals Borda'], 'Fals Borda, Una sociología sentipensante (investigación acción participativa)', 'Cómo estudiaría mi caso junto a quienes lo viven'],
+  ]),
+  ...B('P2-B5', 2, q('P2-B5'), [
+    [18, 'Personas como fines', ['Kant'], 'Kant, Fundamentación de la metafísica de las costumbres, cap. 2', 'Snowpiercer'],
+    [19, 'El mercado separado de la sociedad', ['Polanyi'], 'Polanyi, La gran transformación, cap. 6', 'Parásitos'],
+    [20, 'El Estado total', ['Arendt'], 'Arendt, Los orígenes del totalitarismo, «Ideología y terror»', 'China en espejo: reportaje de titular sobre el crédito social contra análisis especializado'],
+    [21, 'Ni Estado ni mercado', ['Ostrom'], 'Ostrom, El gobierno de los bienes comunes, cap. 1', 'Buscar en mi caso una organización que administre algo común'],
+    [22, 'Cierre', [], 'Relectura de los cuadernos', 'Ensayo de 3 a 5 páginas: mi caso chileno a la luz de tres autores de los dos planes'],
+  ]),
+];
+
+export const PLAN_POR_ID = Object.fromEntries(PLANES.map(p => [p.id, p]));
+
+export const CURSOS = [
+  { id: 'curso-marco-logico', titulo: 'Formulación de proyectos con marco lógico', inicio: '2027-03-01', fin: '2027-05-31', estado: 'porEmpezar' },
+  { id: 'curso-plous', titulo: 'Social Psychology (Scott Plous, Coursera)', inicio: '2027-06-01', fin: '2027-08-31', estado: 'porEmpezar' },
+];
+
+export const LOGROS_INICIALES = [
+  { fecha: null, texto: 'Defensa de práctica: 43 de 44 puntos, sin preguntas de la comisión', dim: 'trabajo' },
+  { fecha: null, texto: 'Supervisión en terreno: 7,0', dim: 'trabajo' },
+  { fecha: '2026-11-11', texto: 'Diccionario de Competencias oficial', dim: 'trabajo' },
+  { fecha: null, texto: 'Nueve perfiles de cargo firmados por la Directora General', dim: 'trabajo' },
+  { fecha: null, texto: 'Protocolo de Reclutamiento y Selección oficial', dim: 'trabajo' },
+  { fecha: null, texto: 'Ponderación de competencias con 20 personas, para 9 de 9 cargos', dim: 'trabajo' },
+  { fecha: null, texto: 'Sistema de evaluación de desempeño en planillas, probado con casos', dim: 'trabajo' },
+  { fecha: null, texto: 'Registro de jornada directiva: 15 registros analizados e informe enviado', dim: 'trabajo' },
+  { fecha: null, texto: 'Talleres con directoras y reuniones individuales con las tres', dim: 'social' },
+  { fecha: '2026-11-21', texto: 'Montaña: Cerro San Cristóbal (noviembre de 2026) y Cerro El Carbón (21-11-2026)', dim: 'montana' },
+];
+// METAS.md no fecha la mayoría de los logros de práctica: quedan sin fecha (no se inventa).
+
+export const CUMBRES_REALES_INICIALES = [
+  { nombre: 'Cerro San Cristóbal', fecha: '2026-11-01', precision: 'mes' },
+  { nombre: 'Cerro El Carbón', fecha: '2026-11-21', precision: 'dia' },
+];
+
+export const SI_ENTONCES_PLANTILLAS = [
+  { si: 'es martes o jueves y llego sin energía', entonces: 'hago 20 min de movilidad', dim: 'deporte' },
+  { si: 'un texto pesa más de 2 días', entonces: 'leo el resumen y voy a la obra', dim: 'estudio' },
+  { si: 'llego al club y me da ansiedad', entonces: 'saludo a una persona por su nombre y ahí puedo irme', dim: 'social' },
+  { si: 'me quedo en blanco', entonces: 'miro el título y digo «lo central aquí es…»', dim: 'social' },
+  { si: 'me hablo con dureza', entonces: 'abro Reparar', dim: 'sueno' },
+];
+
+export const ESCALERAS = {
+  club: { nombre: 'Club de montañismo', peldanos: [
+    'Saludar a dos personas por su nombre', 'Preguntar qué ruta han hecho', 'Ofrecer ayuda concreta',
+    'Quedarme 10 minutos después', 'Proponer una salida a una persona', 'Organizar una salida grupal'] },
+  trabajo: { nombre: 'Trabajo', peldanos: [
+    'Saludar y decir mi nombre', 'Preguntar algo de la tarea', 'Comentar algo en la pausa',
+    'Almorzar con alguien', 'Contar que estudié psicología organizacional', 'Preguntarle a una jefatura por el área de personas'] },
+  viaje: { nombre: 'Viaje', peldanos: [
+    'Saludar en el sendero', 'Preguntar de dónde viene alguien', 'Compartir un dato de la ruta',
+    'Ofrecer algo', 'Caminar un tramo con otro mochilero', 'Cenar en grupo en el camping'] },
+};
+
+// Foco del trimestre (METAS.md §4)
+export const FOCO_TRIMESTRE = {
+  1: { nombre: 'Enero a marzo', trabajo: 'Part time o temporada en el sur; encuestador en terreno', estudio: 'Terminar el plan de libertad; curso de marco lógico desde marzo; corregir el artículo', montana: 'Fuerza 3 veces por semana; reconocer la Sierra de Ramón; ruta corta en el sur en marzo', gente: 'Volver al club; conversaciones informativas' },
+  2: { nombre: 'Abril a junio', trabajo: 'Plan de invierno para personas en situación de calle; voluntariado', estudio: 'Bloques 1 y 2 del plan de poder', montana: 'Cerro La Cruz en otoño', gente: 'Quedarme a conversar; proponer una salida' },
+  3: { nombre: 'Julio a septiembre', trabajo: 'Decisión de carrera y postulaciones', estudio: 'Bloques 3 a 5; curso de psicología social', montana: 'Curso de montaña invernal', gente: 'Organizar una salida grupal' },
+  4: { nombre: 'Octubre a diciembre', trabajo: 'Servicio País si ya tengo el título', estudio: 'Ensayo final', montana: 'Sierra de Ramón integral; reservar el circuito O apenas abra la temporada 2027-28', gente: 'Revisar qué situaciones me pesan menos que en enero' },
+};
+
+export const TEORIA = [
+  { titulo: 'Sin rachas que se rompen', texto: 'Formar un hábito tomó en promedio 66 días (rango 18-254), y fallar una oportunidad no afectó el proceso.', ref: 'Lally et al., 2010' },
+  { titulo: 'Nada descubierto se pierde', texto: 'Las pérdidas pesan más que las ganancias equivalentes; por eso el juego nunca resta lo que ya lograste.', ref: 'Kahneman y Tversky, 1979' },
+  { titulo: 'Volver es fácil', texto: 'Después de un tropiezo aparece el «qué más da»; las fechas de inicio (lunes, inicio de mes) facilitan retomar.', ref: 'Polivy y Herman, 1985; Dai, Milkman y Riis, 2014' },
+  { titulo: 'Planes si-entonces', texto: 'Decidir de antemano «si pasa X, hago Y» tiene un efecto medio-grande en el logro de metas (d ≈ 0,65).', ref: 'Gollwitzer y Sheeran, 2006' },
+  { titulo: 'Puntos que informan, no que pagan', texto: 'Las recompensas tangibles y esperadas pueden bajar la motivación intrínseca; la retroalimentación informativa no.', ref: 'Deci, Koestner y Ryan, 1999' },
+  { titulo: 'Reparar en vez de castigar', texto: 'La autocompasión después de fallar aumentó la motivación para mejorar.', ref: 'Breines y Chen, 2012' },
+  { titulo: 'Metas cercanas', texto: 'El esfuerzo aumenta al acercarse a la meta: por eso hay un campamento cada 150 m.', ref: 'Kivetz, Urminsky y Zheng, 2006' },
+  { titulo: 'Repaso de ideas', texto: 'Recordar sin mirar y espaciar el repaso mejora la retención a largo plazo.', ref: 'Roediger y Karpicke, 2006; Cepeda et al., 2006' },
+];

@@ -1,0 +1,41 @@
+# Travesía 2027
+
+PWA de metas personales: progreso acumulativo y sin castigos. El diseño completo está en `DISENO_JUEGO.md` y las metas en `METAS.md`.
+
+## Estado: etapa 1 de 4
+
+| Etapa | Contenido | Estado |
+|---|---|---|
+| 1 | Instalable sin conexión, primera apertura, Hoy, cierre semanal, progreso (foco del trimestre y 12 semanas), peldaños, si-entonces, logros, reparar, volver al sendero, respaldo JSON y Cierre en texto | Hecha |
+| 2 | Mapa vertical con niebla, luces, campamentos y miradores | Pendiente |
+| 3 | Aldeas con cuaderno, repaso espaciado y Atlas (hilos, constelaciones y torpedo) | Pendiente |
+| 4 | Circuito O, montaña con checklist, expediente de carrera y notificación diaria opcional | Pendiente |
+
+## Probar en este computador
+
+```
+node tools/servidor.mjs
+```
+
+Luego abre http://localhost:8080. En Chrome, F12 › "Toggle device toolbar" muestra la vista de celular.
+
+## Pruebas
+
+```
+node --test tests/
+```
+
+## Instalarla en el celular
+
+El celular necesita abrir la app desde una dirección **HTTPS** para instalarla y usarla sin conexión. Los archivos son estáticos (no hay servidor ni base de datos), así que sirve cualquier hosting estático, como GitHub Pages, Netlify o Cloudflare Pages. Tus datos nunca salen del teléfono: el hosting solo entrega los archivos de la app.
+
+Después de publicar una versión nueva, sube `VERSION` en `sw.js` para que el teléfono descargue los cambios.
+
+## Estructura
+
+- `index.html`, `manifest.webmanifest`, `sw.js`: la PWA.
+- `js/logic.js`: reglas puras (fechas, semanas ISO, destellos, topes, metros, sugerencias, escalera y Cierre). Tiene pruebas.
+- `js/datos.js`: contenido de METAS.md (46 semanas de los planes, escaleras, foco del trimestre, logros).
+- `js/db.js`: IndexedDB.
+- `js/app.js`: pantallas.
+- `tools/servidor.mjs`: servidor local para pruebas.

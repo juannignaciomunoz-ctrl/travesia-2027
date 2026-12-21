@@ -1,0 +1,436 @@
+// logic.js — reglas puras del juego (sin DOM ni almacenamiento).
+// Todo lo derivado (metros, destellos, sugerencias) se calcula desde los registros.
+
+// ───────────────────────── Fechas (siempre locales, AAAA-MM-DD) ─────────────────────────
+
+export function hoyISO(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+// Convierte 'AAAA-MM-DD' a número de días desde la época (UTC, sin horario de verano).
+export function diaNum(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+}
+
+export function numADia(n) {
+  const d = new Date(n * 86400000);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+}
+
+export function sumarDias(iso, n) {
+  return numADia(diaNum(iso) + n);
+}
+
+export function diasEntre(a, b) {
+  return diaNum(b) - diaNum(a);
+}
+
+// 0 = lunes … 6 = domingo
+export function diaSemana(iso) {
+  // 1970-01-01 fue jueves (índice 3)
+  return ((diaNum(iso) % 7) + 7 + 3) % 7;
+}
+
+// Semana ISO 8601: { anio, semana, id: 'AAAA-Www' }
+export function semanaISO(iso) {
+  const n = diaNum(iso);
+  const dow = diaSemana(iso); // 0 lunes
+  const jueves = n - dow + 3;
+  const anio = Number(numADia(jueves).slice(0, 4));
+  const primerEnero = diaNum(`${anio}-01-01`);
+  const semana = Math.floor((jueves - primerEnero) / 7) + 1;
+  return { anio, semana, id: `${anio}-W${String(semana).padStart(2, '0')}` };
+}
+
+export function lunesDeSemana(iso) {
+  return sumarDias(iso, -diaSemana(iso));
+}
+
+// Días (lunes→domingo) de una semana ISO dada por su id 'AAAA-Www'
+export function diasDeSemanaId(id) {
+  const [a, w] = id.split('-W').map(Number);
+  // el 4 de enero siempre está en la semana 1
+  const cuatro = `${a}-01-04`;
+  const lunes1 = lunesDeSemana(cuatro);
+  const lunes = sumarDias(lunes1, (w - 1) * 7);
+  return Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
+}
+
+export function semanaAnterior(id, k = 1) {
+  return semanaISO(sumarDias(diasDeSemanaId(id)[0], -7 * k)).id;
+}
+
+export function semanaSiguiente(id) {
+  return semanaISO(sumarDias(diasDeSemanaId(id)[0], 7)).id;
+}
+
+export function trimestre(iso) {
+  return Math.floor((Number(iso.slice(5, 7)) - 1) / 3) + 1;
+}
+
+// ───────────────────────── Planes de lectura ─────────────────────────
+
+export const INICIO_PLAN1 = '2026-10-18';
+export const SEMANAS_PLAN1 = 24;
+export const SEMANAS_PLAN2 = 22;
+
+export function inicioPlan2Por(perfil) {
+  return perfil?.inicioPlan2 || sumarDias(perfil?.inicioPlan || INICIO_PLAN1, SEMANAS_PLAN1 * 7);
+}
+
+// Aldea que el calendario propone para una fecha (solo valor inicial; manda lo que fije Juan).
+export function aldeaPorCalendario(iso, perfil = {}) {
+  const ini1 = perfil.inicioPlan || INICIO_PLAN1;
+  const d1 = diasEntre(ini1, iso);
+  if (d1 < 0) return 'P1-S01';
+  const s1 = Math.floor(d1 / 7) + 1;
+  if (s1 <= SEMANAS_PLAN1) return `P1-S${String(s1).padStart(2, '0')}`;
+  const d2 = diasEntre(inicioPlan2Por(perfil), iso);
+  const s2 = Math.max(1, Math.floor(d2 / 7) + 1);
+  if (s2 <= SEMANAS_PLAN2) return `P2-S${String(s2).padStart(2, '0')}`;
+  return null;
+}
+
+export function siguienteAldea(id) {
+  const [p, s] = id.split('-S');
+  const n = Number(s) + 1;
+  if (p === 'P1' && n > SEMANAS_PLAN1) return 'P2-S01';
+  if (p === 'P2' && n > SEMANAS_PLAN2) return null;
+  return `${p}-S${String(n).padStart(2, '0')}`;
+}
+
+export function anteriorAldea(id) {
+  const [p, s] = id.split('-S');
+  const n = Number(s) - 1;
+  if (n < 1) return p === 'P2' ? `P1-S${SEMANAS_PLAN1}` : null;
+  return `${p}-S${String(n).padStart(2, '0')}`;
+}
+
+// Todas las aldeas anteriores a una dada (para marcarlas como «previa»)
+export function aldeasPrevias(id) {
+  const out = [];
+  let a = anteriorAldea(id);
+  while (a) { out.unshift(a); a = anteriorAldea(a); }
+  return out;
+}
+
+// ───────────────────────── Dimensiones ─────────────────────────
+
+export const DIMS = [
+  { id: 'carrera', nombre: 'Carrera' },
+  { id: 'trabajo', nombre: 'Trabajo' },
+  { id: 'articulo', nombre: 'Artículo' },
+  { id: 'estudio', nombre: 'Estudio' },
+  { id: 'montana', nombre: 'Montaña' },
+  { id: 'circuitoO', nombre: 'Circuito O' },
+  { id: 'deporte', nombre: 'Deporte' },
+  { id: 'sueno', nombre: 'Sueño y descanso' },
+  { id: 'social', nombre: 'Social' },
+];
+
+export const ESTADOS_DIM = {
+  avance: { nombre: 'Avancé', metros: 10 },
+  algo: { nombre: 'Algo', metros: 6 },
+  pausa: { nombre: 'Pausa elegida', metros: 3 },
+};
+
+// ───────────────────────── Acciones y destellos ─────────────────────────
+// tope = máximo de registros por día dentro del grupo (los grupos comparten tope).
+
+export const ACCIONES = {
+  fuerza:       { nombre: 'Fuerza', dim: 'deporte', destellos: 2, grupo: 'fuerza', tope: 1, fisica: true },
+  caminata:     { nombre: 'Caminata larga', dim: 'deporte', destellos: 3, grupo: 'caminata', tope: 1, fisica: true },
+  aldea:        { nombre: 'Aldea', dim: 'estudio', destellos: 2, grupo: 'visita', tope: 1 },
+  curso:        { nombre: 'Curso', dim: 'estudio', destellos: 2, grupo: 'visita', tope: 1 },
+  postulacion:  { nombre: 'Postulación', dim: 'trabajo', destellos: 2, grupo: 'carrera', tope: 3 },
+  conversacion: { nombre: 'Conversación o voluntariado', corto: 'Conversación', dim: 'carrera', destellos: 2, grupo: 'carrera', tope: 3 },
+  articulo:     { nombre: 'Artículo', dim: 'articulo', destellos: 2, grupo: 'articulo', tope: 2 },
+  pasoO:        { nombre: 'Paso del O', dim: 'circuitoO', destellos: 1, grupo: 'O', tope: 3 },
+  ahorroO:      { nombre: 'Ahorro O', dim: 'circuitoO', destellos: 1, grupo: 'O', tope: 3, subflujo: true },
+  peldano:      { nombre: 'Peldaño', dim: 'social', destellos: 3, grupo: 'peldano', tope: 2, subflujo: true },
+  pausa:        { nombre: 'Pausa elegida', dim: null, destellos: 1, grupo: 'pausa', tope: 1 },
+};
+
+export const TOPE_FISICO_DIARIO = 5;
+export const DESTELLOS_POR_LUZ = 3;
+
+export function cuentaGrupo(dia, grupo) {
+  return (dia?.acciones || []).filter(a => ACCIONES[a.tipo]?.grupo === grupo).length;
+}
+
+export function puedeAgregar(dia, tipo) {
+  const def = ACCIONES[tipo];
+  if (!def) return false;
+  return cuentaGrupo(dia, def.grupo) < def.tope;
+}
+
+// Destellos de un día, respetando topes de grupo y el tope físico combinado.
+export function destellosDia(dia) {
+  if (!dia) return 0;
+  let total = 0;
+  if (dia.energia) total += 1;
+  if (dia.suenoHoras) total += 1;
+  const usados = {};
+  let fisico = 0;
+  for (const a of dia.acciones || []) {
+    const def = ACCIONES[a.tipo];
+    if (!def) continue;
+    usados[def.grupo] = (usados[def.grupo] || 0) + 1;
+    if (usados[def.grupo] > def.tope) continue;
+    if (def.fisica) {
+      const cabe = Math.max(0, Math.min(def.destellos, TOPE_FISICO_DIARIO - fisico));
+      fisico += cabe;
+      total += cabe;
+    } else {
+      total += def.destellos;
+    }
+  }
+  return total;
+}
+
+export function destellosTotales(estado) {
+  return Object.values(estado.dias || {}).reduce((s, d) => s + destellosDia(d), 0);
+}
+
+export function linterna(estado) {
+  const t = destellosTotales(estado);
+  return { destellos: t, luces: Math.floor(t / DESTELLOS_POR_LUZ), resto: t % DESTELLOS_POR_LUZ };
+}
+
+// ───────────────────────── Metros y altitud ─────────────────────────
+
+export function metrosSemana(sem) {
+  if (!sem) return 0;
+  let m = 0;
+  for (const d of DIMS) {
+    const e = sem.dims?.[d.id];
+    if (e && ESTADOS_DIM[e]) m += ESTADOS_DIM[e].metros;
+  }
+  if (sem.logro && sem.logro.trim()) m += 10;
+  if (sem.energiaMas?.texto?.trim() && sem.energiaMenos?.texto?.trim()) m += 5;
+  return m;
+}
+
+export function semanaRegistrada(sem) {
+  return !!sem && DIMS.some(d => sem.dims?.[d.id]);
+}
+
+export const ALTITUD_BASE = 600;
+export const METROS_POR_TRAMO = 150;
+
+export const CUMBRES_MAPA = [
+  { id: 'san-cristobal', nombre: 'San Cristóbal', altitud: 880 },
+  { id: 'el-carbon', nombre: 'El Carbón', altitud: 1370 },
+  { id: 'la-cruz', nombre: 'La Cruz', altitud: 2552 },
+  { id: 'aconcagua', nombre: 'Aconcagua', altitud: 6961 },
+];
+
+export const BIOMAS = [
+  { id: 'precordillera', nombre: 'Precordillera', desde: 0 },
+  { id: 'valle', nombre: 'Valle', desde: 750 },
+  { id: 'alta', nombre: 'Alta montaña', desde: 1500 },
+  { id: 'estepa', nombre: 'Estepa patagónica', desde: 2250 },
+];
+
+export function progreso(estado) {
+  const semanas = Object.values(estado.semanas || {});
+  const metrosGanados = semanas.reduce((s, w) => s + metrosSemana(w), 0);
+  const altitud = ALTITUD_BASE + metrosGanados;
+  const tramo = Math.floor(metrosGanados / METROS_POR_TRAMO) + 1;
+  const alCampamento = METROS_POR_TRAMO - (metrosGanados % METROS_POR_TRAMO);
+  const bioma = [...BIOMAS].reverse().find(b => metrosGanados >= b.desde);
+  const alcanzadas = CUMBRES_MAPA.filter(c => altitud >= c.altitud);
+  const proxima = CUMBRES_MAPA.find(c => altitud < c.altitud) || null;
+  const semanasRegistradas = semanas.filter(semanaRegistrada).length;
+  return { metrosGanados, altitud, tramo, alCampamento, bioma, alcanzadas, proxima, semanasRegistradas };
+}
+
+// ───────────────────────── Sugerencias del cierre semanal ─────────────────────────
+
+export function conteoSemana(estado, semanaId) {
+  const c = { sueno: 0, energia: 0 };
+  for (const dia of diasDeSemanaId(semanaId)) {
+    const d = estado.dias?.[dia];
+    if (!d) continue;
+    if (d.suenoHoras) c.sueno++;
+    if (d.energia) c.energia++;
+    for (const a of d.acciones || []) c[a.tipo] = (c[a.tipo] || 0) + 1;
+  }
+  return c;
+}
+
+// Devuelve { dimId: 'avance' | 'algo' } solo cuando hay base en los registros. Nunca sugiere «pausa».
+export function sugerenciasSemana(c) {
+  const n = k => c[k] || 0;
+  const s = {};
+  const fis = n('fuerza') + n('caminata') + n('salida');
+  if (fis >= 3) s.deporte = 'avance'; else if (fis >= 1) s.deporte = 'algo';
+  if (n('salida') >= 1) s.montana = 'avance';
+  else if (n('preparar') + n('caminata') >= 1) s.montana = 'algo';
+  if (n('cuaderno') >= 1) s.estudio = 'avance';
+  else if (n('aldea') + n('curso') >= 1 || n('repaso') >= 3) s.estudio = 'algo';
+  const o = n('pasoO') + n('ahorroO');
+  if (o >= 2) s.circuitoO = 'avance'; else if (o === 1) s.circuitoO = 'algo';
+  if (n('conversacion') >= 1) s.carrera = 'avance';
+  if (n('postulacion') >= 2) s.trabajo = 'avance'; else if (n('postulacion') === 1) s.trabajo = 'algo';
+  if (n('articuloHito') >= 1) s.articulo = 'avance'; else if (n('articulo') >= 1) s.articulo = 'algo';
+  if (n('sueno') >= 5) s.sueno = 'algo';
+  if (n('peldano') >= 1) s.social = 'avance';
+  return s;
+}
+
+// Texto de contexto bajo cada dimensión en el cierre semanal
+export function contextoDim(dimId, c) {
+  const n = k => c[k] || 0;
+  const partes = [];
+  const add = (k, etiqueta) => { if (n(k)) partes.push(`${etiqueta} ×${n(k)}`); };
+  switch (dimId) {
+    case 'deporte': add('fuerza', 'fuerza'); add('caminata', 'caminata larga'); break;
+    case 'montana': add('caminata', 'caminata larga'); add('salida', 'salida'); break;
+    case 'estudio': add('aldea', 'aldea'); add('curso', 'curso'); break;
+    case 'circuitoO': add('pasoO', 'paso'); add('ahorroO', 'ahorro'); break;
+    case 'carrera': add('conversacion', 'conversación/voluntariado'); break;
+    case 'trabajo': add('postulacion', 'postulación'); break;
+    case 'articulo': add('articulo', 'acción'); break;
+    case 'sueno': add('sueno', 'noches registradas'); add('pausa', 'pausa elegida'); break;
+    case 'social': add('peldano', 'peldaño'); break;
+  }
+  return partes.join(' · ');
+}
+
+// ───────────────────────── Energía, reentrada y tarjetas ─────────────────────────
+
+export function sugerenciaEnergia(energia) {
+  if (!energia) return null;
+  if (energia <= 2) return 'Día liviano. Una cosa pequeña del menú, o una pausa elegida. Ambas cuentan.';
+  if (energia === 3) return 'Una o dos cosas del menú.';
+  return 'Lo que te dé curiosidad del menú.';
+}
+
+export const DIAS_REENTRADA = 4;
+
+export function necesitaReentrada(ultimaApertura, hoy) {
+  return !!ultimaApertura && diasEntre(ultimaApertura, hoy) >= DIAS_REENTRADA;
+}
+
+export function tarjetasDelDia(hoy) {
+  const t = [];
+  const dia = Number(hoy.slice(8, 10));
+  const mes = Number(hoy.slice(5, 7));
+  if (diaSemana(hoy) === 0) t.push('semanaNueva');
+  if (dia === 1 || dia === 15) t.push('cierreQuincenal');
+  if (dia === 1 && [1, 4, 7, 10].includes(mes)) t.push('trimestreNuevo');
+  return t;
+}
+
+export function necesitaRecordatorioRespaldo(meta, hoy) {
+  const base = meta?.ultimoRespaldo || meta?.creado;
+  return !!base && diasEntre(base, hoy) >= 14;
+}
+
+// ───────────────────────── Escalera social ─────────────────────────
+
+export const BANDAS_ANSIEDAD = ['0-1', '2-3', '4-5', '6-7', '8-10'];
+
+export function bandaBaja(banda) {
+  return banda === '0-1' || banda === '2-3';
+}
+
+// Se ofrece el peldaño siguiente cuando los 2 últimos registros del peldaño actual
+// tienen ansiedad máxima durante ≤ 3 (decisión de Juan, 20-12-2026).
+export function ofrecerSiguientePeldano(registros, peldanoActual) {
+  const delPeldano = registros.filter(r => r.peldano === peldanoActual);
+  if (delPeldano.length < 2) return false;
+  const ult = delPeldano.slice(-2);
+  return ult.every(r => bandaBaja(r.ansiedadMaxima));
+}
+
+// Registros de peldaño derivados de las acciones del día (fuente única)
+export function registrosEscalera(estado, escalera) {
+  const out = [];
+  for (const fecha of Object.keys(estado.dias || {}).sort()) {
+    for (const a of estado.dias[fecha].acciones || []) {
+      if (a.tipo === 'peldano' && a.datos?.escalera === escalera) out.push({ fecha, ...a.datos, id: a.id });
+    }
+  }
+  return out;
+}
+
+// ───────────────────────── Cierre (texto para la consolidación quincenal) ─────────────────────────
+
+export function textoCierre(estado, hoy, nSemanas = 2) {
+  const actual = semanaISO(hoy).id;
+  const ids = [];
+  for (let k = nSemanas - 1; k >= 0; k--) ids.push(semanaAnterior(actual, k));
+  const lineas = [];
+  lineas.push(`Cierre · semanas ${ids[0]} a ${ids[ids.length - 1]} · generado ${hoy}`);
+  for (const d of DIMS) {
+    const estados = ids.map(id => {
+      const e = estado.semanas?.[id]?.dims?.[d.id];
+      return e ? ESTADOS_DIM[e].nombre : 'sin marcar';
+    });
+    const notas = ids.map(id => estado.semanas?.[id]?.notas?.[d.id]).filter(Boolean);
+    lineas.push(`- ${d.nombre}: ${estados.join(', ')}.${notas.length ? ' ' + notas.join(' / ') : ''}`);
+  }
+  const logros = ids.map(id => estado.semanas?.[id]?.logro).filter(x => x && x.trim());
+  const mas = ids.map(id => estado.semanas?.[id]?.energiaMas?.texto).filter(x => x && x.trim());
+  const menos = ids.map(id => estado.semanas?.[id]?.energiaMenos?.texto).filter(x => x && x.trim());
+  lineas.push(`- Logros: ${logros.length ? logros.join('; ') : '—'}`);
+  lineas.push(`- Me dio energía: ${mas.length ? mas.join('; ') : '—'}`);
+  lineas.push(`- Me quitó energía: ${menos.length ? menos.join('; ') : '—'}`);
+  const p = progreso(estado);
+  lineas.push(`- Semanas registradas en total y altitud: ${p.semanasRegistradas} ${p.semanasRegistradas === 1 ? 'semana' : 'semanas'} · ${p.altitud.toLocaleString('es-CL')} m`);
+  return lineas.join('\n');
+}
+
+// ───────────────────────── Estado inicial ─────────────────────────
+
+export function uuid() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
+export const VERSION_ESTADO = 2;
+
+export function estadoVacio(hoy) {
+  return {
+    meta: {
+      version: VERSION_ESTADO, appVersion: '0.1.0', creado: hoy,
+      migracionesAplicadas: [], exportadoEn: null, ultimoRespaldo: null,
+      ultimaApertura: null, configurado: false, tarjetasVistas: {},
+    },
+    perfil: {
+      manoUso: 'derecha', modoLuz: 'automatico', temporadaSinLectura: false,
+      notificaciones: { activas: false, hora: '09:00' },
+      inicioPlan: INICIO_PLAN1, inicioPlan2: null, aldeaActual: null,
+    },
+    dias: {}, semanas: {},
+    mapa: { hexRevelados: [], campamentos: [], miradores: [], cumbresMapa: [] },
+    aldeas: {}, cursos: [], casoChileno: { elegido: null, fuente: null, fecha: null },
+    nodos: [], hilos: [], constelaciones: {}, preguntas: [],
+    siEntonces: [], woop: [],
+    escaleras: { club: { peldano: 0 }, trabajo: { peldano: 0 }, viaje: { peldano: 0 } },
+    circuitoO: {
+      ruta: 'B', decision: { fecha: '2026-12-20', motivo: 'Fines de febrero de 2028; ruta corta en el sur en marzo de 2027' },
+      ahorro: { meta: 0 }, equipo: [], reservas: [], registroCoiron: false,
+      rutaCortaSur: { aplica: true, fecha: '2027-03-01', precision: 'mes', hecha: false }, caminatasLargas: [],
+    },
+    salidas: [], montana: { cursoInvernal: { hecho: false, fecha: null } }, cumbresReales: [],
+    carrera: { conversaciones: [], voluntariado: [], postulaciones: [], hitosTrabajo: [], decisionJunio: { fecha: null, camino: null, motivo: '' }, preguntasAnio: [] },
+    articulo: { correoProfesor: null, versionCorregida: null, envio: null },
+    logros: [], reparaciones: [],
+  };
+}
+
+// Valida lo mínimo de un respaldo antes de importarlo.
+export function validarRespaldo(obj) {
+  if (!obj || typeof obj !== 'object') return 'El archivo no es un respaldo válido.';
+  if (!obj.meta || typeof obj.meta.version !== 'number') return 'Falta la versión del respaldo.';
+  if (obj.meta.version > VERSION_ESTADO) return 'El respaldo es de una versión más nueva de la app.';
+  if (typeof obj.dias !== 'object' || typeof obj.semanas !== 'object') return 'Al respaldo le faltan los registros.';
+  return null;
+}

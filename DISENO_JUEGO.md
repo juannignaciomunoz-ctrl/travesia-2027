@@ -1,0 +1,675 @@
+# DISENO_JUEGO.md · «Travesía 2027»
+
+Versión 0.3 · 20-12-2026 · Diseño listo para programar: corregido tras la revisión cruzada con Gemini (§19) y con las decisiones de Juan (§18).
+Fuente de metas, reglas y planes: `METAS.md`. Si este documento contradice a `METAS.md`, manda `METAS.md`.
+Los puntos marcados **PUNTO A REVISAR POR JUAN** son decisiones que no se pueden resolver sin ti.
+
+---
+
+## 1. Resumen en una frase
+
+Una PWA vertical donde el año 2027 es una **travesía de subida por un mapa con niebla** (estructura, concepto A). Cada semana del plan de lectura es una **aldea** donde vive un **atlas de ideas** con hilos y repaso espaciado (núcleo, concepto C). Las ideas que conectas abren lugares nuevos en el mapa. Todo progreso es acumulativo y nada descubierto se pierde.
+
+## 2. Vocabulario (cada palabra tiene un solo significado)
+
+| Término | Significado |
+|---|---|
+| **Senda** | El camino vertical del mapa, que sube de abajo hacia arriba. |
+| **Tramo** | Unidad **espacial**: 150 metros de senda y una cuadrícula de 36 hexágonos. Termina en un campamento. |
+| **Campamento** | Fin de un tramo. |
+| **Metros** | Avance que sale del cierre semanal. Mueven tu posición en la senda. |
+| **Altitud** | 600 m + metros ganados. |
+| **Destellos** | Puntos que se ganan con acciones diarias y se acumulan en la **linterna**. |
+| **Luz** | Cada 3 destellos se forma 1 luz, que despeja 1 hexágono. |
+| **Fragmento** | Lo que aparece en un hexágono despejado. |
+| **Aldea** | Una semana de un plan de lectura. |
+| **Nodo / hilo / constelación** | Pieza del atlas, conexión entre dos piezas y conjunto de hilos de un bloque. |
+| **Semana nueva** | Tarjeta de los lunes (inicio temporal). |
+| **Cierre quincenal** | Tarjeta de los días 1 y 15. |
+| **Reentrada** | Pantalla "Volver al sendero" que aparece después de una ausencia. |
+
+## 3. Principios de diseño (verificables en cada pantalla)
+
+| # | Principio | Base | Prueba concreta en el producto |
+|---|---|---|---|
+| P1 | Nada descubierto se pierde ni se deteriora | Regla 1 de METAS; evitar la aversión a la pérdida (Kahneman y Tversky, 1979) | Los hexágonos, campamentos, aldeas y nodos son permanentes (regla de marca de agua, §15). No hay rachas: solo contadores acumulados. |
+| P2 | Fallar un día no rompe nada | Lally et al., 2010: omitir una oportunidad no afectó la formación del hábito | No existen cadenas de días. No hay contadores de días sin abrir la app. |
+| P3 | El descanso elegido es progreso | Regla 2 | La pausa elegida suma metros y destellos, menos que "Avancé". |
+| P4 | Menú, no horario | Regla 3 | No hay horas obligatorias. Menú semanal de 3 a 5 ítems. Nunca se muestran "pendientes atrasados". |
+| P5 | Registro ≤ 40 s al día (≤ 2 min con repaso) y ≤ 5 min a la semana | Regla 4 | Cada pantalla declara su número de toques (§13). |
+| P6 | Descubrir más que cumplir | Regla 5; brecha de información (Loewenstein, 1994) | La niebla muestra **pistas parciales** (ícono de lo que hay debajo). |
+| P7 | Datos honestos | Regla 6 | Hay topes diarios (§7.4). **Nada viene preseleccionado**: las sugerencias se muestran destacadas y requieren tu toque. Toda edición recalcula las cifras. |
+| P8 | Sin mirada externa | Regla 7 | Sin cuentas, servidor, compartir ni ranking. |
+| P9 | Volver es fácil | Efecto "qué más da" (Polivy y Herman, 1985); efecto de inicio fresco (Dai, Milkman y Riis, 2014) | Pantalla de reentrada sin cifras de ausencia. Tarjetas de inicio en lunes, día 1, cambio de trimestre y cambio de plan, más el día 15 como hito personal tuyo. |
+| P10 | Recompensas informativas, nunca tragamonedas | Deci, Koestner y Ryan, 1999; Ferster y Skinner, 1957 | Ver la nota que sigue a esta tabla. |
+| P11 | Salud primero | Regla 8 y §7 de METAS | §10 (mano), §9.6 (montaña) y §9.7 (sueño). |
+
+**Nota a P10.** El metaanálisis de Deci, Koestner y Ryan (1999) encontró que las recompensas **tangibles, esperadas y condicionadas** a la tarea reducen la motivación intrínseca, mientras que la retroalimentación verbal e informativa la aumenta. Por eso los metros y destellos se presentan como **información sobre lo que hiciste**: no se canjean por nada externo ni se "pagan". No hay horarios de recompensa de razón variable (Ferster y Skinner, 1957), como botines aleatorios o cajas sorpresa, porque generan respuesta compulsiva. Lo que revela cada luz es determinista (§8).
+
+## 4. Las dos monedas
+
+| Moneda | Se gana con | Para qué sirve |
+|---|---|---|
+| **Metros** | Cierre semanal: cada dimensión vale Avancé 10, Algo 6 o Pausa elegida 3. Además, logro +10 y preguntas de energía +5. Máximo 105 por semana. Es la misma escala de Expedición 2027. | Posición en la senda y altitud. |
+| **Destellos** | Acciones diarias (§7.4). Cada 3 forman 1 luz. | Despejar niebla y revelar fragmentos. |
+
+- **Proyección semanal:** durante la semana, la senda dibuja una **línea punteada** desde tu posición hasta donde llegarías con lo registrado (calculado con la regla del §7.5). Al cerrar la semana, la línea punteada se vuelve camino firme. Así el marcador no se queda quieto 6 días.
+- **Ritmo esperado** (simulación de una semana media en §7.4): unos 45 destellos, o sea unas 15 luces por semana, y de 50 a 70 metros. Un tramo de 36 hexágonos y 150 m dura **unas 2 a 3 semanas en ambos ejes**, así que la niebla y el avance van acompasados.
+
+## 5. Mapa y progresión (estructura A)
+
+### 5.1 La senda vertical
+- Es una franja vertical de hexágonos de 6 de ancho que **sube como una montaña**. Se recorre con el *scroll* vertical nativo y un botón **"Centrar en mí"**. No hay flechas ni pellizco para hacer zoom.
+- **Tramo** = 150 m = 6 filas × 6 hexágonos = 36. Su número es `floor(metrosGanados / 150) + 1`.
+- **Biomas,** que cambian por metros ganados:
+
+  | Bioma | Metros ganados |
+  |---|---|
+  | Precordillera | 0-749 |
+  | Valle | 750-1.499 |
+  | Alta montaña | 1.500-2.249 |
+  | Estepa patagónica | ≥ 2.250 |
+
+  Cada bioma trae una paleta y un conjunto de fragmentos de montaña propios.
+- **Cumbres simbólicas por altitud** (heredadas de Expedición): San Cristóbal 880 m (280 m ganados), El Carbón 1.370 (770), La Cruz 2.552 (1.952) y el Aconcagua 6.961 como horizonte de varios años. Son hitos del mapa, distintos de las cumbres reales (§9.6).
+
+### 5.2 Luces y elección del hexágono
+- Cada vez que se completan 3 destellos se forma 1 luz.
+- **Modo automático** (predeterminado, 0 toques): la luz despeja el hexágono con niebla más cercano a tu posición cuya pista coincide con la dimensión que más destellos aportó desde la última luz.
+- **Modo elegir** (opcional, 1 toque): se iluminan 3 hexágonos candidatos con su **pista visible** (ícono de dimensión: bota, libro, persona, mochila…) y eliges uno. Los candidatos salen de las 3 dimensiones con más destellos desde la última luz. Esto da agencia y aplica de verdad la brecha de información.
+- **Orden de los hexágonos disponibles:** tramo actual → tramo siguiente (vista desde el **mirador**, que deja esos hexágonos ya despejados cuando llegas) → tramos anteriores con niebla. La luz siempre tiene dónde ir.
+
+### 5.3 Campamentos
+Al llegar a uno:
+1. Tarjeta del tramo: hechos registrados en las semanas que duró, sin juicios ni porcentajes.
+2. Eliges 1 de 3 objetos de recuerdo. Los objetos son estéticos y aparecen en la vista del campamento.
+3. Se abre el tramo siguiente.
+
+### 5.4 Rutas y lugares en el mismo mapa
+- **Aldeas:** aparecen al costado de la senda **en el punto donde estabas cuando la visitaste**. El mapa es tu historia real, no un calendario.
+- **Miradores (puente C → A):** al iluminar una constelación (§6.5) aparece un mirador en tu posición, con su nombre (por ejemplo "Mirador de Grecia") y 3 hexágonos del tramo siguiente ya despejados. La constelación final de cada plan abre un **paso** especial que marca la transición del plan 1 al plan 2.
+- **Ruta del O:** sendero lateral con sus 5 etapas (§9.4).
+- **Refugios:** un peldaño social hecho levanta un refugio junto a la senda (§9.3).
+- **Cruce de caminos:** de terreno, investigación o plan B. Aparece en el tramo en que estés en marzo y muestra los datos del expediente (§9.5).
+
+## 6. Aldeas y Atlas de Curiosidad (núcleo C)
+
+### 6.1 Aldea = una semana del plan
+- **Contenido:** `planes.json` estático (46 semanas). Cada entrada trae tema, texto, obra o acción, bloque y pregunta del bloque.
+- **Aldea sugerida:** `semanaPlan = floor((hoy − inicioPlan) / 7) + 1`, donde `inicioPlan` es el **domingo 18-10-2026** para el plan 1 y `inicioPlan2` es la fecha que fijes. Este cálculo no depende de las semanas ISO del cierre semanal. El 20-12-2026 corresponde a la semana 10.
+- Hoy muestra la **aldea en curso** ("Aldea en curso: S10 · Gattaca"), que fija Juan (en la primera apertura o en Ajustes). El calendario solo propone el valor inicial. Nunca dice "vas atrasado". Se puede ocultar con el ajuste **"Temporada sin lectura"** (por ejemplo, enero y febrero de 2027).
+- **Modos de visita.** Todos suman 2 destellos, pero quedan registrados por separado para que los datos sean honestos:
+  - **Lectura completa** → estado `leida`.
+  - **Con resumen** (el plan es un menú) → `resumen`.
+  - **Solo la obra** → `obraVista`.
+  - **Dejar para después:** la aldea queda `porVisitar`, sin marca de color.
+
+### 6.2 Página del cuaderno (una por aldea, ≤ 3 min)
+Tres campos de texto amplios (`<textarea>`): **idea central**, **dónde la veo** (en la obra o en Chile) y **en qué no estoy de acuerdo**.
+
+**Dictado:** se usa el micrófono del **teclado del teléfono**. Una PWA no puede abrir el dictado del sistema desde un botón propio, y la API de voz del navegador envía audio a servidores externos. Ajustes incluye una guía para activar el dictado sin conexión del teclado. No hay botón de micrófono propio.
+
+Después del cuaderno vienen **2 o 3 preguntas de repaso de ideas**, sugeridas desde plantillas y editables.
+
+### 6.3 Nodos
+Todos tienen campos comunes `{ id, tipo, titulo, aldea|null, creado, auto }`. Los tipos son:
+- **autor**, **obra** y **preguntaBloque**: automáticos al visitar la aldea. Una aldea con dos autores (por ejemplo, S10: Rousseau y Kant) genera dos nodos.
+- **crítico** (lectura en espejo): se crea con un enlace a uno o más autores.
+- **caso**: tu caso chileno del plan 2.
+- **curso**: los cursos de marco lógico (marzo a mayo) y *Social Psychology* de Plous (junio a agosto). Cada curso es una "aldea de curso" sin semana fija.
+- **cambioDeOpinion**: "antes pensaba / ahora pienso / por qué". Recibe un **sello** visible en el Atlas y 2 destellos, con tope de 1 por semana.
+
+### 6.4 Hilos
+- Conectan **dos nodos cualesquiera**, aunque sean de distintos bloques o de distintos planes. La frase es tuya y tiene máximo 140 caracteres.
+- Los bloques a los que pertenece un hilo **se infieren de sus nodos**, así que un hilo entre planes cuenta para ambas constelaciones.
+- Siempre son opcionales. Un hilo se convierte en pregunta de repaso con 1 toque.
+
+### 6.5 Constelaciones y torpedo
+- Hay una constelación por bloque, y su centro es la pregunta del bloque. Además hay una **constelación de ensayo** por plan, que acepta nodos de cualquier bloque (y de ambos planes para el ensayo del plan 2).
+- Se **ilumina** cuando tiene al menos 3 hilos y una respuesta tuya de hasta 5 líneas a la pregunta. Al iluminarse se crea un mirador en el mapa (§5.4).
+- **Exportar torpedo** (texto de una página): incluye la pregunta, tu respuesta, los hilos, las páginas del cuaderno, los críticos y los cambios de opinión. Es el material de partida para el ensayo del plan 1 (S24) y el del plan 2 (S22).
+
+### 6.6 Repaso espaciado de ideas
+**Intervalos por escalón:** 0 → 1 día · 1 → 3 días · 2 → 7 días · 3 → 30 días · 4 = **asentada** (con un repaso opcional a los 90 días).
+
+| Resultado (lo marcas tú) | Efecto | Texto que ve Juan |
+|---|---|---|
+| **Salió completa** | Sube 1 escalón. | "Se aleja: ya la tienes." |
+| **Costó** | Mismo escalón. Próxima fecha = mitad del **último intervalo usado**, con mínimo 1 día. | "Vuelve antes para fijarla." |
+| **Se me escapó** | Vuelve al escalón 0 (1 día). | "Vuelve mañana: recuperar ya es practicar." |
+
+Todos los resultados dan +1 destello (intentar recordar es la práctica; Roediger y Karpicke, 2006; Cepeda et al., 2006). Se guarda `ultimoIntervaloDias`, de modo que dos "Costó" seguidos acortan correctamente: 7 días → 3 → 1.
+
+**Cola diaria:**
+- Las preguntas pendientes se ordenan por `proxima` ascendente y, si empatan, por escalón ascendente. Hoy muestra **2**, y existe un botón "una más" con un máximo de 5 en total.
+- **Redistribución silenciosa:** si hay más de 6 pendientes, las que pasan de la posición 6 se reprograman de a 2 por día en los días siguientes, manteniendo el orden. Su escalón no cambia.
+- Nunca se muestra el tamaño de la cola.
+
+**Flujo:** pregunta → la respondes en voz alta sin mirar → "Ver mi cuaderno" → marcas el resultado. La app no graba audio.
+
+## 7. Flujo diario y semanal
+
+### 7.1 Flujo diario (20-40 s; con repaso, menos de 2 min)
+```
+Hoy
+ 1. Tarjeta "Cómo amanezco" — un paso a la vez, se pliega al responder:
+    Energía (1 toque) → Mano (1 toque, opcional) → Sueño (1 toque, opcional)
+    Plegada queda: «Energía 3 · Mano verde · 7-8 h»  (tocar para editar)
+ 2. Sugerencia según energía (solo texto)
+ 3. Hecho hoy: chips de 1 toque                  (2-4 toques)
+ 4. Mañana (opcional): [Cerro mañana] [Algo importante mañana]
+ 5. Luz: animación ≤ 1,5 s si se formó una (se puede omitir)
+ 6. Repaso (opcional): 2 preguntas por voz        (≈ 60-80 s)
+```
+- Sin repaso son entre **5 y 8 toques** en total. Ningún paso es obligatorio.
+- **"Algo importante mañana"** activa el protocolo de descanso **la noche anterior**: "Con poco sueño sube la ansiedad. ¿Cierras temprano hoy?". También agrega una pausa elegida sugerida para hoy.
+
+### 7.2 Sugerencia según energía
+| Energía | Texto |
+|---|---|
+| 1-2 | "Día liviano. Una cosa pequeña del menú, o una pausa elegida. Ambas cuentan." |
+| 3 | "Una o dos cosas del menú." |
+| 4-5 | "Lo que te dé curiosidad del menú." |
+
+Si el semáforo de la mano está en amarillo o rojo y hoy hay fuerza o cerro, se agrega: "Revisa agarre y bastones según tu semáforo." Es solo un recordatorio, sin prescribir ejercicios.
+
+### 7.3 Chips: de un toque y con subflujo
+Los chips de **1 toque** están arriba y los que **abren un mini-flujo** abajo, marcados con "›".
+
+| Chip | Toques |
+|---|---|
+| Fuerza, Caminata larga, Aldea, Repaso, Postulación, Artículo, Curso, Pausa elegida | 1 |
+| Ahorro O › (montos rápidos +$10.000 / +$30.000 / Otro) | 2 |
+| Peldaño › (escalera y peldaño preseleccionados, ansiedad en 5 bandas, guardar) | 3-4 |
+| Preparar salida › (checklist) | 6 |
+| Registrar salida › (lugar preseleccionado, desnivel opcional, guardar) | 2-3 |
+| Paso del O › (equipo o reserva de una lista) | 2 |
+
+### 7.4 Destellos, topes y simulación
+| Acción | Destellos | Tope |
+|---|---|---|
+| Energía registrada | 1 | 1/día |
+| Sueño registrado | 1 | 1/día |
+| Fuerza (BodBot) | 2 | ver tope físico |
+| Caminata larga con mochila | 3 | ver tope físico |
+| Registrar salida a cerro | 2 | ver tope físico |
+| **Tope físico combinado** (fuerza + caminata + salida) | — | **5/día** |
+| Preparar salida (checklist completa) | 2 | 1/día |
+| Visita de aldea o de curso | 2 | 1/día |
+| Página del cuaderno | 3 | 1 por aldea |
+| Pregunta repasada | 1 | 5/día |
+| Hilo creado | 1 | 3/día |
+| Cambio de opinión | 2 | 1/semana |
+| Peldaño social | 3 | 2/día |
+| Postulación / conversación informativa / voluntariado | 2 | 3/día |
+| Paso del O (ahorro, equipo, reserva) | 1 | 3/día |
+| Artículo | 2 | 2/día |
+| Pausa elegida | 1 | 1/día |
+
+Los topes no se muestran. Cuando se alcanza uno, el chip queda marcado y no ofrece más.
+
+**Simulación de una semana media:** energía 6 + sueño 5 + fuerza 6 + aldea 4 + cuaderno 3 + repaso 10 + peldaño 3 + postulaciones 4 + O 2 + pausa 2 = **45 destellos = 15 luces**. Un tramo de 36 hexágonos se despeja en unas 2,4 semanas, lo que coincide con los 150 m a 50-70 m por semana. Hay que recalibrar después de 4 semanas de uso real.
+
+### 7.5 Cierre semanal (≤ 5 min; existe un cierre exprés de 30 s)
+1. **Las 9 dimensiones.** Bajo cada una se ven sus chips de la semana. La opción sugerida aparece **con contorno, pero no seleccionada**, y cada dimensión requiere tu toque (9 toques).
+
+   | Dimensión | Sugiere Avancé si… | Sugiere Algo si… |
+   |---|---|---|
+   | Deporte | ≥ 3 sesiones físicas | 1-2 |
+   | Montaña | salida registrada | preparación, curso o caminata larga |
+   | Estudio | página del cuaderno | visita de aldea o curso, o ≥ 3 repasos |
+   | Circuito O | ≥ 2 pasos del O | 1 |
+   | Carrera | conversación o voluntariado | etiqueta de energía o una acción de carrera |
+   | Trabajo | ≥ 2 postulaciones o un hito | 1 |
+   | Artículo | un hito | una acción |
+   | Sueño | — | ≥ 5 registros de sueño |
+   | Social | ≥ 1 peldaño | — |
+
+   "Pausa elegida" siempre está disponible y nunca se sugiere: es una decisión tuya.
+2. **Opcionales:** logro de la semana, "me dio energía" y "me la quitó" (con una etiqueta opcional: terreno / investigación / gestión de personas / otra, para el expediente).
+3. **Menú de la semana** (3-5 ítems, sugeridos según el Foco del trimestre, la aldea, BodBot y el próximo peldaño).
+4. **Si-entonces** de la semana (1-2).
+5. Tarjeta de **semana nueva**.
+
+- **Cierre exprés:** solo el paso 1, en unos 30 s.
+- **Semanas pasadas:** se pueden cerrar o editar en cualquier momento, como en Expedición 2027. Una semana sin cerrar no muestra ninguna alerta: simplemente queda "abierta".
+
+### 7.6 Tarjetas temporales
+- **Lunes:** semana nueva.
+- **Día 1 y día 15:** cierre quincenal con el botón directo **"Exportar Cierre"** (§12.1).
+- **Cambio de trimestre:** Foco del trimestre nuevo.
+- **Cambio de plan:** paso especial en el mapa.
+
+## 8. Fragmentos
+Lo que revela una luz depende de la **pista del hexágono** (su dimensión), no del azar.
+
+| Pista | Fragmento | Fuente |
+|---|---|---|
+| Deporte, Montaña | Hoja del atlas de montaña (trozo de mapa, ficha de técnica o equipo) | Banco curado. **Cada dato se verifica con su fuente antes de cargarse.** |
+| Estudio | Nodo sugerido, pregunta del bloque, una página tuya antigua | `planes.json` y tu cuaderno |
+| Social | Uno de tus registros de peldaño ("cómo me hablé después") o un si-entonces social | Tus registros y plantillas de si-entonces (no se importa nada de Modo Protagonista) |
+| Carrera, Trabajo, Artículo | Tarjeta del expediente con tus datos | Tus registros |
+| Sueño, Pausa | Contemplación: un logro tuyo, cielo nocturno | Banco de logros |
+
+El contenido propio de Juan tiene prioridad sobre el genérico.
+
+## 9. Mecánicas por dimensión
+
+### 9.1 Intenciones de implementación
+- Formato: **Si** [situación] **entonces** [acción pequeña] (Gollwitzer y Sheeran, 2006).
+- Plantillas iniciales:
+  - "Si es martes o jueves y llego sin energía, entonces hago 20 min de movilidad."
+  - "Si un texto pesa más de 2 días, entonces leo el resumen y voy a la obra."
+  - "Si llego al club y me da ansiedad, entonces saludo a una persona por su nombre y ahí puedo irme."
+  - "Si me quedo en blanco, entonces miro el título y digo «lo central aquí es…»."
+  - "Si me hablo con dureza, entonces abro Reparar."
+- Hay un máximo de 2 activos, que se ven en Hoy. **Notificación diaria opcional** (decidido): desactivada por defecto, se activa en Ajustes, una sola al día a la hora que elijas (nunca entre las 21:00 y las 08:00), con texto neutro que muestra un si-entonces activo.
+- En el cierre semanal se pregunta "¿te sirvió?" (sí / a medias / no lo usé). Es información, no puntúa.
+
+### 9.2 WOOP
+Tarjeta opcional con deseo, resultado, obstáculo interno y plan (Oettingen, 2014). Se usa para los hitos con fecha: el correo al profesor, el voluntariado, la decisión de junio y la reserva del O para la temporada 2027-28. El plan se convierte en un si-entonces con 1 toque.
+
+### 9.3 Escalera social (refugios)
+- Tres escaleras: Club, Trabajo y Viaje, con los peldaños de METAS §3.
+- **Registro:** ansiedad en **5 bandas** de botones grandes (0-1 · 2-3 · 4-5 · 6-7 · 8-10): **antes** y **máxima durante** la acción. Opcional por voz: "¿cómo me hablé después?".
+- **Desbloqueo** (decidido por Juan el 20-12-2026): se **ofrece** el peldaño siguiente cuando **los 2 últimos registros** del peldaño actual tienen ansiedad **máxima durante** en la banda 2-3 o menor. Subir siempre es una oferta. Motivo: la ansiedad "después" está sesgada por el alivio de terminar. Nota: el enfoque de aprendizaje inhibitorio (Craske et al., 2014) sostiene que no es necesario que el miedo baje durante la exposición para aprender, así que el umbral es un criterio práctico de ritmo, no clínico.
+- Nunca se pregunta cómo reaccionaron los demás.
+
+### 9.4 Circuito O (ruta paralela)
+1. **Ruta elegida: B** (decidido por Juan el 20-12-2026): circuito O a fines de febrero de 2028. Reservar apenas abra la temporada 2027-28. En marzo de 2027 se hace una ruta corta en el sur. La ficha muestra fechas, ahorro meta frente al actual, caminatas largas hechas y estado de las reservas. Aviso fijo: **"Reserva apenas abra la temporada 2027-28. Revisa las reglas vigentes de CONAF antes de reservar."** La ruta se puede cambiar en Ajustes; el cambio queda guardado con fecha y motivo.
+2. **Ahorro:** meta editable y movimientos registrados con montos rápidos.
+3. **Equipo:** checklist editable.
+4. **Reservas:** lista **editable**, que se llena con lo que exija CONAF al reservar. Viene precargada con los puntos del itinerario de referencia de METAS (Central, Serón, Dickson, Los Perros, Paso John Gardner, Grey, Paine Grande, Francés/Cuernos), todos marcados "verificar". Recordatorios: registro en la Guardería Coirón y cupo diario.
+   **PUNTO A REVISAR POR JUAN (abierto):** Gemini afirma que en el Paso John Gardner no hay campamento. Ha existido un campamento llamado "Paso" en ese sector, así que no lo puedo confirmar ni descartar sin la fuente oficial vigente. Por eso la lista es editable.
+5. **Caminatas largas con mochila:** fecha, horas, peso y desnivel. Muestra la progresión del sábado hacia 90-120 min con más peso. Incluye la **ruta corta del sur de marzo de 2027** como etapa (corresponde a la ruta B).
+
+Los datos del circuito se muestran como "dato 2025-26, verificar". No se programan como verdad.
+
+### 9.5 Carrera, trabajo, artículo y preguntas del año (expediente)
+- **Contadores acumulados:** conversaciones informativas (meta 3), voluntariado y postulaciones por mes.
+- **Hitos de trabajo** con fecha sugerida y sin alertas: part time y encuestador (enero), plan de invierno para personas en situación de calle (abril-mayo), Servicio País (octubre, si tienes el título).
+- **Cruce de caminos:** datos crudos de las etiquetas de energía, sin veredicto. Ejemplo: "En 8 semanas, terreno apareció 5 veces como «me dio energía»".
+- **Artículo:** correo al profesor, versión corregida, envío.
+- **Preguntas abiertas del año:** tarjeta con las preguntas de METAS §10 (terreno o investigación, licencia clase B; la del O ya viene respondida: ruta B), cada una con notas y una fecha de decisión opcional.
+
+### 9.6 Montaña y deporte
+- **Fuerza:** chip disponible todos los días; BodBot sugiere martes, jueves y sábado.
+- La salida a cerro tiene **dos momentos, ambos positivos**:
+  1. **Preparar salida** (antes, +2 destellos con la checklist completa): ruta y acceso legales y oficiales, registro si corresponde, hoja de ruta enviada a alguien, semáforo de la mano revisado, de día y desnivel acorde a tu preparación.
+  2. **Registrar salida** (al volver, **+2 siempre**): lugar, desnivel y notas. Se registra lo que pasó de verdad, sin recompensa retenida.
+- **Cumbres reales:** San Cristóbal (noviembre de 2026) y El Carbón (21-11-2026) vienen precargadas. La Cruz y la Sierra de Ramón integral tienen su propia ficha. **La integral invernal en solitario queda bloqueada** hasta que registres el curso de montaña invernal como hecho.
+- **"Cerro mañana"** marca el viernes como pausa elegida sugerida.
+
+### 9.7 Sueño
+Un toque opcional: "anoche dormí" (< 6 / 6-7 / 7-8 / > 8 h). Junto con "Algo importante mañana" alimenta la sugerencia de descanso. Nunca da alertas.
+
+### 9.8 Reparar
+- Botón **"Reparar"** de 48 dp o más en Hoy.
+- Tres campos: qué pasó, qué reparo y qué hago distinto. **Ahí termina.**
+- Al guardar: "Listo. Esto ya está reparado." Opcionalmente, "qué hago distinto" se convierte en un si-entonces.
+
+### 9.9 Volver al sendero (reentrada)
+Si pasaron 4 o más días sin abrir la app, la pantalla de reentrada muestra:
+- tu posición en el mapa ("nada se movió y nada se perdió");
+- anotar algo de estos días (opcional, chips por día);
+- reparar (opcional);
+- **Seguir caminando.**
+
+Nunca se muestra cuántos días pasaron.
+
+## 10. Cuidado de la mano (lesión del pulgar)
+
+1. **Sin gestos exigentes:** no hay arrastrar, pellizcar, deslizar horizontal, mantener presionado ni tocar rápido. Solo se permite el *scroll* vertical nativo. Las pantallas principales (Hoy, Repaso, Semana por partes) caben sin *scroll* en 360 × 740 dp.
+2. **Objetivos grandes:** 56 dp en acciones principales y 48 dp en secundarias, con 8 dp de separación. Con 5 botones de 56 dp + 4 × 8 dp + 2 × 16 dp de margen = 344 dp, cabe en 360.
+3. **Acciones en el tercio inferior** y la información pasiva arriba. Ajuste **mano para usar**: derecha / izquierda / índice (espeja la disposición). Recomendado: el índice de la otra mano.
+4. **Toques contados:** cada pantalla declara su presupuesto (§13).
+5. **Texto:** campos amplios con dictado del teclado (§6.2). Escribir nunca es obligatorio.
+6. **Sin tiempo ni reflejos:** sin temporizadores, minijuegos de habilidad ni combos.
+7. **Sesiones cortas:** en Hoy y Mapa aparece un aviso amable a los 3 minutos, una vez por sesión ("Ya está todo lo de hoy. El mapa te espera mañana"). **No aparece** en Aldea, Atlas ni Semana, que legítimamente duran más.
+8. **Modo mano suave** (semáforo amarillo o rojo): botones más grandes, sin hilos ni escritura sugerida, repaso solo por voz con 1 toque, y una vista **"Contemplar"**: recorrer logros y fragmentos con un solo botón "siguiente", sin pulgar fino.
+9. **Notificaciones:** ninguna entre las 21:00 y las 08:00. Ninguna para "volver a jugar".
+
+## 11. Pantallas
+Navegación inferior: **Hoy · Mapa · Atlas · Más.**
+
+### 11.1 Hoy (5-8 toques sin repaso)
+```
+┌──────────────────────────────┐
+│ Tramo 9 · 1.840 m · dom 20   │  ← información pasiva
+│ Aldea sugerida: S10 Gattaca  │
+│ Si-entonces: «Si un texto…»  │
+├──────────────────────────────┤
+│ Cómo amanezco                │
+│ Energía: (1)(2)(3)(4)(5)     │  ← se pliega al responder y
+│ [ luego Mano, luego Sueño ]  │     pasa a mano y luego sueño
+├──────────────────────────────┤
+│ «Una o dos cosas del menú»   │
+│ Hecho hoy                    │
+│ [Fuerza] [Aldea] [Pausa eleg]│  ← 1 toque
+│ [Postulación] [Curso] [+]    │
+│ [Peldaño ›] [Ahorro O ›]     │  ← subflujo
+│ Mañana: [Cerro] [Importante] │
+├──────────────────────────────┤
+│ [ Repaso ▶ ]    [ Reparar ]  │  ← tercio inferior, ≥ 48 dp
+├──────────────────────────────┤
+│  Hoy   Mapa   Atlas   Más    │
+└──────────────────────────────┘
+```
+Si el último respaldo tiene 14 días o más, aparece una franja discreta **"Respaldo ▸"** sobre la barra inferior.
+
+### 11.2 Mapa (0-2 toques)
+```
+┌──────────────────────────────┐
+│ 1.840 m · El Carbón ✓        │
+│ Faltan 60 m al campamento    │
+├──────────────────────────────┤
+│  ░ ░ 📖 ░ ░ ░   ← niebla con pistas
+│  ░ ✦ ✦ ░ 👣 ░
+│  ✦ ✦ ● ✦ ░ ░   ● = tú
+│  ✦ ✦ ✦ ✦ ✦ ░   ┊ proyección
+│  🏠 aldea S9 · ⛺ campamento 8
+│        (scroll vertical)     │
+├──────────────────────────────┤
+│ [Centrar en mí]  [Elegir luz]│
+└──────────────────────────────┘
+```
+
+### 11.3 Aldea (visita 1 toque; cuaderno ≤ 3 min)
+```
+┌──────────────────────────────┐
+│ S10 · Atreverse a pensar     │
+│ Rousseau · Kant · Gattaca    │
+│ Pregunta del bloque…         │
+├──────────────────────────────┤
+│ [Completa][Resumen][Solo obra]│
+│ [Después]                    │
+├──────────────────────────────┤
+│ Cuaderno: Idea / Dónde la veo│
+│ / En qué no estoy de acuerdo │
+│ Preguntas (2-3) · Nodos ·    │
+│ [Crear hilo]                 │
+└──────────────────────────────┘
+```
+
+### 11.4 Repaso (2 toques por pregunta)
+Pregunta a pantalla completa → "Respóndela en voz alta" → [Ver mi cuaderno] → [Salió completa] [Costó] [Se me escapó]. Al final: "2 ideas repasadas."
+
+### 11.5 Atlas (navegación libre)
+Lista por plan, bloque y cursos. Cada bloque muestra su constelación como lista de nodos e hilos, con un dibujo simple de solo lectura. Filtros: autores, obras, críticos, casos, cursos y cambios de opinión (con sello). Botones **Crear hilo** (2 selecciones + texto) y **Exportar torpedo**.
+
+### 11.6 Semana (9 toques el exprés; completo ≤ 5 min)
+```
+┌──────────────────────────────┐
+│ Semana 2026-W52 · abierta    │
+│ Deporte  · fuerza ×3         │
+│  [Avancé] (Algo) (Pausa)     │  ← contorno = sugerido; no marcado
+│ Estudio  · aldea S10         │
+│  (Avancé) (Algo) (Pausa)     │
+│ … 9 dimensiones …            │
+├──────────────────────────────┤
+│ [Cierre exprés listo] [Más ▸]│  ← logro, energía, menú, si-entonces
+└──────────────────────────────┘
+```
+La pestaña **Progreso** muestra el **Foco del trimestre** (las 4 prioridades de METAS §4), el **mapa de color de las últimas 12 semanas** por dimensión y las semanas abiertas para editar.
+
+### 11.7 Más
+Circuito O · Escaleras · Expediente · Montaña · Banco de logros · Reparaciones · Si-entonces y WOOP · Teoría (por qué funciona cada mecánica, con su referencia) · Ajustes (mano, notificaciones, aldea actual, temporada sin lectura, modo de luz, guía de dictado) · Respaldo.
+
+### 11.8 Pantallas de flujo
+| Pantalla | Contenido | Toques |
+|---|---|---|
+| Circuito O | 5 etapas como lista vertical; cada una abre su ficha | 1 por etapa + edición |
+| Escalera | 3 escaleras en pestañas; peldaño actual destacado; [Registrar intento] | 3-4 |
+| Reparar | 3 campos + [Listo] | 1 + texto |
+| Volver al sendero | Mapa + 2 opcionales + [Seguir caminando] | 1 |
+| Primera apertura | §14 | ≤ 2 min |
+
+## 12. Exportación y respaldo
+
+### 12.1 Cierre (texto, formato de METAS §9), para 2 o 4 semanas
+```
+- Carrera: Avancé, Algo. Notas...
+- ...(9 dimensiones)
+- Logros: ...
+- Me dio energía: ...
+- Me quitó energía: ...
+- Semanas registradas en total y altitud: 34 semanas · 3.120 m
+```
+La "racha" se reemplaza por **semanas registradas en total**.
+
+### 12.2 Respaldo
+- **Exportar:** JSON completo con `meta: { exportadoEn, appVersion, version, migracionesAplicadas }`. Se descarga con un gesto del usuario.
+- **Importar:** antes de sobrescribir, se guarda una **instantánea de reversión dentro de IndexedDB** (no se depende de una descarga automática, que los navegadores móviles bloquean), y se pide confirmación.
+- **Persistencia:** al iniciar se pide `navigator.storage.persist()` para reducir el riesgo de que el navegador borre los datos. En iPhone conviene usar la app instalada en la pantalla de inicio. Se guarda `ultimoRespaldo`; si tiene 14 días o más, aparece la franja de Hoy.
+
+## 13. Presupuesto de toques por flujo
+| Flujo | Toques | Tiempo objetivo |
+|---|---|---|
+| Diario sin repaso | 5-8 | 20-40 s |
+| Repaso | 2 por pregunta | 30-40 s por pregunta |
+| Peldaño | 3-4 | 15 s |
+| Preparar salida | 6 | 20 s |
+| Cierre exprés | 9 | 30 s |
+| Cierre completo | 9 + opcionales | ≤ 5 min |
+| Reentrada | 1 | 5 s |
+
+## 14. Primera apertura (≤ 2 min)
+1. **Mano para usar** (1 toque).
+2. **¿En qué aldea vas?** Viene prellenado con S10 según el calendario y se puede editar.
+3. **"Marcar S1-S9 como recorridas antes de la app"** (1 toque): las aldeas quedan con estado `previa` y se dibujan en el **valle de inicio** del mapa, sin destellos.
+4. **Preguntas semilla:** se proponen 3 preguntas de plantilla de las aldeas previas (por ejemplo, "¿Qué depende de mí según Epicteto?"). Las aceptas o editas. Así el repaso funciona desde el día 1.
+5. **Precarga:** los 10 logros de METAS §8, las 2 cumbres reales y los si-entonces de plantilla.
+6. **Expedición 2027:** el juego la reemplaza (decidido). Su historial está vacío, así que **no hay importador**: el juego parte desde cero, con los logros y cumbres precargados del paso 5.
+7. **La Bitácora del pulgar también queda reemplazada** (decidido): el semáforo diario de la mano en Hoy pasa a ser el registro oficial de la mano.
+
+## 15. Estructura de datos (JSON)
+
+**Reglas:**
+- **Implementación (etapa 1):** los registros de peldaño y los movimientos de ahorro del O viven **solo** dentro de `dias[fecha].acciones[].datos`. `escaleras` guarda solo el peldaño actual, y el ahorro total se calcula desde las acciones. Así hay una sola fuente y quitar una acción la borra de todas partes. Los destellos tampoco se guardan por acción: se recalculan con los topes. El contenido estático (`planes.json`) quedó como el módulo `js/datos.js`.
+- **IndexedDB es la única fuente de verdad.** `localStorage` guarda solo una copia de arranque del tema y la mano, para pintar la primera pantalla.
+- **Registros frente a derivados:** `metrosGanados`, `altitud`, `tramoActual`, la linterna y las sugerencias se **recalculan** desde los registros. Se guardan solo en `cache`, que es desechable.
+- **Marca de agua (P1):** los **descubrimientos** (`hexRevelados`, `campamentos`, `miradores`, `cumbresMapa`) son registros permanentes. Si editas datos y los metros recalculados bajan, tu posición y la linterna se ajustan con honestidad, pero nada descubierto se oculta.
+- **Fechas** siempre en `AAAA-MM-DD`, con `precision: "mes"` cuando corresponda. **IDs:** UUID v4 en todas las colecciones.
+- **Semanas del cierre:** ISO 8601 (`AAAA-Www`, de lunes a domingo). **2026 tiene 53 semanas ISO** (2026-W53 = 28-12-2026 a 03-01-2027): debe haber una prueba unitaria para eso. Las semanas del plan se calculan aparte (§6.1).
+
+```json
+{
+  "meta": { "version": 2, "appVersion": "0.1.0", "creado": "2026-12-20",
+            "migracionesAplicadas": [], "exportadoEn": null, "ultimoRespaldo": null,
+            "ultimaApertura": "2026-12-20" },
+  "perfil": {
+    "manoUso": "indice",
+    "modoLuz": "automatico",
+    "temporadaSinLectura": false,
+    "notificaciones": { "activas": false, "hora": "09:00" },
+    "inicioPlan": "2026-10-18", "inicioPlan2": null,
+    "aldeaActual": "P1-S10"
+  },
+  "dias": {
+    "2026-12-21": {
+      "energia": 3, "mano": "verde", "suenoHoras": "7-8",
+      "manana": { "cerro": false, "importante": true },
+      "acciones": [
+        { "id": "3f6c…", "tipo": "fuerza", "dim": "deporte", "nota": "", "destellos": 2 },
+        { "id": "9a21…", "tipo": "pausa", "dim": null, "nota": "", "destellos": 1 }
+      ]
+    }
+  },
+  "semanas": {
+    "2026-W52": {
+      "cerrada": true, "modo": "completo",
+      "dims": {
+        "carrera": "avance", "trabajo": "algo", "articulo": "pausa",
+        "estudio": "avance", "montana": "algo", "circuitoO": "algo",
+        "deporte": "avance", "sueno": "algo", "social": "pausa"
+      },
+      "notas": { "carrera": "1.ª conversación agendada" },
+      "logro": "Correo al profesor enviado",
+      "energiaMas": { "texto": "Caminata al Carbón", "etiqueta": "terreno" },
+      "energiaMenos": { "texto": "Trámites", "etiqueta": "otra" },
+      "menu": ["fuerza", "P1-S10", "peldano:club:0", "ahorroO"],
+      "siEntoncesActivos": ["c1d2…"]
+    }
+  },
+  "mapa": {
+    "hexRevelados": [
+      { "hexId": "t9-r2-c3", "tramo": 9, "dim": "estudio", "fragmentoId": "frag-est-014", "fecha": "2026-12-21" }
+    ],
+    "campamentos": [{ "tramo": 8, "fecha": "2027-01-18", "recuerdo": "brujula" }],
+    "miradores": [{ "constelacion": "P1-B1", "metros": 600, "fecha": "2026-12-27" }],
+    "cumbresMapa": [{ "id": "san-cristobal", "fecha": "2026-12-20" }, { "id": "el-carbon", "fecha": "2026-12-20" }]
+  },
+  "aldeas": {
+    "P1-S10": {
+      "estado": "resumen", "fecha": "2026-12-22", "posicionMetros": 1180,
+      "cuaderno": { "idea": "", "dondeLaVeo": "", "desacuerdo": "" },
+      "criticos": []
+    },
+    "P1-S01": { "estado": "previa", "fecha": "2026-12-20", "posicionMetros": 0,
+                "cuaderno": null, "criticos": [] }
+  },
+  "cursos": [
+    { "id": "curso-marco-logico", "titulo": "Formulación de proyectos con marco lógico", "inicio": "2027-03", "fin": "2027-05", "estado": "porEmpezar" },
+    { "id": "curso-plous", "titulo": "Social Psychology (Scott Plous, Coursera)", "inicio": "2027-06", "fin": "2027-08", "estado": "porEmpezar" }
+  ],
+  "casoChileno": { "elegido": null, "fuente": null, "fecha": null },
+  "nodos": [
+    { "id": "n-kant", "tipo": "autor", "titulo": "Kant", "aldea": "P1-S10", "creado": "2026-12-22", "auto": true },
+    { "id": "n-rousseau", "tipo": "autor", "titulo": "Rousseau", "aldea": "P1-S10", "creado": "2026-12-22", "auto": true },
+    { "id": "n-gattaca", "tipo": "obra", "titulo": "Gattaca", "aldea": "P1-S10", "creado": "2026-12-22", "auto": true },
+    { "id": "7be0…", "tipo": "cambioDeOpinion", "titulo": "Sobre el destino en Edipo", "aldea": "P1-S01",
+      "creado": "2027-01-05", "auto": false,
+      "datos": { "antes": "", "ahora": "", "porque": "" } }
+  ],
+  "hilos": [
+    { "id": "e4f5…", "de": "n-inquisidor", "a": "n-murallas", "frase": "Seguridad a cambio de libertad", "fecha": "2027-01-10" }
+  ],
+  "constelaciones": {
+    "P1-B3": { "respuesta": "", "iluminadaEn": null, "exportadaEn": null },
+    "P1-ENSAYO": { "respuesta": "", "iluminadaEn": null, "exportadaEn": null }
+  },
+  "preguntas": [
+    {
+      "id": "0c9d…", "texto": "¿Qué depende de mí según Epicteto?", "aldea": "P1-S04",
+      "estado": "activa", "escalon": 2, "ultimoIntervaloDias": 3, "proxima": "2026-12-30",
+      "historial": [{ "fecha": "2026-12-23", "resultado": "completa" }]
+    }
+  ],
+  "siEntonces": [
+    { "id": "c1d2…", "si": "un texto pesa más de 2 días", "entonces": "leo el resumen y voy a la obra",
+      "dim": "estudio", "activo": true, "utilidad": [{ "semana": "2026-W52", "valor": "aMedias" }] }
+  ],
+  "woop": [
+    { "id": "…", "deseo": "", "resultado": "", "obstaculo": "", "plan": "", "hito": "correo-profesor", "creado": "2026-12-20", "siEntoncesId": null }
+  ],
+  "escaleras": {
+    "club": { "peldano": 0, "registros": [
+      { "id": "…", "fecha": "2027-01-15", "peldano": 0, "ansiedadAntes": "6-7", "ansiedadMaxima": "4-5", "comoMeHable": "" }
+    ] },
+    "trabajo": { "peldano": 0, "registros": [] },
+    "viaje": { "peldano": 0, "registros": [] }
+  },
+  "circuitoO": {
+    "ruta": "B",
+    "decision": { "fecha": "2026-12-20", "motivo": "Fines de febrero de 2028; ruta corta en el sur en marzo de 2027" },
+    "ahorro": { "meta": 0, "movimientos": [{ "id": "…", "fecha": "2027-01-31", "monto": 30000 }] },
+    "equipo": [{ "id": "…", "item": "Carpa", "listo": false }],
+    "reservas": [{ "id": "…", "punto": "Serón", "estado": "verificar" }],
+    "registroCoiron": false,
+    "rutaCortaSur": { "aplica": true, "fecha": "2027-03-01", "precision": "mes", "hecha": false },
+    "caminatasLargas": [{ "id": "…", "fecha": "2027-01-23", "minutos": 240, "pesoKg": 10, "desnivelM": 800 }]
+  },
+  "salidas": [
+    {
+      "id": "…", "fecha": "2027-01-23", "lugar": "Cerro La Cruz",
+      "preparacion": { "rutaLegal": true, "registro": true, "hojaDeRuta": true, "mano": "verde", "deDia": true, "desnivelAcorde": true },
+      "registro": { "hecha": true, "desnivelM": 1200, "nota": "" }
+    }
+  ],
+  "montana": { "cursoInvernal": { "hecho": false, "fecha": null } },
+  "cumbresReales": [
+    { "id": "…", "nombre": "Cerro San Cristóbal", "fecha": "2026-11-01", "precision": "mes" },
+    { "id": "…", "nombre": "Cerro El Carbón", "fecha": "2026-11-21", "precision": "dia" }
+  ],
+  "carrera": {
+    "conversaciones": [{ "id": "…", "fecha": "", "con": "", "area": "terreno", "nota": "" }],
+    "voluntariado": [{ "id": "…", "fecha": "", "lugar": "", "horas": 0, "nota": "" }],
+    "postulaciones": [{ "id": "…", "fecha": "", "cargo": "", "organizacion": "", "estado": "enviada" }],
+    "hitosTrabajo": [{ "id": "…", "titulo": "Postular a plan de invierno", "fechaSugerida": "2027-04", "hecho": false }],
+    "decisionJunio": { "fecha": null, "camino": null, "motivo": "" },
+    "preguntasAnio": [{ "id": "…", "pregunta": "¿Saco la licencia clase B?", "notas": "", "decididaEn": null }]
+  },
+  "articulo": { "correoProfesor": null, "versionCorregida": null, "envio": null },
+  "logros": [{ "id": "…", "fecha": "2026-11-11", "texto": "Diccionario de Competencias oficial", "dim": "trabajo" }],
+  "reparaciones": [{ "id": "…", "fecha": "", "quePaso": "", "queReparo": "", "queHagoDistinto": "" }],
+  "cache": { "metrosGanados": 1240, "altitud": 1840, "tramoActual": 9, "linternaDestellos": 2 }
+}
+```
+
+`planes.json` (estático):
+```json
+{ "id": "P1-S10", "plan": 1, "bloque": "P1-B2", "semana": 10, "tema": "Atreverse a pensar",
+  "autores": ["Rousseau", "Kant"],
+  "texto": "Rousseau, El contrato social, libro I; Kant, «¿Qué es la Ilustración?»",
+  "obra": "Gattaca", "preguntaBloque": "Si todo tiene una causa, ¿qué significa que una acción sea mía?" }
+```
+
+**Comprobación del ejemplo:** la semana W52 tiene 3 Avancé (30) + 4 Algo (24) + 2 Pausa (6) + logro (10) + energía (5) = **75 m**. En `cache`, 1.240 m ganados → altitud 1.840 → tramo `floor(1240/150) + 1 = 9`, con San Cristóbal (880) y El Carbón (1.370) alcanzadas.
+
+## 16. Arquitectura técnica (mínima)
+- PWA con HTML, CSS y JS sin *framework* pesado. *Service worker* para usarla sin conexión y `manifest.json` (vertical, `es`).
+- Sin servidor, sin cuentas, sin analítica ni rastreadores. Sin Web Speech API.
+- **Pruebas unitarias:**
+  - metros, destellos y luces desde los registros;
+  - marca de agua;
+  - repaso (incluidos dos "Costó" seguidos y la redistribución);
+  - semana del plan desde `inicioPlan`;
+  - semana ISO 2026-W53;
+  - desbloqueo de peldaños;
+  - topes, incluido el físico combinado;
+  - exportación del Cierre;
+  - migración v1 → v2.
+
+## 17. Riesgos de abandono y mitigaciones
+
+| Riesgo | Cuándo | Mitigación |
+|---|---|---|
+| Novedad agotada; mapa predecible | Semanas 6-10 | Biomas, pistas en la niebla, elección de luz, miradores ganados con ideas, contenido propio |
+| Arranque en frío | Semana 1 | Primera apertura con aldeas previas, preguntas semilla y logros precargados (§14) |
+| Recaída ("qué más da") | Cualquier momento | Reentrada sin cifras, semanas abiertas sin alerta, cola de repaso invisible |
+| Cierre semanal como punto único de fallo | Enero-febrero de 2027 | Cierre exprés de 30 s, proyección diaria en la senda, temporada sin lectura |
+| Doble registro con otras herramientas | Semanas 1-3 | El juego reemplaza a Expedición 2027 y a la Bitácora del pulgar (§18) |
+| El registro se vuelve tarea | Mes 1-2 | Presupuesto de toques, chips de 1 toque, todo opcional |
+| Inflar registros | Cualquier momento | Topes, tope físico combinado, nada preseleccionado |
+| Fin de un plan | Abril y septiembre de 2027 | Paso especial en el mapa, torpedo para el ensayo, plan nuevo |
+| Pérdida de datos | Siempre | `storage.persist()`, franja de respaldo a los 14 días, instantánea antes de importar |
+| El juego alimenta la autocrítica | Siempre | Sin porcentajes ni juicios; "Reparar" termina en sí mismo |
+
+**Revisión personal:** a las 2, 6 y 10 semanas. ¿Lo sigo abriendo? ¿Cuánto me toma el registro, medido? ¿Me dio ganas de leer o caminar? Si el uso cae, se revisa primero el costo de registro, después el contenido, y solo al final se agregan mecánicas.
+
+## 18. Decisiones de Juan (20-12-2026)
+| # | Tema | Decisión |
+|---|---|---|
+| 1 | Reemplazos | **Sí.** El juego reemplaza a Expedición 2027 (su historial está vacío: no hay nada que importar) y a la Bitácora del pulgar (§14). |
+| 2 | Modo Protagonista | **Nada se integra.** Era solo contexto de lo que le servía. El banco social se arma con sus propios registros (§8). |
+| 3 | Escalera social | **Ansiedad máxima durante, en 2 registros** (§9.3). |
+| 4 | Notificación diaria | **Sí, opcional**: desactivada por defecto (§9.1). |
+| 5 | Ruta del Circuito O | **B**: fines de febrero de 2028, con ruta corta en el sur en marzo de 2027 (§9.4). |
+
+**PUNTO A REVISAR POR JUAN (abierto, no bloquea la programación):** qué puntos del itinerario del Circuito O se reservan, incluido si hay campamento en el Paso John Gardner. Se resuelve al reservar la temporada 2027-28 con el sistema oficial; mientras tanto, la lista de reservas es editable y cada punto viene marcado "verificar" (§9.4).
+
+## 19. Registro de la revisión cruzada (v0.1 → v0.2)
+Una ronda de revisión independiente con Gemini (Antigravity), con 27 observaciones. La reconciliación está en la respuesta a Juan del 20-12-2026. Los cambios principales:
+- economía de luces calibrada;
+- repaso corregido;
+- "tramo" con un solo significado;
+- elección de luz con pistas y miradores (puente C → A);
+- nada preseleccionado;
+- salida a cerro en dos momentos positivos;
+- primera apertura;
+- cierre exprés;
+- rediseño de Hoy y del mapa vertical;
+- dictado del teclado en vez de Web Speech;
+- JSON con marca de agua, UUID y campos faltantes;
+- cursos, hitos de trabajo, Foco del trimestre y mapa de 12 semanas integrados;
+- citas corregidas en P1, P2 y P10.
