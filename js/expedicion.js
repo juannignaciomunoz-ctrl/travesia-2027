@@ -1,13 +1,10 @@
-// expedicion.js — motor puro de la expedición por turnos (DISENO_JUEGO.md §21).
+// expedicion.js — motor puro de la expedición (DISENO_JUEGO.md §21, versión simplificada §25).
 // Tablero 6 × 8 en coordenadas odd-r (filas impares desplazadas a la derecha); fila 0 abajo.
 
 export const COLS = 6;
 export const FILAS = 8;
 export const INICIO = [2, 0];
 export const META = [3, 7];
-export const AGUANTE_MAX = 10;
-export const INTENTOS_DIA = 3;
-export const FALLOS_PARA_PISTA = 3;
 
 export const TERRENOS = {
   senda:   { nombre: 'Senda', icono: '', expuesta: false },
@@ -62,8 +59,8 @@ export function costo(terreno, equipo = {}, { conocido = false, clima = null } =
     case 'grieta': return equipo.piolet ? 2 : Infinity;
     case 'senda': return 1;
     case 'pedrero': return conocido || equipo.bastones ? 1 : 2;
-    case 'cresta': return (conocido ? 1 : 2) + (clima?.tipo === 'viento' ? 1 : 0);
-    case 'nieve': return conocido ? 1 : equipo.piolet ? 2 : 3;
+    case 'cresta': if (clima?.tipo === 'tormenta' && !equipo.carpa) return Infinity; return (conocido ? 1 : 2) + (clima?.tipo === 'viento' ? 1 : 0);
+    case 'nieve': if (clima?.tipo === 'tormenta' && !equipo.carpa) return Infinity; return conocido ? 1 : equipo.piolet ? 2 : 3;
     default: return Infinity;
   }
 }
@@ -148,7 +145,7 @@ export function validar(t) {
   let total = 0; let hayAtajo = false;
   for (const [a, b] of segmentos(t)) {
     const sin = ruta(t, a, b, SIN_EQUIPO).costo;
-    if (!isFinite(sin) || sin > AGUANTE_MAX) return false;
+    if (!isFinite(sin) || sin > 12) return false;
     total += sin;
     if (ruta(t, a, b, TODO_EQUIPO).costo <= sin * 0.75) hayAtajo = true;
   }
@@ -169,26 +166,14 @@ export function generarTramo(tramo, bioma = 'precordillera') {
   return ultimo;
 }
 
-// ───────── clima ─────────
-export function clima(tramo, intento) {
+// ───────── clima del día ─────────
+// Depende del tramo y de la fecha. Con tormenta, la cresta y la nieve no se pueden pisar ese día (salvo con carpa).
+export function clima(tramo, fecha) {
   if (tramo === 1) return { tipo: 'despejado' };
-  const rnd = azar(`clima-${tramo}-${intento}`);
-  const x = rnd();
-  const tipo = esCumbre(tramo) ? 'tormenta' : x < 0.5 ? 'despejado' : x < 0.7 ? 'viento' : x < 0.85 ? 'niebla' : 'tormenta';
-  if (tipo !== 'tormenta') return { tipo };
-  const fila = 1 + Math.floor(rnd() * (FILAS - 2)); // filas [fila, fila+1]
-  const turno = 4 + Math.floor(rnd() * 3);
-  return { tipo, filas: [fila, Math.min(FILAS - 1, fila + 1)], turno };
-}
-
-export function pronostico(cl, conRadio) {
-  if (cl.tipo !== 'tormenta') return { ...cl, exacto: true };
-  if (conRadio) return { ...cl, exacto: true };
-  return { tipo: 'tormenta', exacto: false, filas: [Math.max(0, cl.filas[0] - 1), Math.min(FILAS - 1, cl.filas[1] + 1)], turnos: [cl.turno - 1, cl.turno + 1] };
-}
-
-export function enTormenta(cl, [, r], turno) {
-  return cl.tipo === 'tormenta' && turno >= cl.turno && r >= cl.filas[0] && r <= cl.filas[1];
+  const x = azar(`clima-${tramo}-${fecha}`)();
+  const t = esCumbre(tramo) ? 0.15 : 0;
+  const tipo = x < 0.5 - t ? 'despejado' : x < 0.68 - t ? 'viento' : x < 0.82 - t ? 'niebla' : 'tormenta';
+  return { tipo };
 }
 
 export function radioVision(equipo, cl) {
@@ -202,9 +187,9 @@ export const EQUIPO = {
   piolet:   { nombre: 'Piolet', icono: '⛏️', requisito: 'salidas a cerro', meta: 2, efecto: 'Cruzas grietas (2 ⚡) y la nieve cuesta 2.' },
   frontal:  { nombre: 'Frontal', icono: '🔦', requisito: 'noches de sueño registradas', meta: 7, efecto: 'Ves 2 casillas a tu alrededor.' },
   brujula:  { nombre: 'Brújula', icono: '🧭', requisito: 'aldeas distintas visitadas', meta: 3, efecto: 'Ves refugios y fragmentos a través de la niebla.' },
-  radio:    { nombre: 'Radio', icono: '📻', requisito: 'conversaciones o voluntariados', meta: 1, efecto: 'Pronóstico exacto de la tormenta.' },
-  carpa:    { nombre: 'Carpa', icono: '⛺', requisito: 'pesos ahorrados para el O', meta: 50000, efecto: 'Una vez por tramo conviertes tu casilla en refugio (1 ⚡).' },
-  compania: { nombre: 'Compañía', icono: '🤝', requisito: 'peldaño social alcanzado', meta: 2, efecto: 'El primer paso de cada intento es gratis.' },
+  radio:    { nombre: 'Radio', icono: '📻', requisito: 'conversaciones o voluntariados', meta: 1, efecto: 'Ves el clima de mañana.' },
+  carpa:    { nombre: 'Carpa', icono: '⛺', requisito: 'pesos ahorrados para el O', meta: 50000, efecto: 'Puedes pisar cresta y nieve aunque haya tormenta.' },
+  compania: { nombre: 'Compañía', icono: '🤝', requisito: 'peldaño social alcanzado', meta: 2, efecto: 'Tu primer paso de cada día es gratis.' },
 };
 
 // Cuenta solo acciones registradas (las aldeas «previas» no cuentan).
@@ -229,18 +214,23 @@ export function progresoEquipo(estado) {
   return out;
 }
 
-// ───────── energía ─────────
+// ───────── energía y pasos ─────────
 export function energiaDisponible(ganada, gastada) { return Math.max(0, ganada - gastada); }
-export function aguanteInicial(disponible) { return Math.min(AGUANTE_MAX, disponible); }
 
-// Ejecuta un paso. Devuelve el resultado sin mutar: { ok, costo, falla, motivo }
-export function evaluarPaso(tablero, destino, { equipo, conocidas, cl, turno, aguante, primerPaso }) {
+// Evalúa un paso sin mutar: { ok, costo, motivo, terreno }
+export function evaluarPaso(tablero, destino, { equipo, conocidas, cl, energia, primerPasoDelDia }) {
   const terreno = tablero.celdas[destino];
   let c = costo(terreno, equipo, { conocido: conocidas.has(destino), clima: cl });
-  if (!isFinite(c)) return { ok: false, motivo: 'bloqueado', terreno };
-  if (primerPaso && equipo.compania && terreno !== 'rio' && terreno !== 'grieta') c = 0;
-  if (c > aguante) return { ok: false, motivo: 'aguante', costo: c, terreno };
-  const pos = dek(destino);
-  const falla = TERRENOS[terreno].expuesta && enTormenta(cl, pos, turno);
-  return { ok: true, costo: c, falla, terreno };
+  if (!isFinite(c)) return { ok: false, motivo: cl?.tipo === 'tormenta' && TERRENOS[terreno].expuesta ? 'tormenta' : 'bloqueado', terreno };
+  if (primerPasoDelDia && equipo.compania && terreno !== 'rio' && terreno !== 'grieta') c = 0;
+  if (c > energia) return { ok: false, motivo: 'energia', costo: c, terreno };
+  return { ok: true, costo: c, terreno };
+}
+
+// Estimación de lo que falta hasta la meta: lo visible con su costo real; la niebla, 2 ⚡ por casilla.
+export function estimarFalta(tablero, desde, hasta, equipo, vistas, conocidas, cl) {
+  const vis = new Set(vistas);
+  const t2 = { ...tablero, celdas: { ...tablero.celdas } };
+  for (const key of Object.keys(t2.celdas)) if (!vis.has(key)) t2.celdas[key] = 'pedrero';
+  return ruta(t2, desde, hasta, { ...equipo, bastones: false }, { conocidas: new Set(conocidas), clima: cl }).costo;
 }

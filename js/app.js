@@ -85,107 +85,87 @@ function filaLinkedin() {
 const cabeceraPagina = titulo => `<header class="barra-pagina"><button class="btn-icono" data-a="atras" aria-label="Volver">←</button><h2>${esc(titulo)}</h2></header>`;
 
 // ───────────────────────── expedición (control) ─────────────────────────
+// Versión simplificada (§25): tu energía son pasos; caminas cuando quieras y quedas donde te detienes.
 const esperar = ms => new Promise(r => setTimeout(r, reducirMovimiento() ? 0 : ms));
 
 function expedicionVacia() {
   return {
-    tramo: 1, tablero: null, refugio: X.k(...X.INICIO), refugiosActivos: [], vistas: [], conocidas: [], gastado: 0,
-    intentosDia: { fecha: null, usados: 0 }, intentoN: 0, fallosSegmento: {}, carpas: {}, mochila: [],
-    miradoresUsados: [], tramosHechos: [], inicioTramoFecha: hoy(), fragmentosRecogidos: [],
+    tramo: 1, tablero: null, pos: X.k(...X.INICIO), refugiosActivos: [], vistas: [], conocidas: [], gastado: 0,
+    miradoresUsados: [], tramosHechos: [], inicioTramoFecha: hoy(), fragmentosRecogidos: [], primerPasoFecha: null,
   };
 }
 const exp = () => (E.expedicion ||= expedicionVacia());
 
 function asegurarTablero() {
   const x = exp();
-  if (!x.tablero) {
-    x.tablero = X.generarTramo(x.tramo, L.progreso(E).bioma.id);
-    x.vistas = [...new Set([...x.vistas, ...X.enRadio(X.dek(x.refugio), 1)])];
-  }
+  if (!x.tablero) x.tablero = X.generarTramo(x.tramo, L.progreso(E).bioma.id);
+  if (!x.vistas.length) revelar(x.pos);
   return x.tablero;
 }
 
-const energiaDisp = () => X.energiaDisponible(L.destellosTotales(E), exp().gastado + (ui.intento?.gastado || 0));
-const intentosRestantes = () => { const i = exp().intentosDia; return i.fecha === hoy() ? Math.max(0, X.INTENTOS_DIA - i.usados) : X.INTENTOS_DIA; };
+const energiaDisp = () => X.energiaDisponible(L.destellosTotales(E), exp().gastado);
 const equipoPropio = () => Object.entries(X.progresoEquipo(E)).filter(([, v]) => v.tiene).map(([id]) => id);
-
-function equipoIntento() {
-  const propios = equipoPropio();
-  if (exp().tramo < 3) return Object.fromEntries(propios.map(id => [id, true]));
-  return Object.fromEntries((exp().mochila || []).filter(id => propios.includes(id)).slice(0, 3).map(id => [id, true]));
-}
+const equipoActivo = () => Object.fromEntries(equipoPropio().map(id => [id, true]));
+const climaHoy = () => X.clima(exp().tramo, hoy());
+const primerPasoHoy = () => exp().primerPasoFecha !== hoy();
 
 function refugiosDelTramo() {
-  const x = exp();
-  const t = asegurarTablero();
-  return new Set([...t.refugios.map(p => X.k(...p)), X.k(...X.META), ...(x.carpas[x.tramo] ? [x.carpas[x.tramo]] : [])]);
+  const t = exp().tablero;
+  return new Set([...t.refugios.map(p => X.k(...p)), X.k(...X.META)]);
 }
 
 function revelar(key) {
   const x = exp();
-  const radio = X.radioVision(ui.intento?.equipo || equipoIntento(), ui.intento?.cl);
+  const radio = X.radioVision(equipoActivo(), climaHoy());
   x.vistas = [...new Set([...x.vistas, ...X.enRadio(X.dek(key), radio)])];
 }
 
-function siguienteMeta() {
+function faltaMeta() {
   const x = exp();
-  const t = asegurarTablero();
-  const fila = X.dek(x.refugio)[1];
-  const prox = [...t.refugios].sort((a, b) => a[1] - b[1]).find(p => p[1] > fila);
-  return prox ? X.k(...prox) : X.k(...X.META);
-}
-
-function costoRuta(it) {
-  const x = exp();
-  const conocidas = new Set(x.conocidas);
-  let total = 0; let incierto = false; let primero = it.primerPaso;
-  for (const key of it.ruta) {
-    if (!x.vistas.includes(key)) { incierto = true; primero = false; continue; }
-    const terr = x.tablero.celdas[key];
-    let c = X.costo(terr, it.equipo, { conocido: conocidas.has(key), clima: it.cl });
-    if (primero && it.equipo.compania && terr !== 'rio' && terr !== 'grieta') c = 0;
-    primero = false;
-    total += c;
-  }
-  return { total, incierto };
-}
-
-function empezarIntento(desdeMochila = false) {
-  const x = exp();
-  if (intentosRestantes() <= 0 || energiaDisp() <= 0) return;
-  if (!desdeMochila && x.tramo >= 3 && equipoPropio().length > 3) { ui.sheet = { tipo: 'mochila' }; render(); return; }
-  if (x.intentosDia.fecha !== hoy()) x.intentosDia = { fecha: hoy(), usados: 0 };
-  x.intentosDia.usados++;
-  const cl = X.clima(x.tramo, x.intentoN);
-  x.intentoN++;
-  ui.intento = { pos: x.refugio, turno: 0, aguante: X.aguanteInicial(energiaDisp()), gastado: 0, pisadas: [], ruta: [], cl, equipo: equipoIntento(), primerPaso: true };
-  revelar(x.refugio);
-  ui.seleccion = null; ui.pista = null;
-  guardar();
+  return X.estimarFalta(asegurarTablero(), X.dek(x.pos), X.META, equipoActivo(), x.vistas, x.conocidas, climaHoy());
 }
 
 function planificar(dest) {
-  const it = ui.intento;
   const x = exp();
   const t = x.tablero;
-  const idx = it.ruta.indexOf(dest);
-  if (idx >= 0) { it.ruta = it.ruta.slice(0, idx + 1); return; }
-  if (dest === it.pos) { it.ruta = []; return; }
+  const ruta = ui.ruta || [];
+  const idx = ruta.indexOf(dest);
+  if (idx >= 0) { ui.ruta = ruta.slice(0, idx + 1); return; }
+  if (dest === x.pos) { ui.ruta = []; return; }
   const vistas = new Set(x.vistas);
-  const desde = it.ruta.length ? it.ruta[it.ruta.length - 1] : it.pos;
-  const opts = { conocidas: new Set(x.conocidas), clima: it.cl, permitida: n => vistas.has(n) };
+  const eq = equipoActivo();
+  const cl = climaHoy();
+  const desde = ruta.length ? ruta[ruta.length - 1] : x.pos;
+  const opts = { conocidas: new Set(x.conocidas), clima: cl, permitida: n => vistas.has(n) };
   let camino = [];
-  if (vistas.has(dest)) camino = X.ruta(t, X.dek(desde), X.dek(dest), it.equipo, opts).camino;
+  if (vistas.has(dest)) camino = X.ruta(t, X.dek(desde), X.dek(dest), eq, opts).camino;
   else {
     let mejor = null;
     for (const v of X.vecinos(...X.dek(dest)).map(p => X.k(...p)).filter(n => vistas.has(n))) {
-      const r = v === desde ? { costo: 0, camino: [desde] } : X.ruta(t, X.dek(desde), X.dek(v), it.equipo, opts);
+      const r = v === desde ? { costo: 0, camino: [desde] } : X.ruta(t, X.dek(desde), X.dek(v), eq, opts);
       if (isFinite(r.costo) && (!mejor || r.costo < mejor.costo)) mejor = r;
     }
     if (mejor) camino = [...mejor.camino, dest];
   }
-  if (camino.length < 2) { toast('No hay una ruta conocida hasta ahí.'); return; }
-  it.ruta = [...it.ruta, ...camino.slice(1)];
+  if (camino.length < 2) { toast('No hay un camino conocido hasta ahí. Acércate primero para ver el terreno.'); return; }
+  ui.ruta = [...ruta, ...camino.slice(1)];
+}
+
+function costoRuta() {
+  const x = exp();
+  const eq = equipoActivo();
+  const cl = climaHoy();
+  const conocidas = new Set(x.conocidas);
+  let total = 0; let incierto = false; let primero = primerPasoHoy();
+  for (const key of ui.ruta || []) {
+    if (!x.vistas.includes(key)) { incierto = true; primero = false; continue; }
+    const terr = x.tablero.celdas[key];
+    let c = X.costo(terr, eq, { conocido: conocidas.has(key), clima: cl });
+    if (primero && eq.compania && terr !== 'rio' && terr !== 'grieta') c = 0;
+    primero = false;
+    total += c;
+  }
+  return { total, incierto };
 }
 
 function recogerFragmento(key) {
@@ -200,30 +180,6 @@ function recogerFragmento(key) {
   return hexId;
 }
 
-function llegarRefugio(key) {
-  const x = exp();
-  const it = ui.intento;
-  x.gastado += it.gastado; it.gastado = 0;
-  x.conocidas = [...new Set([...x.conocidas, ...it.pisadas])]; it.pisadas = [];
-  x.refugio = key;
-  if (!x.refugiosActivos.includes(key)) x.refugiosActivos.push(key);
-}
-
-function terminarIntento(motivo) {
-  const x = exp();
-  const seg = `${x.tramo}:${x.refugio}`;
-  if (motivo === 'tormenta' || motivo === 'aguante') x.fallosSegmento[seg] = (x.fallosSegmento[seg] || 0) + 1;
-  ui.intento = null; ui.seleccion = null;
-  const msg = {
-    tormenta: '⛈️ La tormenta te alcanzó en terreno expuesto. Vuelves al refugio con toda tu energía: ya sabes por dónde no.',
-    aguante: '💪 Se acabó el aguante antes del refugio. Vuelves con toda tu energía y con lo que viste.',
-    volver: '🏠 Volviste al refugio. Recuperaste la energía de este intento.',
-    fin: '🏠 Intento terminado en un refugio. Tu avance quedó guardado.',
-  }[motivo];
-  toast(msg);
-  if ((x.fallosSegmento[seg] || 0) >= X.FALLOS_PARA_PISTA) setTimeout(() => toast('💡 Hay una pista disponible para este tramo.'), 3400);
-}
-
 function resumenTramo(desde, hasta) {
   const c = {};
   for (const [f, d] of Object.entries(E.dias)) {
@@ -236,64 +192,57 @@ function resumenTramo(desde, hasta) {
 function completarTramo() {
   const x = exp();
   x.tramosHechos.push({ tramo: x.tramo, desde: x.inicioTramoFecha, hasta: hoy() });
-  ui.intento = null;
+  ui.ruta = [];
   ui.sheet = { tipo: 'tramoCompleto', tramo: x.tramo, cumbre: x.tablero.cumbre, resumen: resumenTramo(x.inicioTramoFecha, hoy()) };
 }
 
 function nuevoTramo() {
   const x = exp();
   x.tramo++;
-  Object.assign(x, { tablero: null, refugio: X.k(...X.INICIO), refugiosActivos: [], vistas: [], conocidas: [], intentoN: 0, fallosSegmento: {}, inicioTramoFecha: hoy() });
+  Object.assign(x, { tablero: null, pos: X.k(...X.INICIO), refugiosActivos: [], vistas: [], conocidas: [], inicioTramoFecha: hoy() });
   asegurarTablero();
 }
 
 async function avanzar() {
-  const it = ui.intento;
-  if (!it || ui.animando || !it.ruta.length) return;
+  if (ui.animando || !ui.ruta?.length) return;
   const x = exp();
   const t = x.tablero;
   const refugios = refugiosDelTramo();
+  const eq = equipoActivo();
+  const cl = climaHoy();
   ui.animando = true;
   let fragmento = null;
-  while (it.ruta.length) {
-    const dest = it.ruta[0];
-    const turno = it.turno + 1;
-    const r = X.evaluarPaso(t, dest, { equipo: it.equipo, conocidas: new Set(x.conocidas), cl: it.cl, turno, aguante: it.aguante, primerPaso: it.primerPaso });
+  while (ui.ruta.length) {
+    const dest = ui.ruta[0];
+    const r = X.evaluarPaso(t, dest, { equipo: eq, conocidas: new Set(x.conocidas), cl, energia: energiaDisp(), primerPasoDelDia: primerPasoHoy() });
     if (!r.ok) {
-      it.ruta = [];
-      if (r.motivo === 'bloqueado') { revelar(dest); toast(`${X.TERRENOS[r.terreno].icono} ${X.TERRENOS[r.terreno].nombre}: no se puede cruzar${r.terreno === 'rio' ? ' sin ➰ cuerda' : r.terreno === 'grieta' ? ' sin ⛏️ piolet' : ''}. Te detienes antes, sin gastar.`); }
-      else toast(`Ese paso cuesta ${r.costo} ⚡ y te quedan ${it.aguante} de aguante.`);
+      ui.ruta = [];
+      revelar(dest);
+      const T = X.TERRENOS[r.terreno];
+      if (r.motivo === 'tormenta') toast(`⛈️ Con tormenta no se puede pisar ${T.nombre.toLowerCase()} ${T.icono}. Busca un desvío o vuelve mañana.`);
+      else if (r.motivo === 'bloqueado') toast(`${T.icono} ${T.nombre}: no se puede cruzar${r.terreno === 'rio' ? ' sin ➰ cuerda' : r.terreno === 'grieta' ? ' sin ⛏️ piolet' : ''}. Te detuviste antes, sin gastar.`);
+      else toast(`Ese paso cuesta ${r.costo} ⚡ y te quedan ${energiaDisp()}. Registra lo que hagas con ＋ para seguir.`);
       break;
     }
-    it.ruta.shift();
-    Object.assign(it, { turno, aguante: it.aguante - r.costo, gastado: it.gastado + r.costo, primerPaso: false, pos: dest });
-    it.pisadas.push(dest);
+    ui.ruta.shift();
+    x.gastado += r.costo;
+    x.pos = dest;
+    x.primerPasoFecha = hoy();
+    if (!x.conocidas.includes(dest)) x.conocidas.push(dest);
     revelar(dest);
     fragmento = recogerFragmento(dest) || fragmento;
     render();
     await esperar(240);
-    if (r.falla) { terminarIntento('tormenta'); ui.animando = false; await guardar(); render(); return; }
-    if (refugios.has(dest)) {
-      llegarRefugio(dest);
+    if (refugios.has(dest) && !x.refugiosActivos.includes(dest)) {
+      x.refugiosActivos.push(dest);
       if (dest === X.k(...X.META)) { completarTramo(); ui.animando = false; await guardar(); render(); return; }
-      toast('🏠 Refugio alcanzado: tu avance quedó guardado. Puedes seguir con el aguante que te queda.');
+      toast('🏠 ¡Refugio alcanzado! Vas bien encaminado.');
     }
   }
   ui.animando = false;
-  if (ui.intento && ui.intento.aguante <= 0) terminarIntento(refugios.has(ui.intento.pos) ? 'fin' : 'aguante');
   if (fragmento && !ui.sheet) ui.sheet = { tipo: 'fragmento', id: fragmento };
   await guardar();
   render();
-}
-
-function calcularPista() {
-  const x = exp();
-  const t = x.tablero;
-  const eq = Object.fromEntries(equipoPropio().map(id => [id, true]));
-  const sinExpuestas = n => !X.TERRENOS[t.celdas[n]].expuesta;
-  let r = X.ruta(t, X.dek(x.refugio), X.dek(siguienteMeta()), eq, { conocidas: new Set(x.conocidas), permitida: sinExpuestas });
-  if (!isFinite(r.costo)) r = X.ruta(t, X.dek(x.refugio), X.dek(siguienteMeta()), eq, { conocidas: new Set(x.conocidas) });
-  return r.camino;
 }
 
 async function alVolverAlMapa() {
@@ -400,36 +349,28 @@ function puntosHex(cx, cy) {
   }).join(' ');
 }
 
-function textoClima(p) {
-  if (p.tipo === 'despejado') return '☀️ Despejado';
-  if (p.tipo === 'viento') return '🌬️ Viento: la cresta cuesta +1';
-  if (p.tipo === 'niebla') return '🌫️ Niebla: ves menos';
-  return p.exacto ? `⛈️ Tormenta en la franja morada desde el turno ${p.turno}` : `⛈️ Tormenta probable en la franja morada, entre los turnos ${p.turnos[0]} y ${p.turnos[1]}`;
+function textoClima(cl) {
+  return {
+    despejado: '☀️ Hoy despejado',
+    viento: '🌬️ Hoy viento: la cresta 🏔️ cuesta 1 ⚡ más',
+    niebla: '🌫️ Hoy niebla: ves menos a tu alrededor',
+    tormenta: equipoActivo().carpa ? '⛈️ Hoy tormenta, pero tu ⛺ carpa te deja seguir' : '⛈️ Hoy tormenta: no se puede pisar cresta 🏔️ ni nieve ❄️',
+  }[cl.tipo];
 }
 
 function vistaTablero() {
   const x = exp();
   const t = asegurarTablero();
-  const it = ui.intento;
   const vistas = new Set(x.vistas);
   const conocidas = new Set(x.conocidas);
-  const equipo = it?.equipo || equipoIntento();
-  const cl = it?.cl || X.clima(x.tramo, x.intentoN);
-  const pron = X.pronostico(cl, !!equipo.radio);
-  const enRuta = new Map((it?.ruta || []).map((key, i) => [key, it.turno + i + 1]));
-  const pista = new Set(ui.pista || []);
+  const eq = equipoActivo();
+  const cl = climaHoy();
+  const enRuta = new Map((ui.ruta || []).map((key, i) => [key, i + 1]));
   const refugios = new Set(t.refugios.map(p => X.k(...p)));
-  if (x.carpas[x.tramo]) refugios.add(x.carpas[x.tramo]);
   const meta = X.k(...X.META);
   const inicio = X.k(...X.INICIO);
   const frag = new Set(t.fragmentos.filter(f => !x.fragmentosRecogidos.includes(`${x.tramo}:${f}`)));
-  const pisadas = new Set(it?.pisadas || []);
   let svg = '';
-  if (pron.tipo === 'tormenta') {
-    const yTop = centroCelda(0, pron.filas[1])[1] - R;
-    const yBot = centroCelda(0, pron.filas[0])[1] + R;
-    svg += `<rect class="franja ${pron.exacto ? '' : 'incierta'}" x="0" y="${yTop.toFixed(0)}" width="${ANCHO.toFixed(0)}" height="${(yBot - yTop).toFixed(0)}" rx="12"/>`;
-  }
   for (let r = 0; r < X.FILAS; r++) {
     for (let c = 0; c < X.COLS; c++) {
       const key = X.k(c, r);
@@ -438,16 +379,15 @@ function vistaTablero() {
       const terr = t.celdas[key];
       let clase = visto ? `t-${terr}` : 'niebla';
       if (visto && conocidas.has(key)) clase += ' conocida';
-      if (pisadas.has(key)) clase += ' pisada';
+      if (visto && cl.tipo === 'tormenta' && !eq.carpa && X.TERRENOS[terr].expuesta) clase += ' cerrada';
       if (enRuta.has(key)) clase += ' en-ruta';
-      if (pista.has(key)) clase += ' pista';
       if (ui.seleccion === key) clase += ' sel';
       let icono = '';
       let tenue = !visto;
       if (key === meta) { icono = t.cumbre ? '🗻' : '⛺'; tenue = false; }
       else if (key === inicio) icono = x.tramo === 1 ? '🚩' : '⛺';
-      else if (refugios.has(key) && (visto || equipo.brujula)) icono = '🏠';
-      else if (frag.has(key) && (visto || equipo.brujula)) icono = '✨';
+      else if (refugios.has(key) && (visto || eq.brujula)) icono = '🏠';
+      else if (frag.has(key) && (visto || eq.brujula)) icono = '✨';
       else if (visto) icono = X.TERRENOS[terr].icono;
       svg += `<g class="celda" data-a="celda" data-k="${key}"><polygon class="hx ${clase}" points="${puntosHex(cx, cy)}"/>`
         + (icono ? `<text class="ic ${tenue ? 'tenue' : ''}" x="${cx.toFixed(1)}" y="${cy.toFixed(1)}">${icono}</text>` : '')
@@ -456,22 +396,23 @@ function vistaTablero() {
         + '</g>';
     }
   }
-  const [px, py] = centroCelda(...X.dek(it?.pos || x.refugio));
+  const [px, py] = centroCelda(...X.dek(x.pos));
   svg += `<g class="yo" id="yo"><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(R * 0.6).toFixed(1)}"/><text class="ic" x="${px.toFixed(1)}" y="${py.toFixed(1)}">🧗</text></g>`;
   return `<svg class="tablero" viewBox="0 0 ${ANCHO.toFixed(0)} ${ALTO.toFixed(0)}" width="100%" role="img" aria-label="Tramo ${x.tramo}">${svg}</svg>`;
 }
 
 function bandaCelda(key) {
   const x = exp();
-  if (!x.vistas.includes(key)) return '🌫️ Niebla: sabrás qué hay al acercarte. Puedes trazar hasta ella si está al lado de lo que ya ves.';
+  if (!x.vistas.includes(key)) return '🌫️ Niebla: sabrás qué hay al acercarte. Puedes trazar hasta aquí si está al lado de lo que ya ves.';
   const terr = x.tablero.celdas[key];
   const T = X.TERRENOS[terr];
-  const eq = ui.intento?.equipo || equipoIntento();
-  const c = X.costo(terr, eq, { conocido: x.conocidas.includes(key), clima: ui.intento?.cl });
-  const partes = [`${T.icono || '🟫'} ${T.nombre}${x.conocidas.includes(key) ? ' (sendero conocido)' : ''}`];
-  partes.push(isFinite(c) ? `${c} ⚡` : terr === 'rio' ? 'necesitas ➰ cuerda' : terr === 'grieta' ? 'necesitas ⛏️ piolet' : 'no se puede pasar');
-  if (T.expuesta) partes.push('expuesta a tormenta');
-  if (refugiosDelTramo().has(key)) partes.push(key === X.k(...X.META) ? (x.tablero.cumbre ? 'cumbre: meta del tramo' : 'campamento: meta del tramo') : 'refugio: guarda tu avance');
+  const c = X.costo(terr, equipoActivo(), { conocido: x.conocidas.includes(key), clima: climaHoy() });
+  const partes = [`${T.icono || '🟫'} ${T.nombre}${x.conocidas.includes(key) ? ' (ya pisada)' : ''}`];
+  if (isFinite(c)) partes.push(`${c} ⚡`);
+  else if (climaHoy().tipo === 'tormenta' && T.expuesta) partes.push('cerrada hoy por tormenta');
+  else partes.push(terr === 'rio' ? 'necesitas ➰ cuerda' : terr === 'grieta' ? 'necesitas ⛏️ piolet' : 'no se puede pasar');
+  if (key === X.k(...X.META)) partes.push(x.tablero.cumbre ? 'la cumbre: meta del tramo' : 'el campamento: meta del tramo');
+  else if (refugiosDelTramo().has(key)) partes.push('refugio');
   return partes.join(' · ');
 }
 
@@ -496,43 +437,34 @@ function vistaSendero() {
   const x = exp();
   const t = asegurarTablero();
   const p = L.progreso(E);
-  const it = ui.intento;
   const disp = energiaDisp();
-  const restantes = intentosRestantes();
-  const equipo = it?.equipo || equipoIntento();
-  const pron = X.pronostico(it?.cl || X.clima(x.tramo, x.intentoN), !!equipo.radio);
+  const falta = faltaMeta();
   const titulo = t.cumbre ? `Cumbre ${X.nombreCumbre(x.tramo)}` : `Tramo ${x.tramo}`;
-  const fallos = x.fallosSegmento[`${x.tramo}:${x.refugio}`] || 0;
   const d = diaDe(hoy());
-  let dock;
-  if (it) {
-    const cr = costoRuta(it);
-    const enRefugio = refugiosDelTramo().has(it.pos);
-    const puedeCarpa = it.equipo.carpa && !x.carpas[x.tramo] && !X.TERRENOS[t.celdas[it.pos]].expuesta && !enRefugio && it.aguante >= 1;
-    dock = `<div class="panel">
-      <div class="panel-estado"><span>💪 Aguante <strong>${it.aguante}</strong></span><span>Turno ${it.turno}</span>
-        <span>${it.ruta.length ? `Ruta: ${cr.total}${cr.incierto ? '+?' : ''} ⚡` : 'Toca una casilla para trazar'}</span></div>
+  const manana = equipoActivo().radio ? X.clima(x.tramo, L.sumarDias(hoy(), 1)).tipo : null;
+  let panel;
+  if (ui.ruta?.length) {
+    const cr = costoRuta();
+    const alcanza = cr.total <= disp;
+    panel = `<div class="panel">
+      <p class="panel-estado"><span>Camino: <strong>${cr.total}${cr.incierto ? '+?' : ''} ⚡</strong></span><span>Tienes ${disp} ⚡</span></p>
+      ${!alcanza ? `<p class="banda">No te alcanza para todo: caminarás hasta donde llegue tu energía.</p>` : ''}
       ${ui.seleccion ? `<p class="banda">${esc(bandaCelda(ui.seleccion))}</p>` : ''}
       <div class="fila3">
-        <button class="btn" data-a="deshacerPaso" ${it.ruta.length ? '' : 'disabled'}>↩︎ Deshacer</button>
-        <button class="btn" data-a="limpiarRuta" ${it.ruta.length ? '' : 'disabled'}>🗑 Limpiar</button>
-        <button class="btn primario" data-a="avanzar" ${it.ruta.length && !ui.animando ? '' : 'disabled'}>Avanzar ▶</button>
-      </div>
-      <div class="fila2">
-        <button class="btn" data-a="volverRefugio">${enRefugio ? '✋ Terminar aquí' : '🏠 Volver al refugio'}</button>
-        ${puedeCarpa ? `<button class="btn" data-a="armarCarpa">⛺ Armar carpa (1 ⚡)</button>` : `<button class="btn" data-a="abrirSheet" data-tipo="ayuda" data-clave="expedicion">❔ Cómo se juega</button>`}
+        <button class="btn" data-a="deshacerPaso">↩︎ Deshacer</button>
+        <button class="btn" data-a="limpiarRuta">🗑 Limpiar</button>
+        <button class="btn primario" data-a="avanzar" ${ui.animando ? 'disabled' : ''}>Caminar ▶</button>
       </div>
     </div>`;
   } else {
-    let boton;
-    if (restantes <= 0) boton = `<p class="pildora">Usaste los 3 intentos de hoy. Mañana hay 3 nuevos. Lo que registres hoy es la energía de mañana.</p>`;
-    else if (disp <= 0) boton = `<p class="pildora">Sin energía: registra lo que hiciste con ＋ y cada destello será 1 ⚡.</p>`;
-    else boton = `<button class="btn primario ancho grande-btn" data-a="empezar">▶ Empezar intento · aguante ${X.aguanteInicial(disp)} ⚡ · ${restantes} de 3 hoy</button>`;
-    dock = `<div class="dock-col">
-      ${!d.energia ? `<p class="pildora">¿Cómo amaneces? Toca ＋ para registrar tu día.</p>` : ''}
+    let guia;
+    if (!d.energia && disp === 0) guia = 'Empieza registrando tu día con ＋: cada cosa que hagas te da ⚡ para caminar.';
+    else if (disp === 0) guia = 'Sin energía por ahora. Lo que registres con ＋ se vuelve ⚡ para caminar.';
+    else if (isFinite(falta) && falta <= disp) guia = `¡Te alcanza para llegar! Al ${t.cumbre ? '🗻' : '⛺'} faltan ~${falta} ⚡ y tienes ${disp}. Toca casillas para trazar tu camino.`;
+    else guia = `Toca una casilla para trazar tu camino. Al ${t.cumbre ? '🗻' : '⛺'} faltan ~${falta} ⚡ y tienes ${disp}.`;
+    panel = `<div class="dock-col">
       ${ui.seleccion ? `<p class="pildora">${esc(bandaCelda(ui.seleccion))}</p>` : ''}
-      ${fallos >= X.FALLOS_PARA_PISTA ? `<button class="btn ancho" data-a="verPista">💡 ${ui.pista ? 'Ocultar' : 'Ver'} pista para este tramo</button>` : ''}
-      ${boton}
+      <p class="pildora guia">${esc(guia)}</p>
       <div class="dock-fila">
         <button class="dock-btn" data-a="abrirSheet" data-tipo="estaSemana">📌<span>Esta semana</span></button>
         <button class="fab" data-a="abrirRegistro" aria-label="Registrar lo de hoy">＋</button>
@@ -543,25 +475,26 @@ function vistaSendero() {
   return `
   <div class="hud" role="status">
     <div class="hud-item" aria-label="Altitud"><span class="hud-ic">⛰️</span><strong>${fmtNum(p.altitud)} m</strong></div>
-    <div class="hud-item" aria-label="Energía disponible"><span class="hud-ic">⚡</span><strong>${disp}</strong></div>
-    <div class="hud-item hud-camp"><span class="hud-ic">🏠</span><span>${Math.min(2, x.refugiosActivos.filter(r => r !== X.k(...X.META)).length)}/2</span><span class="hud-num">${esc(titulo)}</span></div>
+    <div class="hud-item" aria-label="Energía para caminar"><span class="hud-ic">⚡</span><strong>${disp}</strong></div>
+    <div class="hud-item hud-camp" aria-label="Lo que falta para la meta del tramo"><span class="hud-ic">${t.cumbre ? '🗻' : '⛺'}</span><span>faltan ~${isFinite(falta) ? falta : '?'} ⚡</span></div>
   </div>
-  <main class="sendero ${it ? 'jugando' : ''}">
-    ${it ? '' : banners(hoy())}
-    <p class="parte">${esc(textoClima(pron))}</p>
+  <main class="sendero ${ui.ruta?.length ? 'jugando' : ''}">
+    ${ui.ruta?.length ? '' : banners(hoy())}
+    <p class="parte">${esc(titulo)} · ${esc(textoClima(climaHoy()))}${manana ? ` · 📻 mañana: ${esc({ despejado: 'despejado', viento: 'viento', niebla: 'niebla', tormenta: 'tormenta' }[manana])}` : ''}</p>
     <div class="lienzo b-${p.bioma.id}">${vistaTablero()}</div>
   </main>
-  <div class="dock">${dock}</div>`;
+  <div class="dock">${panel}</div>`;
 }
 
 // ───────────────────────── hoja de registro ─────────────────────────
-const FICHAS_ORDEN = ['fuerza', 'caminata', 'salida', 'aldea', 'curso', 'postulacion', 'linkedin', 'conversacion', 'articulo', 'pasoO', 'ahorroO', 'peldano', 'pausa'];
+const FICHAS_ORDEN = ['fuerza', 'caminata', 'salida', 'aldea', 'curso', 'postulacion', 'linkedin', 'conversacion', 'articulo', 'circuitoO', 'peldano', 'pausa'];
 const cursoVigente = f => (E.cursos || []).some(c => f >= c.inicio && f <= c.fin);
 
 function bloquesAmanezco(d) {
   const cuando = ui.fecha && ui.fecha !== hoy() ? 'ese día' : 'hoy';
+  const tarde = !ui.fecha && new Date().getHours() >= 14;
   return {
-    energia: `<p class="etiqueta">¿Energía ${cuando}?</p><div class="fila5">${[['1', '😴'], ['2', '😐'], ['3', '🙂'], ['4', '😊'], ['5', '⚡']].map(([v, ic]) => `<button class="btn cuadrado energia ${d.energia === Number(v) ? 'activo' : ''}" data-a="amanezco" data-k="energia" data-v="${v}" aria-label="Energía ${v}"><span>${ic}</span><small>${v}</small></button>`).join('')}</div>`,
+    energia: `<p class="etiqueta">${tarde ? 'Tu energía al despertar hoy' : `¿Energía ${cuando}?`}</p><div class="fila5">${[['1', '😴'], ['2', '😐'], ['3', '🙂'], ['4', '😊'], ['5', '⚡']].map(([v, ic]) => `<button class="btn cuadrado energia ${d.energia === Number(v) ? 'activo' : ''}" data-a="amanezco" data-k="energia" data-v="${v}" aria-label="Energía ${v}"><span>${ic}</span><small>${v}</small></button>`).join('')}</div>`,
     mano: `<p class="etiqueta">Semáforo de la mano</p><div class="fila3">${[['verde', '🟢 Verde'], ['amarillo', '🟡 Amarillo'], ['rojo', '🔴 Rojo']].map(([v, t]) => `<button class="btn ${d.mano === v ? 'activo' : ''}" data-a="amanezco" data-k="mano" data-v="${v}">${t}</button>`).join('')}</div>`,
     sueno: `<p class="etiqueta">Anoche dormí</p><div class="fila4">${['<6', '6-7', '7-8', '>8'].map(v => `<button class="btn ${d.suenoHoras === v ? 'activo' : ''}" data-a="amanezco" data-k="suenoHoras" data-v="${v}">${esc(v)} h</button>`).join('')}</div>`,
   };
@@ -580,6 +513,7 @@ function bloqueAmanezco(f) {
 }
 
 function ficha(tipo, f) {
+  if (tipo === 'circuitoO') return fichaCircuito(f);
   const def = L.ACCIONES[tipo];
   const fi = D.FICHAS[tipo];
   const d = diaDe(f);
@@ -592,6 +526,16 @@ function ficha(tipo, f) {
     ${n ? `<span class="insignia">${def.tope > 1 ? n : '✓'}</span>` : `<span class="mas-destellos">+${def.destellos}✦</span>`}</button>`;
 }
 
+function fichaCircuito(f) {
+  const d = diaDe(f);
+  const n = d.acciones.filter(a => a.tipo === 'pasoO' || a.tipo === 'ahorroO').length;
+  const lleno = !L.puedeAgregar(d, 'pasoO');
+  const fi = D.FICHAS.circuitoO;
+  return `<button class="ficha ${n ? 'hecha' : ''}" data-a="abrirSheet" data-tipo="circuitoO" ${lleno ? 'disabled' : ''} aria-label="Circuito O${n ? `, registrado ${n}` : ''}">
+    <span class="ficha-ic">${fi.icono}</span><span class="ficha-txt">${fi.corto}</span><span class="ficha-sub">${fi.sub}</span>
+    ${n ? `<span class="insignia">${n}</span>` : '<span class="mas-destellos">+1✦</span>'}</button>`;
+}
+
 function vistaRegistro() {
   const f = fechaRegistro();
   const esHoy = f === hoy();
@@ -600,7 +544,7 @@ function vistaRegistro() {
   return `
     <div class="tarjeta-cab"><h3>${esHoy ? 'Hoy' : esc(fmtDia(f))}</h3>
       <span>${esHoy ? `<button class="enlace" data-a="abrirSheet" data-tipo="otroDia">Otro día</button>` : `<button class="enlace" data-a="volverHoy">Volver a hoy</button>`}${botonAyuda('registro')}</span></div>
-    <h4 class="paso-titulo">1 · ¿Cómo amaneces?</h4>
+    <h4 class="paso-titulo">1 · ${esHoy && new Date().getHours() < 14 ? '¿Cómo amaneces?' : '¿Cómo amaneciste?'}</h4>
     ${bloqueAmanezco(f)}
     <h4 class="paso-titulo">2 · ¿Qué hiciste ${esHoy ? 'hoy' : 'ese día'}? <span class="suave">toca lo que hiciste</span></h4>
     <div class="fichas">${fichas.map(t => ficha(t, f)).join('')}</div>
@@ -619,7 +563,8 @@ function vistaRegistro() {
 function descAccion(a) {
   const def = L.ACCIONES[a.tipo];
   const ic = D.FICHAS[a.tipo]?.icono || '';
-  if (a.tipo === 'ahorroO') return `${ic} Ahorro O: ${fmtPeso(a.datos?.monto || 0)}`;
+  if (a.tipo === 'ahorroO') return `💰 Ahorro O: ${fmtPeso(a.datos?.monto || 0)}`;
+  if (a.tipo === 'pasoO') return `🏕️ Circuito O: ${({ equipo: 'equipo', reservas: 'reservas o trámites', info: 'me informé' })[a.datos?.que] || 'un paso'}`;
   if (a.tipo === 'peldano') { const e = D.ESCALERAS[a.datos?.escalera]; return `${ic} ${e?.nombre}: ${e?.peldanos[a.datos?.peldano] ?? ''}`; }
   if (a.tipo === 'aldea' && a.datos?.aldea) return `${ic} Aldea ${nombreAldea(a.datos.aldea)}`;
   return `${ic} ${def?.nombre || a.tipo}`;
@@ -763,9 +708,8 @@ function vistaMochila() {
 
 function vistaEquipo() {
   const prog = X.progresoEquipo(E);
-  const x = exp();
   return `<main class="pantalla con-nav">${cabeceraPagina('Equipo')}
-    <p class="suave">Se gana con lo que haces de verdad y no se pierde nunca.${x.tramo >= 3 ? ' En cada intento llevas hasta 3.' : ' Desde el tramo 3 eliges hasta 3 por intento.'}</p>
+    <p class="suave">Se gana con lo que haces de verdad, se usa solo y no se pierde nunca.</p>
     ${Object.entries(X.EQUIPO).map(([id, it]) => {
       const p = prog[id];
       const pct = Math.min(100, Math.round(p.cuenta / it.meta * 100));
@@ -823,6 +767,10 @@ function vistaAjustes() {
         <button class="btn cuadrado" data-a="ajusteAldea" data-d="1" aria-label="Aldea siguiente">›</button>
       </div>
       <button class="btn ancho ${E.perfil.temporadaSinLectura ? 'activo' : ''}" data-a="ajusteSinLectura">${E.perfil.temporadaSinLectura ? '✓ ' : ''}Temporada sin lectura</button>
+    </section>
+    <section class="tarjeta">
+      <h3>🌗 Tema</h3>
+      <div class="fila3">${[['sistema', 'Automático'], ['claro', '☀️ Claro'], ['oscuro', '🌙 Oscuro']].map(([v, t]) => `<button class="btn ${(E.perfil.tema || 'sistema') === v ? 'activo' : ''}" data-a="ajusteTema" data-v="${v}">${t}</button>`).join('')}</div>
     </section>
     <section class="tarjeta">
       <h3>🎙️ Dictado por voz</h3>
@@ -917,6 +865,14 @@ function vistaSheet() {
       <label class="etiqueta" for="comoMeHable">¿Cómo me hablé después? (opcional)</label>
       <textarea class="campo" id="comoMeHable"></textarea>
       <button class="btn primario ancho" data-a="guardarPeldano" ${s.antes && s.maxima ? '' : 'disabled'}>Guardar</button>`;
+  } else if (s.tipo === 'circuitoO') {
+    cuerpo = `<h3>🏕️ Circuito O · ¿qué hiciste?</h3>
+      <div class="pila">
+        <button class="btn ancho izq" data-a="abrirSheet" data-tipo="ahorroO">💰 Ahorré plata para el viaje</button>
+        <button class="btn ancho izq" data-a="pasoCircuito" data-v="equipo">🎒 Conseguí o preparé equipo</button>
+        <button class="btn ancho izq" data-a="pasoCircuito" data-v="reservas">📅 Avancé en reservas o trámites</button>
+        <button class="btn ancho izq" data-a="pasoCircuito" data-v="info">📚 Me informé de la ruta o del parque</button>
+      </div>`;
   } else if (s.tipo === 'ahorroO') {
     cuerpo = `<h3>💰 Ahorro para el O</h3>
       <div class="fila2"><button class="btn" data-a="guardarAhorro" data-v="10000">+$10.000</button><button class="btn" data-a="guardarAhorro" data-v="30000">+$30.000</button></div>
@@ -925,6 +881,7 @@ function vistaSheet() {
     cuerpo = s.listo ? `<div class="fragmento"><span class="frag-ic">🩹</span><h3>Listo. Esto ya está reparado.</h3></div>
       ${s.distinto ? `<button class="btn ancho" data-a="reparoASi">Convertirlo en un si-entonces</button>` : ''}
       <button class="btn primario ancho" data-a="cerrarSheet">Cerrar</button>` : `<h3>🩹 Reparar</h3>
+      <p class="suave">Para cuando te estás hablando con dureza por algo. En vez de castigarte, respondes tres preguntas y el tema queda cerrado. No suma ni resta nada.</p>
       <label class="etiqueta" for="r1">Qué pasó</label><textarea class="campo" id="r1"></textarea>
       <label class="etiqueta" for="r2">Qué reparo</label><textarea class="campo" id="r2"></textarea>
       <label class="etiqueta" for="r3">Qué hago distinto</label><textarea class="campo" id="r3"></textarea>
@@ -955,12 +912,6 @@ function vistaSheet() {
     cuerpo = `<p class="etiqueta">Plan ${p.plan} · Semana ${p.semana}${est ? ` · ${est === 'previa' ? 'recorrida antes' : 'visitada'}` : ''}</p>
       <h3>${esc(p.tema)}</h3><p>📖 ${esc(p.texto)}</p><p>🎬 ${esc(p.obra)}</p><p class="pregunta">${esc(p.preguntaBloque)}</p>
       ${E.perfil.aldeaActual === s.id ? '<p class="suave">Es tu aldea en curso.</p>' : `<button class="btn primario ancho" data-a="fijarAldea" data-id="${s.id}">Fijar como aldea en curso</button>`}`;
-  } else if (s.tipo === 'mochila') {
-    const propios = equipoPropio();
-    const sel = exp().mochila || [];
-    cuerpo = `<h3>🎒 ¿Qué llevas? <span class="suave">hasta 3</span></h3><p class="suave">${esc(textoClima(X.pronostico(X.clima(exp().tramo, exp().intentoN), sel.includes('radio'))))}</p>
-      <div class="fichas">${propios.map(id => `<button class="ficha ${sel.includes(id) ? 'hecha' : ''}" data-a="toggleMochila" data-id="${id}"><span class="ficha-ic">${X.EQUIPO[id].icono}</span><span class="ficha-txt">${esc(X.EQUIPO[id].nombre)}</span><span class="ficha-sub">${esc(X.EQUIPO[id].efecto)}</span></button>`).join('')}</div>
-      <button class="btn primario ancho" data-a="confirmarMochila">▶ Empezar intento</button>`;
   } else if (s.tipo === 'tramoCompleto') {
     cuerpo = `<div class="fragmento"><span class="frag-ic">${s.cumbre ? '🗻' : '⛺'}</span><h3>${s.cumbre ? 'Cumbre ' + esc(X.nombreCumbre(s.tramo)) : 'Campamento ' + s.tramo}</h3>
       <p>Este tramo lo subiste con:</p>${s.resumen.length ? `<ul class="resumen">${s.resumen.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '<p class="suave">tu energía guardada</p>'}
@@ -1000,6 +951,8 @@ function render() {
   const mano = diaDe(hoy()).mano;
   document.body.classList.toggle('suave', mano === 'amarillo' || mano === 'rojo');
   document.body.classList.toggle('zurdo', E.perfil.manoUso === 'izquierda');
+  document.documentElement.dataset.tema = E.perfil.tema || 'sistema';
+  try { localStorage.setItem('travesia-tema', E.perfil.tema || 'sistema'); } catch {}
   document.body.classList.toggle('en-sendero', E.meta.configurado && !ui.reentrada && ui.tab === 'sendero' && !ui.pagina);
   let html;
   if (!E.meta.configurado) html = vistaOnboarding() + vistaSheet();
@@ -1026,30 +979,19 @@ function render() {
 const A = {
   celda: d => {
     if (ui.animando) return;
-    if (ui.intento) { planificar(d.k); ui.seleccion = d.k; }
-    else ui.seleccion = ui.seleccion === d.k ? null : d.k;
+    if (energiaDisp() > 0) planificar(d.k);
+    ui.seleccion = d.k;
     render();
   },
-  empezar: () => { empezarIntento(); render(); },
   avanzar: () => avanzar(),
-  deshacerPaso: () => { ui.intento?.ruta.pop(); render(); },
-  limpiarRuta: () => { if (ui.intento) ui.intento.ruta = []; render(); },
-  volverRefugio: async () => { terminarIntento(refugiosDelTramo().has(ui.intento.pos) ? 'fin' : 'volver'); await guardar(); render(); },
-  armarCarpa: async () => {
-    const it = ui.intento; const x = exp();
-    it.aguante--; it.gastado++;
-    x.carpas[x.tramo] = it.pos;
-    llegarRefugio(it.pos);
-    toast('⛺ Carpa armada: ahora es un refugio y tu avance quedó guardado.');
-    await guardar(); render();
+  deshacerPaso: () => { ui.ruta?.pop(); render(); },
+  limpiarRuta: () => { ui.ruta = []; ui.seleccion = null; render(); },
+  pasoCircuito: d => {
+    const f = fechaRegistro();
+    if (!L.puedeAgregar(diaDe(f), 'pasoO')) return;
+    cambiar(() => { diaMut(f).acciones.push({ id: L.uuid(), tipo: 'pasoO', datos: { que: d.v } }); ui.sheet = { tipo: 'registro' }; });
+    toast('🏕️ Paso del Circuito O · +1 ✦');
   },
-  verPista: () => { ui.pista = ui.pista ? null : calcularPista(); render(); },
-  toggleMochila: d => {
-    const x = exp(); const m = new Set(x.mochila || []);
-    if (m.has(d.id)) m.delete(d.id); else if (m.size >= 3) { toast('La mochila tiene 3 espacios.'); return; } else m.add(d.id);
-    x.mochila = [...m]; render();
-  },
-  confirmarMochila: () => { ui.sheet = null; empezarIntento(true); render(); },
   pasoLinkedin: d => {
     const f = fechaRegistro();
     if (!L.puedeAgregar(diaDe(f), 'linkedin')) return;
@@ -1125,8 +1067,10 @@ const A = {
   quitar: d => cambiar(() => { const dia = diaMut(fechaRegistro()); dia.acciones = dia.acciones.filter(a => a.id !== d.id); }),
 
   abrirSheet: d => {
-    if ((d.tipo === 'peldano' || d.tipo === 'ahorroO' || d.tipo === 'linkedin') && !L.puedeAgregar(diaDe(fechaRegistro()), d.tipo)) return;
-    ui.sheet = { tipo: d.tipo, desde: d.desde, clave: d.clave, escalera: ui.ultimaEscalera || 'club', volverRegistro: ui.sheet?.tipo === 'registro' };
+    const conTope = { peldano: 'peldano', ahorroO: 'ahorroO', linkedin: 'linkedin', circuitoO: 'pasoO' }[d.tipo];
+    if (conTope && !L.puedeAgregar(diaDe(fechaRegistro()), conTope)) return;
+    const vieneDeRegistro = ['registro', 'circuitoO'].includes(ui.sheet?.tipo);
+    ui.sheet = { tipo: d.tipo, desde: d.desde, clave: d.clave, escalera: ui.ultimaEscalera || 'club', volverRegistro: vieneDeRegistro };
     render();
   },
   cerrarSheet: () => {
@@ -1217,6 +1161,7 @@ const A = {
   },
 
   ajusteMano: d => cambiar(() => { E.perfil.manoUso = d.v; }),
+  ajusteTema: d => cambiar(() => { E.perfil.tema = d.v; }),
   ajusteAldea: d => cambiar(() => { const n = Number(d.d) > 0 ? L.siguienteAldea(E.perfil.aldeaActual) : L.anteriorAldea(E.perfil.aldeaActual); if (n) E.perfil.aldeaActual = n; }),
   ajusteSinLectura: () => cambiar(() => { E.perfil.temporadaSinLectura = !E.perfil.temporadaSinLectura; }),
 
@@ -1304,6 +1249,7 @@ setInterval(() => {
 // ───────────────────────── arranque ─────────────────────────
 async function migrar() {
   E.expedicion ||= expedicionVacia();
+  if (!E.expedicion.pos) E.expedicion.pos = E.expedicion.refugio || X.k(...X.INICIO);
   E.linkedin ||= { pasos: D.LINKEDIN_PASOS.map(texto => ({ id: L.uuid(), texto, hecho: false, fecha: null })) };
   for (const c of E.cursos || []) c.modulos ||= Array.from({ length: c.id === 'curso-marco-logico' ? 13 : 0 }, (_, i) => ({ id: L.uuid(), titulo: `Semana ${i + 1}`, hecho: false, fecha: null }));
   E.mapa ||= { hexRevelados: [], campamentos: [], miradores: [], cumbresMapa: [] };

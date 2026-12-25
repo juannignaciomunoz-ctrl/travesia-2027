@@ -30,35 +30,37 @@ test('generación: determinista y siempre jugable sin equipo, tramos 1 a 24', ()
     assert.deepEqual(a.celdas, b.celdas);
     for (const [p, q] of X.segmentos(a)) {
       const r = X.ruta(a, p, q, {});
-      assert.ok(isFinite(r.costo) && r.costo <= X.AGUANTE_MAX, `tramo ${t}: segmento ${p}→${q} cuesta ${r.costo}`);
+      assert.ok(isFinite(r.costo) && r.costo <= 12, `tramo ${t}: segmento ${p}→${q} cuesta ${r.costo}`);
     }
     assert.equal(a.fragmentos.length, 3);
     if (t === 1) assert.ok(!Object.values(a.celdas).some(x => ['rio', 'grieta', 'nieve', 'cresta'].includes(x)));
   }
 });
 
-test('clima: tramo 1 despejado, cumbres con tormenta, pronóstico sin radio es un rango', () => {
-  assert.equal(X.clima(1, 0).tipo, 'despejado');
-  const c = X.clima(4, 0);
-  assert.equal(c.tipo, 'tormenta');
-  const p = X.pronostico(c, false);
-  assert.equal(p.exacto, false);
-  assert.ok(p.filas[0] <= c.filas[0] && p.filas[1] >= c.filas[1]);
-  assert.deepEqual(X.clima(5, 2), X.clima(5, 2));
-  assert.ok(X.enTormenta(c, [0, c.filas[0]], c.turno));
-  assert.ok(!X.enTormenta(c, [0, c.filas[0]], c.turno - 1));
+test('clima del día: tramo 1 despejado; tormenta bloquea expuestos salvo con carpa', () => {
+  assert.equal(X.clima(1, '2026-12-25').tipo, 'despejado');
+  assert.deepEqual(X.clima(5, '2027-01-02'), X.clima(5, '2027-01-02'));
+  const tipos = new Set(Array.from({ length: 60 }, (_, i) => X.clima(6, '2027-01-' + String(i % 28 + 1).padStart(2, '0') + i).tipo));
+  assert.ok(tipos.has('tormenta') && tipos.has('despejado'));
+  assert.equal(X.costo('nieve', {}, { clima: { tipo: 'tormenta' } }), Infinity);
+  assert.equal(X.costo('cresta', { carpa: true }, { clima: { tipo: 'tormenta' } }), 2);
+  assert.equal(X.costo('senda', {}, { clima: { tipo: 'tormenta' } }), 1);
 });
 
-test('paso: tormenta en casilla expuesta falla; compañía hace gratis el primer paso', () => {
+test('paso: energía insuficiente, bloqueo por tormenta y compañía', () => {
   const t = { celdas: { '0,1': 'nieve', '1,1': 'senda', '2,1': 'rio' } };
-  const cl = { tipo: 'tormenta', filas: [1, 2], turno: 3 };
-  const base = { equipo: {}, conocidas: new Set(), cl, aguante: 10, primerPaso: false };
-  assert.equal(X.evaluarPaso(t, '0,1', { ...base, turno: 3 }).falla, true);
-  assert.equal(X.evaluarPaso(t, '0,1', { ...base, turno: 2 }).falla, false);
-  assert.equal(X.evaluarPaso(t, '1,1', { ...base, turno: 5 }).falla, false);
-  assert.equal(X.evaluarPaso(t, '2,1', { ...base, turno: 1 }).motivo, 'bloqueado');
-  assert.equal(X.evaluarPaso(t, '0,1', { ...base, turno: 1, aguante: 2 }).motivo, 'aguante');
-  assert.equal(X.evaluarPaso(t, '0,1', { ...base, turno: 1, equipo: { compania: true }, primerPaso: true }).costo, 0);
+  const base = { equipo: {}, conocidas: new Set(), cl: { tipo: 'despejado' }, energia: 10, primerPasoDelDia: false };
+  assert.equal(X.evaluarPaso(t, '0,1', base).costo, 3);
+  assert.equal(X.evaluarPaso(t, '0,1', { ...base, energia: 2 }).motivo, 'energia');
+  assert.equal(X.evaluarPaso(t, '0,1', { ...base, cl: { tipo: 'tormenta' } }).motivo, 'tormenta');
+  assert.equal(X.evaluarPaso(t, '2,1', base).motivo, 'bloqueado');
+  assert.equal(X.evaluarPaso(t, '1,1', { ...base, equipo: { compania: true }, primerPasoDelDia: true }).costo, 0);
+});
+
+test('estimación hasta la meta: la niebla cuenta 2 por casilla', () => {
+  const t = X.generarTramo(1);
+  const est = X.estimarFalta(t, X.INICIO, X.META, {}, [], [], { tipo: 'despejado' });
+  assert.ok(isFinite(est) && est >= 7 * 2 - 2);
 });
 
 test('equipo desde registros reales', () => {
@@ -77,6 +79,5 @@ test('equipo desde registros reales', () => {
 
 test('energía disponible nunca negativa', () => {
   assert.equal(X.energiaDisponible(5, 9), 0);
-  assert.equal(X.aguanteInicial(25), 10);
-  assert.equal(X.aguanteInicial(4), 4);
+  assert.equal(X.energiaDisponible(9, 5), 4);
 });

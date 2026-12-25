@@ -1,5 +1,5 @@
 // sw.js — funciona sin conexión. Subir VERSION en cada publicación para renovar la caché.
-const VERSION = 'travesia-v0.3.0';
+const VERSION = 'travesia-v0.3.1';
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/logic.js', './js/datos.js', './js/db.js', './js/expedicion.js',
