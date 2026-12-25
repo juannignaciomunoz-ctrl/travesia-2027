@@ -497,3 +497,10 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .tema-btn { margin: 6px 0; }
 a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .enlace-ext { color: var(--primario); font-weight: 600; }
+
+.estado-criterio { display: block; font-size: .9rem; margin-bottom: 2px; }
+.fragmento .estado-criterio { background: var(--superficie-2); border-radius: 12px; padding: 6px; }
+.hx.riesgo { stroke: #c0392b; stroke-width: 3; stroke-dasharray: 3 3; }
+.aviso-riesgo { color: #b5452f; font-weight: 600; }
+.tesela.apagada { opacity: .45; filter: grayscale(1); }
+.coraje { border: 2px solid color-mix(in srgb, var(--acento) 45%, var(--linea)); }

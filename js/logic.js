@@ -148,6 +148,7 @@ export const ACCIONES = {
   linkedin:     { nombre: 'Paso de LinkedIn', dim: 'trabajo', destellos: 2, grupo: 'linkedin', tope: 2, subflujo: true },
   reflexion:    { nombre: 'Pregunta difícil', dim: 'estudio', destellos: 2, grupo: 'reflexion', tope: 1 },
   introspeccion:{ nombre: 'Introspección', dim: 'social', destellos: 2, grupo: 'introspeccion', tope: 1 },
+  coraje:       { nombre: 'Decisión de coraje', dim: 'social', destellos: 2, grupo: 'coraje', tope: 2 },
   aldea:        { nombre: 'Aldea', dim: 'estudio', destellos: 2, grupo: 'visita', tope: 1 },
   curso:        { nombre: 'Curso', dim: 'estudio', destellos: 2, grupo: 'visita', tope: 1 },
   postulacion:  { nombre: 'Postulación', dim: 'trabajo', destellos: 2, grupo: 'carrera', tope: 3 },
@@ -284,7 +285,7 @@ export function sugerenciasSemana(c) {
   if (trab >= 2) s.trabajo = 'avance'; else if (trab === 1) s.trabajo = 'algo';
   if (n('articuloHito') >= 1) s.articulo = 'avance'; else if (n('articulo') >= 1) s.articulo = 'algo';
   if (n('sueno') >= 5) s.sueno = 'algo';
-  if (n('peldano') >= 1) s.social = 'avance'; else if (n('introspeccion') >= 1) s.social = 'algo';
+  if (n('peldano') + n('coraje') >= 1) s.social = 'avance'; else if (n('introspeccion') >= 1) s.social = 'algo';
   return s;
 }
 

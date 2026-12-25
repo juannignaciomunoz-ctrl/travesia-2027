@@ -868,3 +868,163 @@ Juan probó la expedición v2 y no entendió intentos, aguante, repliegue ni tur
 - **Atlas › Mirarme:** introspección por temas tomados de METAS.md (voz autocrítica, mirada externa, ser la cara visible, curiosidad u obligación, descanso y ansiedad), más los temas propios de Juan. Es privado, sin puntaje ni análisis. Da +2 ✦ una vez al día (dimensión Social y autopercepción).
 - **Mochila › Explorar caminos:** cursos en línea, diplomados en Chile y caminos laborales afines a "reconocer patrones estructurales". Cada uno tiene botones de búsqueda en vivo (LinkedIn, Coursera, portales chilenos). Un curso se puede agregar a "Mis cursos".
 - **Recomendaciones en tiempo real dentro de la app:** no se implementan, porque requerirían un servidor y enviar datos fuera del teléfono. Se reemplazan por búsquedas en vivo con enlaces y por la investigación que hace Claude cuando Juan la pide.
+
+## 26. Criterio de montaña: vivac, provisiones, riesgo y coraje (pedido de Juan, 25-12-2026)
+Juan quiere entrenar su criterio de montañista y su gestión de riesgos. Pide:
+- un vivac realista que pueda salir mal;
+- diferencia entre un viaje bien preparado y uno en que se pasa mal (agua, comida, equipo, experiencia);
+- pisar terreno peligroso con tormenta si lo decide, con consecuencias;
+- estimaciones con incertidumbre;
+- desarrollar coraje (decidir lo que sí es capaz de hacer) sin temeridad.
+
+### 26.1 Regla 1 reinterpretada (decisión explícita de Juan)
+Las pérdidas existen **solo dentro de la expedición** y como consecuencia de decisiones de montaña. Lo que se puede perder:
+- provisiones;
+- fuerzas;
+- posición dentro del tramo (volver al último refugio).
+
+**Nunca** se pierden:
+- metros;
+- destellos ganados;
+- equipo ganado;
+- fragmentos;
+- recuerdos;
+- registros reales.
+
+No hay rachas. Fallar en la vida real sigue sin castigo. La pérdida en el juego enseña criterio; no castiga hábitos. Un ajuste permite **Consecuencias: realistas / suaves** (en suaves, las pérdidas se reducen a la mitad).
+
+### 26.2 Recursos nuevos
+| Recurso | Qué es | Reglas |
+|---|---|---|
+| 💪 Fuerzas (0-10) | La condición física en la expedición | Un refugio o un campamento las restaura a 10. Con 3 o menos, cada paso cuesta +1 ("agotado"). Con 0 hay **evacuación**: vuelves al último refugio y pierdes las provisiones que llevabas. |
+| 💧 Agua y 🍫 comida | Raciones en la mochila (0-4 cada una) | Se cargan gratis en refugios, en el inicio y en campamentos ("Abastecerte"). Cada día que caminas consume 1 de cada una. Sin agua: −2 fuerzas. Sin comida: −1. |
+| ⚖️ Peso | agua + comida | Con 6 o más ("mochila pesada"), cada paso cuesta +1. Es un dilema real: cargar más es más seguro pero más caro. |
+| 🧭 Oficio (nivel 0-3) | Experiencia acumulada | Sale de salidas a cerro reales (×2), caminatas largas (×1), tramos completados (×1) y buenas decisiones registradas (×1). Nivel = puntos ÷ 6, con máximo 3. Reduce el riesgo y la incertidumbre. |
+
+### 26.3 Estimaciones con incertidumbre
+- "Cuánto falta" pasa a ser un **rango**: lo visible cuenta su costo real; cada casilla con niebla vale entre 1 y 3. Se muestra "faltan entre X e Y ⚡".
+- La brújula y el oficio estrechan el rango (la niebla pasa a valer entre 1,5 y 2,5).
+- Así, a veces sabes exactamente cuánto te falta y otras no. Eso es la aventura.
+
+### 26.4 Clima a tu criterio
+- **Tormenta:** la cresta y la nieve **se pueden pisar**, pero cada paso ahí cuesta +1 y tiene un riesgo de "golpe": −3 fuerzas y te detienes.
+  - Probabilidad: 50 % − 10 % por nivel de oficio, con un mínimo de 15 %.
+  - La carpa no evita el riesgo; solo sirve para el vivac.
+  - Antes de caminar se muestra el riesgo: con radio, en porcentaje; sin radio, como "alto / medio / bajo".
+- **Viento:** la cresta cuesta +1 y tiene un 15 % de golpe (−2 fuerzas).
+- El resultado es determinista (por fecha y casilla): no se puede repetir la tirada recargando la app.
+
+### 26.5 Vivac
+- Botón **"Armar vivac aquí"** cuando no estás en un refugio. Si cierras el día lejos de un refugio sin armarlo, al volver se resuelve como **vivac improvisado** (−2 a la calidad).
+- **Calidad** = suma de:
+  - terreno: bosque/pedrero 🌲 +2 (reparo), senda 0, cresta −2, nieve −3; no se puede sobre río, grieta ni roca;
+  - clima: tormenta −3, viento −1;
+  - equipo: carpa +3;
+  - oficio: +1 por nivel;
+  - comida: +1 si llevas, −1 si no.
+- **Resultado:**
+
+  | Calidad | Resultado | Efecto |
+  |---|---|---|
+  | 3 o más | Buen vivac | +1 fuerzas |
+  | De 0 a 2 | Vivac duro | −1 fuerzas y −1 comida |
+  | Menos de 0 | Mala noche | −3 fuerzas, −1 agua y −1 comida |
+
+- **Vista previa:** antes de armarlo se ve el pronóstico de calidad. Con oficio 2 o más es exacto; con menos, aproximado ("probablemente duro"). Leer el terreno es el aprendizaje.
+- La noche se resuelve la siguiente vez que abres la app en otro día, con una tarjeta que dice cómo fue.
+
+### 26.6 Coraje calibrado
+- **Antes de una decisión riesgosa** (pisar terreno expuesto con tormenta, caminar agotado o con la mochila vacía), una hoja pregunta en 1 toque: "¿Qué tan riesgoso lo sientes? (1-5)". Después se muestra el **riesgo real** estimado con tu equipo, tus fuerzas y tu oficio, y decides.
+- **Registro de calibración:** queda guardado lo que sentiste, el riesgo real y lo que pasó. En Mochila › Bitácora se ve el patrón, por ejemplo: "En 5 decisiones sentiste riesgo alto cuando era bajo: tiendes a subestimar tu capacidad", o lo contrario.
+- **Puente a la vida real:** desde la bitácora se abre Mirarme › "Decisiones que no tomo", un tema nuevo: algo que eres capaz de hacer y no decides por falta de confianza.
+- **Base:** la calibración (contrastar la confianza subjetiva con resultados) mejora el juicio (Tetlock y Gardner, 2015, *Superforecasting*); la exposición gradual y la evaluación de la amenaza frente a los recursos propios corresponden al modelo de evaluación cognitiva (Lazarus y Folkman, 1984). Que esto mejore el criterio real de montaña es una **hipótesis**.
+
+### 26.7 Bitácora de criterio (revisión después de actuar)
+- Tras una evacuación, una mala noche, un golpe de tormenta o un tramo completado, se ofrece una revisión opcional de 3 preguntas:
+  1. ¿Qué viste?
+  2. ¿Qué decidiste y por qué?
+  3. ¿Qué harías distinto?
+
+  Es la revisión después de la acción que se usa en montañismo y en equipos de alto riesgo. Completarla suma 1 punto de oficio, con un máximo de 1 por día.
+
+### 26.8 Recompensas (respuesta a "¿qué recompensa hay?")
+- **Ya existían:** altitud y cumbres, equipo ganado con hábitos, fragmentos de tus metas, recuerdos de campamento, el mirador semanal y el resumen "lo subiste con…".
+- **Nuevas: insignias de criterio** (conmemorativas, en Mochila):
+  - Buen vivac: el primer vivac de calidad alta.
+  - Cumbre limpia: llegar a una meta con fuerzas ≥ 7 y provisiones.
+  - Leíste el cielo: en un día de tormenta, avanzaste 3 casillas o más sin pisar terreno expuesto.
+  - Supiste volver: retroceder voluntariamente a un refugio con fuerzas ≤ 4. **Volver también es de montañista.**
+  - Coraje calibrado: decidir avanzar sintiendo riesgo alto cuando el riesgo real era bajo, y lograrlo.
+- **Nivel de oficio visible:** Novato, Excursionista, Montañista, Guía.
+
+### 26.9 Reparar sin depender de darse cuenta
+Juan advierte que, si su autocrítica está normalizada, solo anotaría lo extremo. Se agregan dos detectores suaves:
+1. **Cada noche, 1 toque opcional:** "¿Te hablaste con dureza hoy?" (No / Un poco / Bastante). Con "Bastante" se ofrece Reparar. Con el tiempo se ve la frecuencia sin necesidad de recordar ejemplos.
+2. **Chequeo semanal de patrones** en el cierre (opcional): marcas cuáles de estas formas de hablarte notaste esta semana, cada una con un ejemplo:
+   - todo o nada;
+   - descontar lo positivo;
+   - "debería";
+   - etiquetarte ("soy un…");
+   - catastrofizar;
+   - leer la mente;
+   - compararte.
+
+   Son distorsiones cognitivas descritas en la terapia cognitiva (Beck, 1979; Burns, 1980). Ver ejemplos ayuda a reconocer lo que ya parece normal. No se puntúa.
+
+### 26.10 Mañana y noche separados
+- **Mañana:** "Energía al despertar" (se mantiene).
+- **Desde las 17:00:** el paso "¿Cómo estuvo tu día?", con el ánimo del día (1-5), una nota opcional y la pregunta de dureza (§26.9). Ninguno sobrescribe al otro.
+
+### 26.11 Explorar: opción B
+Juan prefiere las búsquedas en vivo con botones (ya implementado en Explorar caminos).
+
+### 26.12 Correcciones tras la revisión de Gemini y especificación final (reemplaza lo que contradiga a §26.2-§26.9)
+- **Progresivo y opcional:**
+  - el criterio de montaña se activa desde el **tramo 2**;
+  - el tramo 1 es solo caminar;
+  - en Ajustes: **Expedición: simple (§25) / criterio de montaña** y **Consecuencias: realistas / suaves** (en suaves, las pérdidas de fuerzas se dividen por 2, redondeando hacia arriba).
+- **Provisiones diferenciadas:**
+  - 💧 agua (0-3): se **rellena gratis** al pisar o pasar junto a un río 🌊, así que planificar la ruta por el agua aliviana la mochila;
+  - 🍫 comida (0-3): solo en refugios, el inicio y los campamentos, y **cuesta 1 ⚡ por ración** (así perderla tiene sentido);
+  - mochila pesada con agua + comida **≥ 5**: +1 ⚡ por paso.
+- **Consumo por jornada de marcha, no por día del calendario:** cada 4 pasos fuera de un refugio se consume 1 💧 y 1 🍫. Sin agua: −2 fuerzas. Sin comida: −1. El contador vuelve a 0 en cada refugio.
+- **Evacuación** (fuerzas en 0):
+  - vuelves al último refugio con 5 fuerzas;
+  - **pierdes las provisiones** que llevabas;
+  - descansas hasta el día siguiente.
+
+  El ⚡ ya gastado en pasos no se devuelve: es el esfuerzo invertido, como en la montaña real. Los destellos ganados (el historial) no cambian. **PUNTO A REVISAR POR JUAN:** si esto se siente como castigo, se puede devolver la mitad.
+- **Vivac sin castigo por olvido:**
+  - no hay penalización por cerrar la app sin armarlo, y como máximo se resuelve **1 noche** por cada vuelta, sin importar los días que pasaron;
+  - "Armar vivac aquí" da **+1 de preparación** (es una recompensa, no una multa evitada);
+  - para un buen vivac hacen falta al menos 1 💧 y 1 🍫, y la recuperación en vivac llega hasta 7 fuerzas como máximo (las 10 solo en refugios).
+- **Calidad del vivac:**
+  - terreno: bosque 🌲 +2 (el terreno de costo 2 pasa a llamarse **Bosque**), senda 0, cresta −2, nieve −3;
+  - clima: tormenta −3, viento −1;
+  - carpa: +3, **anulado en cresta o nieve con tormenta** (el terreno manda sobre el equipo);
+  - oficio: +1 por nivel;
+  - comida: +1 si llevas, −1 si no;
+  - agua: −1 si no llevas.
+- **Riesgo con tormenta:** 45 / 35 / 25 / 15 % según el nivel de oficio. Viento en cresta: 15 %. Un golpe resta fuerzas (3 con tormenta, 2 con viento) y detiene la ruta.
+- **Oficio:**
+  - puntos: salidas a cerro reales ×2, caminatas largas ×1, tramos completados ×1, revisiones de la bitácora (1 por día, con un máximo de 6 en total);
+  - niveles: Novato, Excursionista, Montañista y **Andinista**, que exige además 4 salidas reales o más.
+- **Coraje calibrado, trasladado a la vida real** (dentro del tablero no se calibra la imprudencia):
+  - en Mirarme › "Decisiones de coraje" anotas algo que eres capaz de hacer y no decides, con lo difícil que lo sientes (1-5);
+  - al hacerlo marcas cómo fue en la práctica (1-5) y ganas +2 ✦;
+  - un resumen **descriptivo**, sin etiquetas: "Antes lo sentiste en promedio X; en la práctica fue Y. ¿Qué te dice eso?".
+  - Es una adaptación libre de la idea de calibración del juicio (Tetlock y Gardner, 2015) y de las experiencias de dominio (Bandura, 1977).
+- **Bitácora de criterio:** 4 preguntas.
+  1. ¿Qué viste?
+  2. ¿Qué decidiste y por qué?
+  3. **¿Qué salió bien?**
+  4. ¿Qué harías distinto?
+- **Detector de autocrítica:**
+  - cada noche, la **prueba del amigo**: "¿Hoy te dijiste algo que no le dirías a un amigo en tu situación?" (No / Algo parecido / Sí);
+  - se ofrece Reparar con "Sí", o si "Algo parecido" se repite 3 días seguidos;
+  - el chequeo semanal usa lenguaje cotidiano y cierra con "¿En qué momento te trataste con trato justo esta semana?";
+  - el resumen cuenta las veces que **lo notaste**, nunca fallas.
+- **Referencias corregidas:**
+  - distorsiones cognitivas: Beck, Rush, Shaw y Emery (1979) y Burns (1980), más «compararme», que es una adición propia;
+  - exposición gradual: Wolpe (1958) y Craske et al. (2014), no Lazarus y Folkman;
+  - Lazarus y Folkman (1984) solo para la evaluación de amenaza frente a los recursos propios.

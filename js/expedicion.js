@@ -8,7 +8,7 @@ export const META = [3, 7];
 
 export const TERRENOS = {
   senda:   { nombre: 'Senda', icono: '', expuesta: false },
-  pedrero: { nombre: 'Pedrero', icono: '🌲', expuesta: false },
+  pedrero: { nombre: 'Bosque', icono: '🌲', expuesta: false },
   cresta:  { nombre: 'Cresta', icono: '🏔️', expuesta: true },
   nieve:   { nombre: 'Nieve', icono: '❄️', expuesta: true },
   rio:     { nombre: 'Río', icono: '🌊', expuesta: false },
@@ -67,7 +67,7 @@ export function costo(terreno, equipo = {}, { conocido = false, clima = null } =
 
 // Dijkstra entre dos casillas. opciones.permitida(key) filtra casillas (p. ej. solo visibles).
 export function ruta(tablero, desde, hasta, equipo = {}, opciones = {}) {
-  const { conocidas = new Set(), clima = null, permitida = () => true } = opciones;
+  const { conocidas = new Set(), clima = null, permitida = () => true, costoFn = null } = opciones;
   const inicio = k(...desde); const fin = k(...hasta);
   const dist = new Map([[inicio, 0]]); const previo = new Map();
   const pendientes = new Set([inicio]);
@@ -79,7 +79,7 @@ export function ruta(tablero, desde, hasta, equipo = {}, opciones = {}) {
     for (const [c, r] of vecinos(...dek(actual))) {
       const n = k(c, r);
       if (n !== fin && !permitida(n)) continue;
-      const paso = costo(tablero.celdas[n], equipo, { conocido: conocidas.has(n), clima });
+      const paso = costoFn ? costoFn(n) : costo(tablero.celdas[n], equipo, { conocido: conocidas.has(n), clima });
       if (!isFinite(paso)) continue;
       const nd = mejor + paso;
       if (nd < (dist.get(n) ?? Infinity)) { dist.set(n, nd); previo.set(n, actual); pendientes.add(n); }
@@ -234,3 +234,91 @@ export function estimarFalta(tablero, desde, hasta, equipo, vistas, conocidas, c
   for (const key of Object.keys(t2.celdas)) if (!vis.has(key)) t2.celdas[key] = 'pedrero';
   return ruta(t2, desde, hasta, { ...equipo, bastones: false }, { conocidas: new Set(conocidas), clima: cl }).costo;
 }
+
+// ───────── Criterio de montaña (§26) ─────────
+export const MAX_RACION = 3;
+export const PESO_PESADO = 5;
+export const PASOS_POR_JORNADA = 4;
+export const NIVELES_OFICIO = ['Novato', 'Excursionista', 'Montañista', 'Andinista'];
+
+// Rango de lo que falta: lo visible con su costo real; la niebla entre min y max por casilla.
+export function rangoFalta(tablero, desde, hasta, equipo, vistas, conocidas, cl, { estrecho = false } = {}) {
+  const vis = new Set(vistas); const con = new Set(conocidas);
+  const [bajo, alto] = estrecho ? [1.5, 2.5] : [1, 3];
+  const conFog = f => n => vis.has(n) ? costoVisible(tablero.celdas[n], equipo, con.has(n), cl) : f;
+  const min = ruta(tablero, desde, hasta, equipo, { costoFn: conFog(bajo) }).costo;
+  const max = ruta(tablero, desde, hasta, equipo, { costoFn: conFog(alto) }).costo;
+  return { min: Math.round(min), max: Math.round(max) };
+}
+
+// Con tormenta, lo expuesto es transitable a tu criterio (+1 y con riesgo); el costo para planificar lo refleja.
+export function costoVisible(terreno, equipo, conocido, cl) {
+  const tormentaExp = cl?.tipo === 'tormenta' && TERRENOS[terreno]?.expuesta;
+  const base = costo(terreno, { ...equipo, carpa: true }, { conocido, clima: cl?.tipo === 'tormenta' ? null : cl });
+  return tormentaExp ? base + 1 : base;
+}
+
+export function riesgoGolpe(cl, terreno, nivel) {
+  if (cl?.tipo === 'tormenta' && TERRENOS[terreno]?.expuesta) return { p: Math.max(15, 45 - 10 * nivel) / 100, dano: 3 };
+  if (cl?.tipo === 'viento' && terreno === 'cresta') return { p: 0.15, dano: 2 };
+  return { p: 0, dano: 0 };
+}
+
+// Determinista por fecha y casilla: recargar no cambia el resultado.
+export function hayGolpe(fecha, key, p) { return p > 0 && azar(`golpe-${fecha}-${key}`)() < p; }
+
+export function etiquetaRiesgo(p) { return p >= 0.35 ? 'alto' : p >= 0.2 ? 'medio' : p > 0 ? 'bajo' : 'ninguno'; }
+
+export function costoExtra({ peso, fuerzas, cl, terreno }) {
+  let x = 0;
+  if (peso >= PESO_PESADO) x++;
+  if (fuerzas <= 3) x++;
+  if (cl?.tipo === 'tormenta' && TERRENOS[terreno]?.expuesta) x++;
+  return x;
+}
+
+export function calidadVivac({ terreno, cl, carpa, nivel, comida, agua = 1, improvisado }) {
+  const porTerreno = { pedrero: 2, senda: 0, cresta: -2, nieve: -3 };
+  if (!(terreno in porTerreno)) return null; // río, grieta o roca: no se puede
+  let q = porTerreno[terreno];
+  if (cl?.tipo === 'tormenta') q -= 3; else if (cl?.tipo === 'viento') q -= 1;
+  const expuestoEnTormenta = cl?.tipo === 'tormenta' && TERRENOS[terreno]?.expuesta;
+  if (carpa && !expuestoEnTormenta) q += 3; // el terreno manda sobre el equipo
+  q += nivel;
+  q += comida > 0 ? 1 : -1;
+  if (agua <= 0) q -= 1;
+  if (improvisado) q -= 2;
+  return q;
+}
+
+export function resultadoVivac(q) {
+  if (q >= 3) return { tipo: 'bueno', nombre: 'Buen vivac', fuerzas: +1, agua: 0, comida: 0 };
+  if (q >= 0) return { tipo: 'duro', nombre: 'Vivac duro', fuerzas: -1, agua: 0, comida: -1 };
+  return { tipo: 'malo', nombre: 'Mala noche', fuerzas: -3, agua: -1, comida: -1 };
+}
+
+export function pronosticoVivac(q, nivel) {
+  if (q === null) return 'Aquí no se puede armar un vivac.';
+  const r = resultadoVivac(q);
+  if (nivel >= 2) return `${r.nombre} (calidad ${q}).`;
+  return q >= 3 ? 'Probablemente un buen vivac.' : q >= 0 ? 'Probablemente un vivac duro.' : 'Probablemente una mala noche.';
+}
+
+export function puntosOficio(estado) {
+  let p = 0;
+  for (const d of Object.values(estado.dias || {})) for (const a of d.acciones || []) {
+    if (a.tipo === 'salida') p += 2;
+    if (a.tipo === 'caminata') p += 1;
+  }
+  const x = estado.expedicion || {};
+  p += (x.tramosHechos || []).length;
+  p += Math.min(6, new Set((x.bitacora || []).map(b => b.fecha)).size);
+  return p;
+}
+export function salidasReales(estado) {
+  let n = 0;
+  for (const d of Object.values(estado.dias || {})) for (const a of d.acciones || []) if (a.tipo === 'salida') n++;
+  return n;
+}
+// El nivel 3 (Andinista) exige además 4 salidas reales.
+export const nivelOficio = (puntos, salidas = 99) => Math.min(salidas >= 4 ? 3 : 2, Math.floor(puntos / 6));

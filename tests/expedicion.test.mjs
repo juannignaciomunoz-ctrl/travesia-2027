@@ -81,3 +81,52 @@ test('energía disponible nunca negativa', () => {
   assert.equal(X.energiaDisponible(5, 9), 0);
   assert.equal(X.energiaDisponible(9, 5), 4);
 });
+
+test('criterio: rango de lo que falta se estrecha al ver más', () => {
+  const tab = X.generarTramo(2, 'precordillera');
+  const r0 = X.rangoFalta(tab, X.INICIO, X.META, {}, [], [], { tipo: 'despejado' });
+  assert.ok(r0.min < r0.max);
+  const todo = Object.keys(tab.celdas);
+  const r1 = X.rangoFalta(tab, X.INICIO, X.META, {}, todo, [], { tipo: 'despejado' });
+  assert.equal(r1.min, r1.max);
+});
+
+test('criterio: riesgo de golpe baja con oficio y tiene mínimo', () => {
+  assert.equal(X.riesgoGolpe({ tipo: 'tormenta' }, 'nieve', 0).p, 0.45);
+  assert.equal(X.riesgoGolpe({ tipo: 'tormenta' }, 'cresta', 3).p, 0.15);
+  assert.equal(X.riesgoGolpe({ tipo: 'tormenta' }, 'senda', 0).p, 0);
+  assert.equal(X.riesgoGolpe({ tipo: 'viento' }, 'cresta', 0).p, 0.15);
+  assert.equal(X.hayGolpe('2027-01-05', '2,3', 0.5), X.hayGolpe('2027-01-05', '2,3', 0.5));
+});
+
+test('criterio: calidad del vivac según terreno, clima, carpa, oficio y comida', () => {
+  assert.equal(X.calidadVivac({ terreno: 'rio', cl: {}, nivel: 0, comida: 1 }), null);
+  const bosqueBueno = X.calidadVivac({ terreno: 'pedrero', cl: { tipo: 'despejado' }, carpa: false, nivel: 0, comida: 1 });
+  assert.equal(bosqueBueno, 3);
+  assert.equal(X.resultadoVivac(bosqueBueno).tipo, 'bueno');
+  const nieveTormenta = X.calidadVivac({ terreno: 'nieve', cl: { tipo: 'tormenta' }, carpa: false, nivel: 0, comida: 0 });
+  assert.equal(X.resultadoVivac(nieveTormenta).tipo, 'malo');
+  const conCarpa = X.calidadVivac({ terreno: 'nieve', cl: { tipo: 'tormenta' }, carpa: true, nivel: 3, comida: 1 });
+  assert.equal(X.resultadoVivac(conCarpa).tipo, 'malo'); // la carpa no compensa la nieve con tormenta
+  assert.equal(X.calidadVivac({ terreno: 'senda', cl: { tipo: 'despejado' }, carpa: true, nivel: 0, comida: 1, agua: 0 }), 3);
+  assert.match(X.pronosticoVivac(1, 0), /Probablemente/);
+  assert.match(X.pronosticoVivac(1, 2), /calidad 1/);
+});
+
+test('criterio: costos extra por peso, agotamiento y tormenta', () => {
+  assert.equal(X.costoExtra({ peso: 5, fuerzas: 10, cl: {}, terreno: 'senda' }), 1);
+  assert.equal(X.costoExtra({ peso: 4, fuerzas: 10, cl: {}, terreno: 'senda' }), 0);
+  assert.equal(X.costoExtra({ peso: 2, fuerzas: 3, cl: { tipo: 'tormenta' }, terreno: 'nieve' }), 2);
+  assert.equal(X.costoVisible('nieve', {}, false, { tipo: 'tormenta' }), 4);
+});
+
+test('criterio: oficio sale de salidas reales, caminatas, tramos y bitácora', () => {
+  const e = { dias: { a: { acciones: [{ tipo: 'salida' }, { tipo: 'caminata' }] }, b: { acciones: [{ tipo: 'salida' }] } },
+    expedicion: { tramosHechos: [{}], bitacora: [{ fecha: 'a' }, { fecha: 'a' }] } };
+  assert.equal(X.puntosOficio(e), 2 + 1 + 2 + 1 + 1);
+  assert.equal(X.nivelOficio(7), 1);
+  assert.equal(X.nivelOficio(40, 2), 2); // sin 4 salidas reales no se llega a Andinista
+  assert.equal(X.nivelOficio(40, 4), 3);
+  const muchas = { expedicion: { bitacora: Array.from({ length: 20 }, (_, i) => ({ fecha: 'd' + i })) } };
+  assert.equal(X.puntosOficio(muchas), 6);
+});

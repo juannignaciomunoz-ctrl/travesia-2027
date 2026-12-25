@@ -265,8 +265,21 @@ export const FICHAS = {
   peldano: { icono: '🙋', corto: 'Social', sub: 'ejercicio de la escalera' },
   pausa: { icono: '🌙', corto: 'Pausa', sub: 'descanso elegido' },
   reflexion: { icono: '🧠', corto: 'Pensar', sub: 'pregunta difícil' },
+  coraje: { icono: '🦁', corto: 'Coraje', sub: 'decisión de coraje' },
   introspeccion: { icono: '💭', corto: 'Mirarme', sub: 'introspección' },
 };
+
+// Formas de hablarse que la terapia cognitiva describe como distorsiones (Beck, Rush, Shaw y Emery, 1979; Burns, 1980).
+// «Me comparé con otros» es una adición propia de este proyecto (regla 7 de METAS.md).
+export const PATRONES = [
+  { id: 'todo-nada', nombre: 'Si no es perfecto, no vale', ejemplo: '«Si no me sale perfecto, no sirvió.»' },
+  { id: 'descontar', nombre: 'Le quité mérito a lo que logré', ejemplo: '«Me fue bien, pero fue suerte.»' },
+  { id: 'deberia', nombre: 'Me llené de «debería»', ejemplo: '«Debería estar más avanzado a esta altura.»' },
+  { id: 'etiqueta', nombre: 'Me puse una etiqueta', ejemplo: '«Soy un desastre.»' },
+  { id: 'catastrofe', nombre: 'Imaginé lo peor', ejemplo: '«Si me equivoco en la entrevista, se acaba todo.»' },
+  { id: 'mente', nombre: 'Supuse lo que otros pensaban', ejemplo: '«Seguro pensaron que soy raro.»' },
+  { id: 'comparar', nombre: 'Me comparé con otros', ejemplo: '«Los demás ya tienen trabajo y yo no.»' },
+];
 
 export const LINKEDIN_PASOS = [
   'Foto profesional',
@@ -299,6 +312,11 @@ export const AYUDA = {
     ['🎒', 'Equipo', 'Se gana con hábitos reales: 6 sesiones de fuerza = ➰ cuerda para cruzar ríos. Mira cuánto te falta en Mochila › Equipo.'],
     ['🏠', 'Refugios y ✨', 'Los refugios marcan el buen camino; los ✨ guardan fragmentos de tus metas.'],
     ['🔭', 'Mirador', 'Cada semana que cierras ves todo el tramo una vez.'],
+    ['💪', 'Criterio de montaña', 'Desde el tramo 2: llevas fuerzas, agua y comida. El agua se rellena en los ríos; la comida se compra en refugios (1 ⚡). Cada 4 pasos fuera de refugio consumes 1 de cada una.'],
+    ['⛈️', 'Riesgo a tu decisión', 'Con tormenta puedes pisar cresta y nieve, pero cuesta más y puede haber un golpe que te quita fuerzas. Con más oficio, menos riesgo.'],
+    ['⛺', 'Vivac', 'Si terminas el día fuera de un refugio, duermes donde estás. Bosque, carpa, comida y agua hacen una buena noche; nieve o cresta con tormenta, una mala. «Armar vivac» suma preparación.'],
+    ['🚁', 'Evacuación', 'Con 0 fuerzas vuelves al último refugio, pierdes las provisiones que llevabas y descansas hasta mañana. Lo explorado no se pierde, ni tus metros, ni tu equipo.'],
+    ['📓', 'Oficio', 'Sube con salidas reales a cerro, caminatas, tramos completados y revisiones en la bitácora.'],
   ] },
   registro: { titulo: 'Registrar el día', items: [
     ['🙂', '¿Cómo amaneces?', 'Tu energía (1 a 5), la mano y cuánto dormiste. Sirve para sugerirte cuánto hacer hoy.'],

@@ -103,7 +103,28 @@ function expedicionVacia() {
   return {
     tramo: 1, tablero: null, pos: X.k(...X.INICIO), refugiosActivos: [], vistas: [], conocidas: [], gastado: 0,
     miradoresUsados: [], tramosHechos: [], inicioTramoFecha: hoy(), fragmentosRecogidos: [], primerPasoFecha: null,
+    fuerzas: 10, agua: 0, comida: 0, pasosJornada: 0, ultimoRefugio: X.k(...X.INICIO), bitacora: [], insignias: [],
+    descansoHasta: null, ultimaActividad: null, vivacArmado: null, dia: null,
   };
+}
+const criterio = () => (E.perfil.modoExpedicion || 'criterio') === 'criterio' && exp().tramo >= 2;
+const suave = () => E.perfil.consecuencias === 'suaves';
+const dano = n => (suave() ? Math.ceil(n / 2) : n);
+const nivelOficio = () => X.nivelOficio(X.puntosOficio(E), X.salidasReales(E));
+const eqPaso = () => (criterio() ? { ...equipoActivo(), carpa: true } : equipoActivo());
+const enRefugio = pos => refugiosDelTramo().has(pos) || pos === X.k(...X.INICIO);
+const INSIGNIAS = {
+  buenVivac: { icono: '🏕️', nombre: 'Buen vivac', texto: 'Tu primer vivac de buena calidad.' },
+  cumbreLimpia: { icono: '🗻', nombre: 'Cumbre limpia', texto: 'Llegaste a una meta con fuerzas y provisiones de sobra.' },
+  leisteCielo: { icono: '⛈️', nombre: 'Leíste el cielo', texto: 'Con tormenta avanzaste sin pisar terreno expuesto.' },
+  supisteVolver: { icono: '↩️', nombre: 'Supiste volver', texto: 'Volviste a un refugio con pocas fuerzas. Volver también es de montañista.' },
+  corajeCalibrado: { icono: '🦁', nombre: 'Coraje calibrado', texto: 'Hiciste algo que sentías muy difícil y resultó más llevadero.' },
+};
+function darInsignia(id) {
+  const x = exp();
+  if (x.insignias.includes(id)) return;
+  x.insignias.push(id);
+  setTimeout(() => toast(`${INSIGNIAS[id].icono} Insignia: ${INSIGNIAS[id].nombre}`), 3400);
 }
 const exp = () => (E.expedicion ||= expedicionVacia());
 
@@ -115,6 +136,7 @@ function asegurarTablero() {
 }
 
 const energiaDisp = () => X.energiaDisponible(L.destellosTotales(E), exp().gastado);
+const pesoMochila = () => (exp().agua || 0) + (exp().comida || 0);
 const equipoPropio = () => Object.entries(X.progresoEquipo(E)).filter(([, v]) => v.tiene).map(([id]) => id);
 const equipoActivo = () => Object.fromEntries(equipoPropio().map(id => [id, true]));
 const climaHoy = () => X.clima(exp().tramo, hoy());
@@ -133,7 +155,8 @@ function revelar(key) {
 
 function faltaMeta() {
   const x = exp();
-  return X.estimarFalta(asegurarTablero(), X.dek(x.pos), X.META, equipoActivo(), x.vistas, x.conocidas, climaHoy());
+  const estrecho = !!equipoActivo().brujula || nivelOficio() >= 2;
+  return X.rangoFalta(asegurarTablero(), X.dek(x.pos), X.META, eqPaso(), x.vistas, x.conocidas, climaHoy(), { estrecho });
 }
 
 function planificar(dest) {
@@ -144,7 +167,7 @@ function planificar(dest) {
   if (idx >= 0) { ui.ruta = ruta.slice(0, idx + 1); return; }
   if (dest === x.pos) { ui.ruta = []; return; }
   const vistas = new Set(x.vistas);
-  const eq = equipoActivo();
+  const eq = eqPaso();
   const cl = climaHoy();
   const desde = ruta.length ? ruta[ruta.length - 1] : x.pos;
   const opts = { conocidas: new Set(x.conocidas), clima: cl, permitida: n => vistas.has(n) };
@@ -164,19 +187,25 @@ function planificar(dest) {
 
 function costoRuta() {
   const x = exp();
-  const eq = equipoActivo();
+  const eq = eqPaso();
   const cl = climaHoy();
   const conocidas = new Set(x.conocidas);
-  let total = 0; let incierto = false; let primero = primerPasoHoy();
+  const crit = criterio();
+  let total = 0; let incierto = false; let primero = primerPasoHoy(); let riesgos = 0; let pMax = 0;
   for (const key of ui.ruta || []) {
     if (!x.vistas.includes(key)) { incierto = true; primero = false; continue; }
     const terr = x.tablero.celdas[key];
     let c = X.costo(terr, eq, { conocido: conocidas.has(key), clima: cl });
     if (primero && eq.compania && terr !== 'rio' && terr !== 'grieta') c = 0;
     primero = false;
+    if (crit) {
+      c += X.costoExtra({ peso: pesoMochila(), fuerzas: x.fuerzas, cl, terreno: terr });
+      const r = X.riesgoGolpe(cl, terr, nivelOficio());
+      if (r.p > 0) { riesgos++; pMax = Math.max(pMax, r.p); }
+    }
     total += c;
   }
-  return { total, incierto };
+  return { total, incierto, riesgos, pMax };
 }
 
 function recogerFragmento(key) {
@@ -210,7 +239,7 @@ function completarTramo() {
 function nuevoTramo() {
   const x = exp();
   x.tramo++;
-  Object.assign(x, { tablero: null, pos: X.k(...X.INICIO), refugiosActivos: [], vistas: [], conocidas: [], inicioTramoFecha: hoy() });
+  Object.assign(x, { tablero: null, pos: X.k(...X.INICIO), refugiosActivos: [], vistas: [], conocidas: [], inicioTramoFecha: hoy(), fuerzas: 10, pasosJornada: 0, ultimoRefugio: X.k(...X.INICIO), vivacArmado: null, descansoHasta: null });
   asegurarTablero();
 }
 
@@ -219,13 +248,18 @@ async function avanzar() {
   const x = exp();
   const t = x.tablero;
   const refugios = refugiosDelTramo();
-  const eq = equipoActivo();
+  const eq = eqPaso();
   const cl = climaHoy();
+  const crit = criterio();
+  if (crit && x.descansoHasta && hoy() < x.descansoHasta) { ui.ruta = []; toast('Estás recuperándote después de la evacuación. Mañana puedes volver a salir.'); render(); return; }
   ui.animando = true;
   let fragmento = null;
+  if (!x.dia || x.dia.fecha !== hoy()) x.dia = { fecha: hoy(), pasos: 0, expuestas: 0 };
   while (ui.ruta.length) {
     const dest = ui.ruta[0];
-    const r = X.evaluarPaso(t, dest, { equipo: eq, conocidas: new Set(x.conocidas), cl, energia: energiaDisp(), primerPasoDelDia: primerPasoHoy() });
+    const terrDest = t.celdas[dest];
+    const extra = crit && x.vistas.includes(dest) ? X.costoExtra({ peso: pesoMochila(), fuerzas: x.fuerzas, cl, terreno: terrDest }) : 0;
+    const r = X.evaluarPaso(t, dest, { equipo: eq, conocidas: new Set(x.conocidas), cl, energia: Math.max(0, energiaDisp() - extra), primerPasoDelDia: primerPasoHoy() });
     if (!r.ok) {
       ui.ruta = [];
       revelar(dest);
@@ -236,28 +270,94 @@ async function avanzar() {
       break;
     }
     ui.ruta.shift();
-    x.gastado += r.costo;
+    x.gastado += r.costo + extra;
     x.pos = dest;
     x.primerPasoFecha = hoy();
+    x.dia.pasos++;
+    if (X.TERRENOS[terrDest].expuesta) x.dia.expuestas++;
     if (!x.conocidas.includes(dest)) x.conocidas.push(dest);
     revelar(dest);
     fragmento = recogerFragmento(dest) || fragmento;
+    if (crit) {
+      // agua: se rellena al pisar o pasar junto a un río
+      if (terrDest === 'rio' || X.vecinos(...X.dek(dest)).some(p => t.celdas[X.k(...p)] === 'rio')) {
+        if (x.agua < X.MAX_RACION) toast('💧 Rellenaste agua en el río.');
+        x.agua = X.MAX_RACION;
+      }
+      // consumo por jornada de marcha
+      if (!refugios.has(dest)) {
+        x.pasosJornada = (x.pasosJornada || 0) + 1;
+        if (x.pasosJornada % X.PASOS_POR_JORNADA === 0) {
+          if (x.agua > 0) x.agua--; else { x.fuerzas -= dano(2); toast('💧 Sin agua: pierdes fuerzas.'); }
+          if (x.comida > 0) x.comida--; else { x.fuerzas -= dano(1); toast('🍫 Sin comida: pierdes fuerzas.'); }
+        }
+      }
+      // riesgo del clima en terreno expuesto
+      const g = X.riesgoGolpe(cl, terrDest, nivelOficio());
+      if (X.hayGolpe(hoy(), dest, g.p)) {
+        x.fuerzas -= dano(g.dano);
+        ui.ruta = [];
+        ui.ofertaBitacora = 'golpe';
+        toast(`${cl.tipo === 'tormenta' ? '⛈️' : '🌬️'} Un golpe de ${cl.tipo}: pierdes ${dano(g.dano)} de fuerzas y te detienes.`);
+      }
+      if (x.fuerzas <= 0) { evacuar(); ui.animando = false; await guardar(); render(); return; }
+    }
     render();
     await esperar(240);
+    if (refugios.has(dest)) {
+      if (crit && x.refugiosActivos.includes(dest) && x.fuerzas <= 4) darInsignia('supisteVolver');
+      if (crit) { x.fuerzas = 10; x.pasosJornada = 0; }
+      x.ultimoRefugio = dest;
+    }
     if (refugios.has(dest) && !x.refugiosActivos.includes(dest)) {
       x.refugiosActivos.push(dest);
-      if (dest === X.k(...X.META)) { completarTramo(); ui.animando = false; await guardar(); render(); return; }
-      toast('🏠 ¡Refugio alcanzado! Vas bien encaminado.');
+      if (dest === X.k(...X.META)) {
+        if (crit && x.fuerzas >= 7 && pesoMochila() >= 1) darInsignia('cumbreLimpia');
+        completarTramo(); ui.animando = false; await guardar(); render(); return;
+      }
+      toast(crit ? '🏠 ¡Refugio! Recuperas fuerzas y puedes abastecerte.' : '🏠 ¡Refugio alcanzado! Vas bien encaminado.');
     }
   }
+  if (crit && cl.tipo === 'tormenta' && x.dia.pasos >= 3 && x.dia.expuestas === 0) darInsignia('leisteCielo');
   ui.animando = false;
   if (fragmento && !ui.sheet) ui.sheet = { tipo: 'fragmento', id: fragmento };
   await guardar();
   render();
 }
 
+function evacuar() {
+  const x = exp();
+  Object.assign(x, { pos: x.ultimoRefugio || X.k(...X.INICIO), fuerzas: 5, agua: 0, comida: 0, pasosJornada: 0, vivacArmado: null, descansoHasta: L.sumarDias(hoy(), 1) });
+  ui.ruta = [];
+  ui.sheet = { tipo: 'evacuacion' };
+}
+
+// La noche fuera de un refugio se resuelve la siguiente vez que vuelves en otro día (solo una noche).
+function resolverNoche() {
+  const x = exp();
+  const ultima = x.ultimaActividad;
+  x.ultimaActividad = hoy();
+  if (!criterio() || !ultima || ultima >= hoy() || enRefugio(x.pos)) { x.vivacArmado = null; return; }
+  const armado = x.vivacArmado && x.vivacArmado.pos === x.pos;
+  const cl = X.clima(x.tramo, ultima);
+  let q = X.calidadVivac({ terreno: x.tablero.celdas[x.pos], cl, carpa: equipoActivo().carpa, nivel: nivelOficio(), comida: x.comida, agua: x.agua });
+  if (q === null) q = -3;
+  if (armado) q += 1;
+  let r = X.resultadoVivac(q);
+  if (r.tipo === 'bueno' && (x.agua < 1 || x.comida < 1)) r = X.resultadoVivac(1);
+  if (r.tipo === 'bueno') { if (x.fuerzas < 7) x.fuerzas++; darInsignia('buenVivac'); }
+  else x.fuerzas -= dano(-r.fuerzas);
+  x.agua = Math.max(0, x.agua + r.agua);
+  x.comida = Math.max(0, x.comida + r.comida);
+  x.vivacArmado = null;
+  ui.sheet = { tipo: 'noche', r, q, armado, clima: cl.tipo };
+  if (r.tipo === 'malo') ui.ofertaBitacora = 'noche';
+  if (x.fuerzas <= 0) evacuar();
+}
+
 async function alVolverAlMapa() {
   asegurarTablero();
+  if (!ui.sheet) resolverNoche();
   await guardar();
   ui.centrar = true;
   render();
@@ -365,7 +465,7 @@ function textoClima(cl) {
     despejado: '☀️ Hoy despejado',
     viento: '🌬️ Hoy viento: la cresta 🏔️ cuesta 1 ⚡ más',
     niebla: '🌫️ Hoy niebla: ves menos a tu alrededor',
-    tormenta: equipoActivo().carpa ? '⛈️ Hoy tormenta, pero tu ⛺ carpa te deja seguir' : '⛈️ Hoy tormenta: no se puede pisar cresta 🏔️ ni nieve ❄️',
+    tormenta: criterio() ? '⛈️ Hoy tormenta: pisar cresta 🏔️ o nieve ❄️ es tu decisión (más caro y con riesgo)' : equipoActivo().carpa ? '⛈️ Hoy tormenta, pero tu ⛺ carpa te deja seguir' : '⛈️ Hoy tormenta: no se puede pisar cresta 🏔️ ni nieve ❄️',
   }[cl.tipo];
 }
 
@@ -390,7 +490,7 @@ function vistaTablero() {
       const terr = t.celdas[key];
       let clase = visto ? `t-${terr}` : 'niebla';
       if (visto && conocidas.has(key)) clase += ' conocida';
-      if (visto && cl.tipo === 'tormenta' && !eq.carpa && X.TERRENOS[terr].expuesta) clase += ' cerrada';
+      if (visto && cl.tipo === 'tormenta' && (criterio() || !eq.carpa) && X.TERRENOS[terr].expuesta) clase += criterio() ? ' riesgo' : ' cerrada';
       if (enRuta.has(key)) clase += ' en-ruta';
       if (ui.seleccion === key) clase += ' sel';
       let icono = '';
@@ -417,11 +517,17 @@ function bandaCelda(key) {
   if (!x.vistas.includes(key)) return '🌫️ Niebla: sabrás qué hay al acercarte. Puedes trazar hasta aquí si está al lado de lo que ya ves.';
   const terr = x.tablero.celdas[key];
   const T = X.TERRENOS[terr];
-  const c = X.costo(terr, equipoActivo(), { conocido: x.conocidas.includes(key), clima: climaHoy() });
+  const c = X.costo(terr, eqPaso(), { conocido: x.conocidas.includes(key), clima: climaHoy() });
   const partes = [`${T.icono || '🟫'} ${T.nombre}${x.conocidas.includes(key) ? ' (ya pisada)' : ''}`];
   if (isFinite(c)) partes.push(`${c} ⚡`);
   else if (climaHoy().tipo === 'tormenta' && T.expuesta) partes.push('cerrada hoy por tormenta');
   else partes.push(terr === 'rio' ? 'necesitas ➰ cuerda' : terr === 'grieta' ? 'necesitas ⛏️ piolet' : 'no se puede pasar');
+  if (T.expuesta) partes.push('expuesta');
+  if (criterio()) {
+    const g = X.riesgoGolpe(climaHoy(), terr, nivelOficio());
+    if (g.p > 0) partes.push(`riesgo de golpe ${equipoActivo().radio ? Math.round(g.p * 100) + ' %' : X.etiquetaRiesgo(g.p)}`);
+    if (!refugiosDelTramo().has(key)) partes.push(X.pronosticoVivac(X.calidadVivac({ terreno: terr, cl: climaHoy(), carpa: equipoActivo().carpa, nivel: nivelOficio(), comida: x.comida, agua: x.agua }), nivelOficio()).replace('.', '').replace(/^Probablemente/, 'Vivac aquí: probablemente').replace(/^Aquí no se puede armar un vivac/, 'Sin vivac posible'));
+  }
   if (key === X.k(...X.META)) partes.push(x.tablero.cumbre ? 'la cumbre: meta del tramo' : 'el campamento: meta del tramo');
   else if (refugiosDelTramo().has(key)) partes.push('refugio');
   return partes.join(' · ');
@@ -444,6 +550,14 @@ function banners(f) {
   return out.slice(0, 2).join('');
 }
 
+const textoFalta = f => (!isFinite(f.max) ? '?' : f.min === f.max ? `~${f.min}` : `${f.min}–${f.max}`);
+
+function estadoCriterio() {
+  const x = exp();
+  const lleva = pesoMochila();
+  return `<span class="estado-criterio">💪 <strong>${x.fuerzas}</strong>/10 · 💧 ${x.agua} · 🍫 ${x.comida}${lleva >= X.PESO_PESADO ? ' · ⚖️ pesada' : ''} · 🧭 ${X.NIVELES_OFICIO[nivelOficio()]}</span>`;
+}
+
 function vistaSendero() {
   const x = exp();
   const t = asegurarTablero();
@@ -460,6 +574,7 @@ function vistaSendero() {
     panel = `<div class="panel">
       <p class="panel-estado"><span>Camino: <strong>${cr.total}${cr.incierto ? '+?' : ''} ⚡</strong></span><span>Tienes ${disp} ⚡</span></p>
       ${!alcanza ? `<p class="banda">No te alcanza para todo: caminarás hasta donde llegue tu energía.</p>` : ''}
+      ${cr.riesgos ? `<p class="banda aviso-riesgo">⚠️ ${cr.riesgos} ${cr.riesgos === 1 ? 'casilla' : 'casillas'} con riesgo de golpe (${equipoActivo().radio ? Math.round(cr.pMax * 100) + ' %' : X.etiquetaRiesgo(cr.pMax)}). Es tu decisión.</p>` : ''}
       ${ui.seleccion ? `<p class="banda">${esc(bandaCelda(ui.seleccion))}</p>` : ''}
       <div class="fila3">
         <button class="btn" data-a="deshacerPaso">↩︎ Deshacer</button>
@@ -471,11 +586,15 @@ function vistaSendero() {
     let guia;
     if (!d.energia && disp === 0) guia = 'Empieza registrando tu día con ＋: cada cosa que hagas te da ⚡ para caminar.';
     else if (disp === 0) guia = 'Sin energía por ahora. Lo que registres con ＋ se vuelve ⚡ para caminar.';
-    else if (isFinite(falta) && falta <= disp) guia = `¡Te alcanza para llegar! Al ${t.cumbre ? '🗻' : '⛺'} faltan ~${falta} ⚡ y tienes ${disp}. Toca casillas para trazar tu camino.`;
-    else guia = `Toca una casilla para trazar tu camino. Al ${t.cumbre ? '🗻' : '⛺'} faltan ~${falta} ⚡ y tienes ${disp}.`;
+    else if (falta.max <= disp) guia = `¡Te alcanza para llegar! Al ${t.cumbre ? '🗻' : '⛺'} faltan ${textoFalta(falta)} ⚡ y tienes ${disp}.`;
+    else if (falta.min <= disp) guia = `Quizás te alcance: faltan ${textoFalta(falta)} ⚡ y tienes ${disp}. La niebla decide.`;
+    else guia = `Toca una casilla para trazar tu camino. Al ${t.cumbre ? '🗻' : '⛺'} faltan ${textoFalta(falta)} ⚡ y tienes ${disp}.`;
     panel = `<div class="dock-col">
       ${ui.seleccion ? `<p class="pildora">${esc(bandaCelda(ui.seleccion))}</p>` : ''}
       <p class="pildora guia">${esc(guia)}</p>
+      ${ui.ofertaBitacora ? `<button class="btn ancho" data-a="abrirSheet" data-tipo="bitacora">📓 Anotar en la bitácora (suma oficio)</button>` : ''}
+      ${criterio() ? (enRefugio(x.pos) ? `<button class="btn ancho" data-a="abrirSheet" data-tipo="abastecer">🎒 Abastecerte · 💧 ${x.agua} · 🍫 ${x.comida}</button>`
+        : `<button class="btn ancho ${x.vivacArmado?.pos === x.pos ? 'activo' : ''}" data-a="armarVivac">${x.vivacArmado?.pos === x.pos ? '✓ Vivac armado aquí' : '⛺ Armar vivac aquí'} · ${esc(X.pronosticoVivac(X.calidadVivac({ terreno: t.celdas[x.pos], cl: climaHoy(), carpa: equipoActivo().carpa, nivel: nivelOficio(), comida: x.comida, agua: x.agua }) === null ? null : X.calidadVivac({ terreno: t.celdas[x.pos], cl: climaHoy(), carpa: equipoActivo().carpa, nivel: nivelOficio(), comida: x.comida, agua: x.agua }) + 1, nivelOficio()))}</button>`) : ''}
       <div class="dock-fila">
         <button class="dock-btn" data-a="abrirSheet" data-tipo="estaSemana">📌<span>Esta semana</span></button>
         <button class="fab" data-a="abrirRegistro" aria-label="Registrar lo de hoy">＋</button>
@@ -487,11 +606,11 @@ function vistaSendero() {
   <div class="hud" role="status">
     <div class="hud-item" aria-label="Altitud"><span class="hud-ic">⛰️</span><strong>${fmtNum(p.altitud)} m</strong></div>
     <div class="hud-item" aria-label="Energía para caminar"><span class="hud-ic">⚡</span><strong>${disp}</strong></div>
-    <div class="hud-item hud-camp" aria-label="Lo que falta para la meta del tramo"><span class="hud-ic">${t.cumbre ? '🗻' : '⛺'}</span><span>faltan ~${isFinite(falta) ? falta : '?'} ⚡</span></div>
+    <div class="hud-item hud-camp" aria-label="Lo que falta para la meta del tramo"><span class="hud-ic">${t.cumbre ? '🗻' : '⛺'}</span><span>${textoFalta(falta)} ⚡</span></div>
   </div>
   <main class="sendero ${ui.ruta?.length ? 'jugando' : ''}">
     ${ui.ruta?.length ? '' : banners(hoy())}
-    <p class="parte">${esc(titulo)} · ${esc(textoClima(climaHoy()))}${manana ? ` · 📻 mañana: ${esc({ despejado: 'despejado', viento: 'viento', niebla: 'niebla', tormenta: 'tormenta' }[manana])}` : ''}</p>
+    <p class="parte">${criterio() ? estadoCriterio() : ''}${esc(titulo)} · ${esc(textoClima(climaHoy()))}${manana ? ` · 📻 mañana: ${esc({ despejado: 'despejado', viento: 'viento', niebla: 'niebla', tormenta: 'tormenta' }[manana])}` : ''}</p>
     <div class="lienzo b-${p.bioma.id}">${vistaTablero()}</div>
   </main>
   <div class="dock">${panel}</div>`;
@@ -547,6 +666,23 @@ function fichaCircuito(f) {
     ${n ? `<span class="insignia">${n}</span>` : '<span class="mas-destellos">+1✦</span>'}</button>`;
 }
 
+function tresDiasAlgo(f) {
+  return [0, 1, 2].every(i => ['algo', 'si'].includes(E.dias[L.sumarDias(f, -i)]?.dureza));
+}
+
+function bloqueNoche(f) {
+  const d = diaDe(f);
+  return `<h4 class="paso-titulo">3 · ¿Cómo estuvo tu día? <span class="suave">ánimo, no energía</span></h4>
+    <div class="amanezco">
+      <p class="etiqueta">Ánimo del día</p>
+      <div class="fila5">${[['1', '😞'], ['2', '😕'], ['3', '😐'], ['4', '🙂'], ['5', '😄']].map(([v, ic]) => `<button class="btn cuadrado energia ${d.animo === Number(v) ? 'activo' : ''}" data-a="noche" data-k="animo" data-v="${v}" aria-label="Ánimo ${v}"><span>${ic}</span><small>${v}</small></button>`).join('')}</div>
+      <p class="etiqueta">¿Hoy te dijiste algo que no le dirías a un amigo en tu situación?</p>
+      <div class="fila3">${[['no', 'No'], ['algo', 'Algo parecido'], ['si', 'Sí']].map(([v, t]) => `<button class="btn ${d.dureza === v ? 'activo' : ''}" data-a="noche" data-k="dureza" data-v="${v}">${t}</button>`).join('')}</div>
+      ${d.dureza === 'si' || tresDiasAlgo(f) ? '<button class="btn ancho" data-a="abrirSheet" data-tipo="reparar">🩹 ¿Lo reparamos? (3 preguntas y ahí termina)</button>' : ''}
+      <input class="campo" data-campo="animoNota" data-f="${f}" value="${esc(d.animoNota || '')}" placeholder="¿Qué influyó? (opcional)">
+    </div>`;
+}
+
 function vistaRegistro() {
   const f = fechaRegistro();
   const esHoy = f === hoy();
@@ -559,7 +695,8 @@ function vistaRegistro() {
     ${bloqueAmanezco(f)}
     <h4 class="paso-titulo">2 · ¿Qué hiciste ${esHoy ? 'hoy' : 'ese día'}? <span class="suave">toca lo que hiciste</span></h4>
     <div class="fichas">${fichas.map(t => ficha(t, f)).join('')}</div>
-    <h4 class="paso-titulo">3 · Para mañana <span class="suave">opcional</span></h4>
+    ${(!esHoy || new Date().getHours() >= 17) ? bloqueNoche(f) : ''}
+    <h4 class="paso-titulo">${(!esHoy || new Date().getHours() >= 17) ? '4' : '3'} · Para mañana <span class="suave">opcional</span></h4>
     <div class="fila2 manana">
       <button class="btn con-sub ${d.manana?.cerro ? 'activo' : ''}" data-a="manana" data-k="cerro">⛰️ Cerro mañana<small>hoy descansar cuenta</small></button>
       <button class="btn con-sub ${d.manana?.importante ? 'activo' : ''}" data-a="manana" data-k="importante">⭐ Día importante<small>dormir temprano</small></button>
@@ -625,6 +762,10 @@ function vistaCierre() {
       <h3>😮 Me la quitó</h3>
       <input class="campo" data-campo="energiaMenos" value="${esc(sem.energiaMenos?.texto || '')}" placeholder="Actividad">
       ${etiq('energiaMenos')}
+      <h3>🔍 ¿Notaste alguna de estas formas de hablarte? <span class="suave">opcional · sin puntaje</span></h3>
+      <div class="chips">${D.PATRONES.map(p => `<button class="chip ${(sem.patrones || []).includes(p.id) ? 'hecho' : ''}" data-a="patron" data-id="${p.id}" title="${esc(p.ejemplo)}">${esc(p.nombre)}</button>`).join('')}</div>
+      <details><summary>Ver ejemplos</summary><ul class="lista">${D.PATRONES.map(p => `<li><span><strong>${esc(p.nombre)}:</strong> ${esc(p.ejemplo)}</span></li>`).join('')}</ul></details>
+      ${durezaSemana(id)}
       <h3>🍽️ Menú de esta semana <span class="suave">3 a 5</span></h3>
       <div class="chips">${FICHAS_ORDEN.map(t => `<button class="chip ${(sem.menu || []).includes(t) ? 'hecho' : ''}" data-a="menu" data-tipo="${t}">${D.FICHAS[t].icono} ${esc(D.FICHAS[t].corto)}</button>`).join('')}</div>
       <h3>🔁 Si-entonces</h3>
@@ -645,6 +786,15 @@ function vistaCierre() {
     <button class="btn ancho" data-a="toggleOpcionales">${ui.verOpcionales ? 'Ocultar extras' : '＋ Logro, energía, menú y si-entonces'}</button>
     ${ui.verOpcionales ? opcionales : ''}
     <div class="pegado"><button class="btn primario ancho" data-a="cerrarSemana">${sem.cerrada ? 'Guardar cambios' : 'Cerrar semana'}</button></div>`;
+}
+
+function durezaSemana(id) {
+  let n = 0;
+  for (const f of L.diasDeSemanaId(id)) if (['algo', 'si', 'poco', 'bastante'].includes(E.dias[f]?.dureza)) n++;
+  const sem = E.semanas[id] || {};
+  return `${n ? `<p class="suave">Esta semana lo notaste ${n} ${n === 1 ? 'día' : 'días'}. Darte cuenta a tiempo es justamente el trabajo.</p>` : ''}
+    <label class="etiqueta" for="tratoJusto">¿En qué momento te trataste con trato justo esta semana?</label>
+    <input class="campo" data-campo="tratoJusto" id="tratoJusto" value="${esc(sem.tratoJusto || '')}" placeholder="Opcional">`;
 }
 
 function vistaProgreso() {
@@ -721,7 +871,7 @@ function vistaPlanes(cab) {
 function vistaMochila() {
   const items = [
     ['equipo', '🎒', 'Equipo'], ['logros', '🏆', 'Logros'], ['escaleras', '🧗', 'Escaleras'], ['siEntonces', '🔁', 'Si-entonces'],
-    ['explorar', '🔎', 'Explorar caminos'], ['linkedin', '💼', 'LinkedIn'], ['cursos', '🎓', 'Cursos'],
+    ['bitacora', '📓', 'Bitácora y oficio'], ['explorar', '🔎', 'Explorar caminos'], ['linkedin', '💼', 'LinkedIn'], ['cursos', '🎓', 'Cursos'],
     ['reparaciones', '🩹', 'Reparar'], ['recuerdos', '🧭', 'Recuerdos'], ['respaldo', '💾', 'Respaldo'],
     ['ajustes', '⚙️', 'Ajustes'], ['teoria', '🔬', 'Por qué funciona'],
   ];
@@ -789,6 +939,23 @@ function vistaPensar() {
     ${mias.length ? mias.slice(0, 20).map(r => { const p = lista.find(x => x.id === r.preguntaId); return `<details class="tarjeta"><summary>${esc(fmtDia(r.fecha))} · ${esc((p?.texto || r.pregunta || '').slice(0, 70))}…</summary><p class="pregunta">${esc(p?.texto || r.pregunta || '')}</p><p>${esc(r.texto)}</p><button class="btn chico-btn" data-a="repensar" data-id="${r.preguntaId}">🔁 Volver a pensarla</button></details>`; }).join('') : '<p class="suave">Todavía no hay respuestas.</p>'}`;
 }
 
+function seccionCoraje() {
+  const lista = E.coraje || [];
+  const pend = lista.filter(c => !c.hecho);
+  const hechas = lista.filter(c => c.hecho);
+  const prom = k => (hechas.reduce((a, c) => a + c[k], 0) / hechas.length).toFixed(1);
+  return `<section class="tarjeta coraje"><h3>🦁 Decisiones de coraje</h3>
+    <p class="suave">Algo que eres capaz de hacer pero no terminas de decidir por falta de confianza. No es arriesgarse a lo loco.</p>
+    ${pend.map(c => `<div class="dim"><p>${esc(c.texto)} <span class="suave">· lo sientes ${c.sentido}/5</span></p><button class="btn chico-btn" data-a="corajeHecho" data-id="${c.id}">✓ Lo hice</button></div>`).join('')}
+    ${hechas.length ? `<p>En ${hechas.length} ${hechas.length === 1 ? 'decisión hecha' : 'decisiones hechas'}: antes lo sentiste en promedio <strong>${prom('sentido')}</strong>/5 y en la práctica fue <strong>${prom('resultado')}</strong>/5. ¿Qué te dice eso?</p>` : ''}
+    <details><summary>➕ Anotar una decisión</summary>
+      <input class="campo" id="corajeTexto" placeholder="Ej.: proponerle una salida a alguien del club">
+      <p class="etiqueta">¿Qué tan difícil lo sientes hoy?</p>
+      <div class="fila5">${[1, 2, 3, 4, 5].map(v => `<button class="btn cuadrado ${ui.corajeSentido === v ? 'activo' : ''}" data-a="corajeSentido" data-v="${v}">${v}</button>`).join('')}</div>
+      <button class="btn ancho" data-a="agregarCoraje">Anotar</button></details>
+  </section>`;
+}
+
 function vistaMirarme() {
   const temas = [...C.TEMAS_INTROSPECCION, ...(E.temasPropios || [])];
   const abierto = ui.temaAbierto;
@@ -796,6 +963,7 @@ function vistaMirarme() {
   return `
     <div class="tarjeta-cab"><h2>💭 Mirarme</h2>${botonAyuda('mirarme')}</div>
     <p class="suave">🔒 Solo en tu teléfono. Sin puntaje ni análisis. Si una pregunta te deja peor, para ahí.</p>
+    ${seccionCoraje()}
     ${temas.map(t => {
       const n = entradas.filter(e => e.temaId === t.id).length;
       if (abierto !== t.id) return `<button class="btn ancho izq tema-btn" data-a="abrirTema" data-id="${t.id}">${esc(t.nombre)} ${n ? `<span class="suave">· ${n}</span>` : ''} ›</button>`;
@@ -813,6 +981,22 @@ function vistaMirarme() {
       <input class="campo" id="temaNombre" placeholder="Nombre del tema">
       <textarea class="campo" id="temaPreguntas" placeholder="Tus preguntas, una por línea"></textarea>
       <button class="btn ancho" data-a="agregarTema">Agregar tema</button></details>`;
+}
+
+function vistaBitacora() {
+  const x = exp();
+  const pts = X.puntosOficio(E);
+  const nv = nivelOficio();
+  return `<main class="pantalla con-nav">${cabeceraPagina('Bitácora y oficio')}
+    <section class="tarjeta"><h3>🧭 Oficio: ${X.NIVELES_OFICIO[nv]}</h3>
+      <p class="suave">${pts} puntos · cada nivel son 6. Suman: salidas a cerro reales (×2), caminatas largas (×1), tramos completados y revisiones de la bitácora (máximo 6). Andinista exige además 4 salidas reales (llevas ${X.salidasReales(E)}).</p>
+      <p class="suave">Más oficio = menos riesgo con tormenta, vivacs mejores y estimaciones más precisas.</p></section>
+    <h3>Insignias</h3>
+    <div class="mosaico">${Object.entries(INSIGNIAS).map(([id, i]) => `<div class="tesela ${x.insignias.includes(id) ? '' : 'apagada'}"><span class="tesela-ic">${i.icono}</span><span>${esc(i.nombre)}</span><span class="suave">${esc(i.texto)}</span></div>`).join('')}</div>
+    <h3>Revisiones</h3>
+    ${x.bitacora.length ? [...x.bitacora].reverse().map(b => `<details class="tarjeta"><summary>${esc(fmtDia(b.fecha))} · ${esc(b.motivo)}</summary><p><strong>Vi:</strong> ${esc(b.vi)}</p><p><strong>Decidí:</strong> ${esc(b.decidi)}</p><p><strong>Salió bien:</strong> ${esc(b.bien)}</p><p><strong>Haría distinto:</strong> ${esc(b.distinto)}</p></details>`).join('') : '<p class="suave">Todavía no hay revisiones.</p>'}
+    <button class="btn ancho" data-a="abrirSheet" data-tipo="bitacora">📓 Nueva revisión</button>
+  </main>`;
 }
 
 function vistaExplorar() {
@@ -858,6 +1042,12 @@ function vistaAjustes() {
         <button class="btn cuadrado" data-a="ajusteAldea" data-d="1" aria-label="Aldea siguiente">›</button>
       </div>
       <button class="btn ancho ${E.perfil.temporadaSinLectura ? 'activo' : ''}" data-a="ajusteSinLectura">${E.perfil.temporadaSinLectura ? '✓ ' : ''}Temporada sin lectura</button>
+    </section>
+    <section class="tarjeta">
+      <h3>🧗 Expedición</h3>
+      <div class="fila2">${[['criterio', 'Criterio de montaña'], ['simple', 'Simple']].map(([v, t]) => `<button class="btn ${(E.perfil.modoExpedicion || 'criterio') === v ? 'activo' : ''}" data-a="ajusteModo" data-v="${v}">${t}</button>`).join('')}</div>
+      <p class="suave">Criterio de montaña (desde el tramo 2): fuerzas, agua y comida, vivac y riesgo de clima a tu decisión.</p>
+      <div class="fila2">${[['realistas', 'Consecuencias realistas'], ['suaves', 'Consecuencias suaves']].map(([v, t]) => `<button class="btn ${(E.perfil.consecuencias || 'realistas') === v ? 'activo' : ''}" data-a="ajusteConsecuencias" data-v="${v}">${t}</button>`).join('')}</div>
     </section>
     <section class="tarjeta">
       <h3>🌗 Tema</h3>
@@ -1004,6 +1194,37 @@ function vistaSheet() {
       <h3>${esc(p.tema)}</h3><p>📖 ${esc(p.texto)}</p><p>${p.libre ? '🎯' : '🎬'} ${esc(p.obra)}</p><p class="pregunta">${esc(p.preguntaBloque || BLOQUES_TODOS[p.bloque]?.pregunta || '')}</p>
       ${p.fuente ? `<p><a class="enlace-ext" href="${esc(p.fuente)}" target="_blank" rel="noopener">📎 Fuente</a></p>` : ''}
       ${p.libre ? `<button class="btn ${E.aldeas[s.id] ? '' : 'primario'} ancho" data-a="toggleLibre" data-id="${s.id}">${E.aldeas[s.id] ? '↩︎ Marcar como pendiente' : '✓ La hice · +2 ✦'}</button>` : E.perfil.aldeaActual === s.id ? '<p class="suave">Es tu aldea en curso.</p>' : `<button class="btn primario ancho" data-a="fijarAldea" data-id="${s.id}">Fijar como aldea en curso</button>`}`;
+  } else if (s.tipo === 'abastecer') {
+    const x = exp();
+    cuerpo = `<h3>🎒 Abastecerte</h3><p class="suave">El agua del refugio es gratis (y se rellena en los ríos). La comida cuesta 1 ⚡ por ración. Con 5 o más raciones la mochila pesa: +1 ⚡ por paso.</p>
+      <div class="selector"><button class="btn cuadrado" data-a="racion" data-k="agua" data-d="-1">−</button><div class="selector-centro"><strong>💧 Agua: ${x.agua}/${X.MAX_RACION}</strong><span class="suave">gratis aquí</span></div><button class="btn cuadrado" data-a="racion" data-k="agua" data-d="1">＋</button></div>
+      <div class="selector"><button class="btn cuadrado" data-a="racion" data-k="comida" data-d="-1">−</button><div class="selector-centro"><strong>🍫 Comida: ${x.comida}/${X.MAX_RACION}</strong><span class="suave">1 ⚡ cada una · tienes ${energiaDisp()} ⚡</span></div><button class="btn cuadrado" data-a="racion" data-k="comida" data-d="1">＋</button></div>
+      <p class="${pesoMochila() >= X.PESO_PESADO ? 'aviso-riesgo' : 'suave'}">Peso: ${pesoMochila()} ${pesoMochila() >= X.PESO_PESADO ? '· ⚖️ pesada: +1 ⚡ por paso' : ''}</p>
+      <p class="suave">Cada ${X.PASOS_POR_JORNADA} pasos fuera de un refugio consumes 1 💧 y 1 🍫.</p>
+      <button class="btn primario ancho" data-a="cerrarSheet">Listo</button>`;
+  } else if (s.tipo === 'noche') {
+    const ic = { bueno: '🌌', duro: '🥶', malo: '🌧️' }[s.r.tipo];
+    cuerpo = `<div class="fragmento"><span class="frag-ic">${ic}</span><h3>${esc(s.r.nombre)}</h3>
+      <p>${s.armado ? 'Armaste el vivac con calma.' : 'Pasaste la noche donde quedaste, sin preparar el vivac.'} Clima de la noche: ${esc(s.clima)}.</p>
+      <p>${s.r.tipo === 'bueno' ? 'Buen reparo y provisiones: despiertas con algo más de fuerza.' : s.r.tipo === 'duro' ? 'Dormiste poco y frío: −1 fuerza y −1 comida.' : 'Mala noche: −3 fuerzas, −1 agua y −1 comida.'}</p>
+      ${estadoCriterio()}</div>
+      ${s.r.tipo !== 'bueno' ? '<button class="btn ancho" data-a="abrirSheet" data-tipo="bitacora">📓 ¿Qué aprendiste? (bitácora)</button>' : ''}
+      <button class="btn primario ancho" data-a="cerrarSheet">Seguir</button>`;
+  } else if (s.tipo === 'evacuacion') {
+    cuerpo = `<div class="fragmento"><span class="frag-ic">🚁</span><h3>Evacuación</h3>
+      <p>Te quedaste sin fuerzas. Te ayudaron a bajar al último refugio: perdiste las provisiones que llevabas y hoy toca recuperarte. Lo que exploraste sigue en el mapa.</p>
+      <p class="suave">Mañana puedes volver a salir.</p></div>
+      <button class="btn ancho" data-a="abrirSheet" data-tipo="bitacora">📓 Revisar qué pasó (bitácora)</button>
+      <button class="btn primario ancho" data-a="cerrarSheet">Entendido</button>`;
+  } else if (s.tipo === 'bitacora') {
+    cuerpo = `<h3>📓 Bitácora de criterio</h3><p class="suave">Como la revisión que hacen los equipos de montaña después de una salida. Suma oficio (1 por día).</p>
+      ${[['b1', '¿Qué viste? (terreno, clima, tus fuerzas)'], ['b2', '¿Qué decidiste y por qué?'], ['b3', '¿Qué salió bien?'], ['b4', '¿Qué harías distinto?']].map(([id, t]) => `<label class="etiqueta" for="${id}">${t}</label><textarea class="campo" id="${id}"></textarea>`).join('')}
+      <button class="btn primario ancho" data-a="guardarBitacora">Guardar</button>`;
+  } else if (s.tipo === 'corajeHecho') {
+    const c = (E.coraje || []).find(x => x.id === s.id);
+    cuerpo = `<h3>🦁 ${esc(c.texto)}</h3><p>Antes lo sentiste ${c.sentido} de 5 de difícil. ¿Cómo fue en la práctica?</p>
+      <div class="fila5">${[1, 2, 3, 4, 5].map(v => `<button class="btn cuadrado" data-a="corajeResultado" data-id="${c.id}" data-v="${v}">${v}</button>`).join('')}</div>
+      <p class="suave">1 = mucho más fácil de lo que pensaba · 5 = tan difícil como lo sentía o más.</p>`;
   } else if (s.tipo === 'tramoCompleto') {
     cuerpo = `<div class="fragmento"><span class="frag-ic">${s.cumbre ? '🗻' : '⛺'}</span><h3>${s.cumbre ? 'Cumbre ' + esc(X.nombreCumbre(s.tramo)) : 'Campamento ' + s.tramo}</h3>
       <p>Este tramo lo subiste con:</p>${s.resumen.length ? `<ul class="resumen">${s.resumen.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '<p class="suave">tu energía guardada</p>'}
@@ -1050,7 +1271,7 @@ function render() {
   if (!E.meta.configurado) html = vistaOnboarding() + vistaSheet();
   else if (ui.reentrada) html = vistaReentrada() + vistaSheet();
   else {
-    const paginas = { explorar: vistaExplorar, equipo: vistaEquipo, linkedin: vistaLinkedin, cursos: vistaCursos, ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
+    const paginas = { bitacora: vistaBitacora, explorar: vistaExplorar, equipo: vistaEquipo, linkedin: vistaLinkedin, cursos: vistaCursos, ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
     const tabs = { sendero: vistaSendero, semana: vistaSemanaTab, atlas: vistaAtlas, mochila: vistaMochila };
     html = (ui.pagina ? paginas[ui.pagina]() : tabs[ui.tab]()) + nav() + vistaSheet();
   }
@@ -1076,6 +1297,49 @@ const A = {
     render();
   },
   avanzar: () => avanzar(),
+  armarVivac: async () => {
+    const x = exp();
+    x.vivacArmado = x.vivacArmado?.pos === x.pos ? null : { pos: x.pos, fecha: hoy() };
+    toast(x.vivacArmado ? '⛺ Vivac armado. La noche se resuelve la próxima vez que vuelvas otro día.' : 'Vivac desarmado.');
+    await guardar(); render();
+  },
+  racion: async d => {
+    const x = exp();
+    const n = x[d.k] + Number(d.d);
+    if (n < 0 || n > X.MAX_RACION) return;
+    if (d.k === 'comida' && Number(d.d) > 0) { if (energiaDisp() < 1) { toast('No te alcanza la energía para más comida.'); return; } x.gastado += 1; }
+    x[d.k] = n;
+    await guardar(); render();
+  },
+  guardarBitacora: async () => {
+    const v = id => document.getElementById(id)?.value.trim() || '';
+    const e = { fecha: hoy(), motivo: ui.ofertaBitacora || 'libre', vi: v('b1'), decidi: v('b2'), bien: v('b3'), distinto: v('b4') };
+    if (!e.vi && !e.decidi && !e.bien && !e.distinto) { A.cerrarSheet(); return; }
+    exp().bitacora.push(e);
+    ui.ofertaBitacora = null; ui.sheet = null;
+    await guardar(); render(); toast('📓 Anotado. Tu oficio crece con la experiencia revisada.');
+  },
+  agregarCoraje: () => {
+    const t = document.getElementById('corajeTexto')?.value.trim();
+    if (!t || !ui.corajeSentido) { toast('Escribe la decisión y marca qué tan difícil la sientes.'); return; }
+    cambiar(() => { (E.coraje ||= []).push({ id: L.uuid(), texto: t, sentido: ui.corajeSentido, fecha: hoy(), hecho: false }); ui.corajeSentido = null; });
+  },
+  corajeSentido: d => { ui.corajeSentido = Number(d.v); render(); },
+  corajeHecho: d => { ui.sheet = { tipo: 'corajeHecho', id: d.id }; render(); },
+  corajeResultado: d => {
+    const f = hoy();
+    const premio = L.puedeAgregar(diaDe(f), 'coraje');
+    cambiar(() => {
+      const c = E.coraje.find(x => x.id === d.id);
+      Object.assign(c, { hecho: true, resultado: Number(d.v), fechaHecho: f });
+      if (premio) diaMut(f).acciones.push({ id: L.uuid(), tipo: 'coraje' });
+      if (c.sentido >= 4 && c.resultado <= 2) darInsignia('corajeCalibrado');
+      ui.sheet = null;
+    });
+    toast(premio ? '🦁 Lo hiciste · +2 ✦' : '🦁 Lo hiciste.');
+  },
+  ajusteModo: d => cambiar(() => { E.perfil.modoExpedicion = d.v; }),
+  ajusteConsecuencias: d => cambiar(() => { E.perfil.consecuencias = d.v; }),
   segAtlas: d => { ui.segAtlas = d.v; window.scrollTo(0, 0); render(); },
   otraPregunta: () => { ui.otraPregunta = (ui.otraPregunta || 0) + 1; render(); },
   repensar: d => {
@@ -1202,6 +1466,7 @@ const A = {
   listoAmanezco: () => { ui.pasoAmanezco = null; render(); },
   saltarPaso: d => cambiar(() => { const dia = diaMut(fechaRegistro()); dia.saltados = [...new Set([...(dia.saltados || []), d.k])]; }),
   editarAmanezco: () => { ui.pasoAmanezco = 'todos'; render(); },
+  noche: d => cambiar(() => { const dia = diaMut(fechaRegistro()); const v = d.k === 'animo' ? Number(d.v) : d.v; dia[d.k] = dia[d.k] === v ? undefined : v; }),
   manana: d => cambiar(() => { const dia = diaMut(fechaRegistro()); dia.manana = { ...(dia.manana || {}), [d.k]: !dia.manana?.[d.k] }; }),
 
   agregar: (d, el) => {
@@ -1286,6 +1551,7 @@ const A = {
   abrirNota: d => { ui.notaAbierta = d.dim; render(); document.querySelector(`[data-campo="nota"][data-dim="${d.dim}"]`)?.focus(); },
   toggleOpcionales: () => { ui.verOpcionales = !ui.verOpcionales; render(); },
   etiquetaEnergia: d => cambiar(() => { const sem = semMut(semanaActualId()); sem[d.k] = { ...(sem[d.k] || { texto: '' }), etiqueta: sem[d.k]?.etiqueta === d.v ? null : d.v }; }),
+  patron: d => cambiar(() => { const sem = semMut(semanaActualId()); const s = new Set(sem.patrones || []); s.has(d.id) ? s.delete(d.id) : s.add(d.id); sem.patrones = [...s]; }),
   menu: d => {
     const sem = semMut(semanaActualId());
     const m = new Set(sem.menu || []);
@@ -1389,9 +1655,11 @@ raiz.addEventListener('change', async e => {
     } catch { toast('El archivo no se pudo leer como respaldo.'); }
     return;
   }
+  if (campo === 'animoNota') { diaMut(el.dataset.f).animoNota = el.value.trim(); await guardar(); return; }
   const sem = semMut(semanaActualId());
   if (campo === 'nota') { if (el.value.trim()) sem.notas[el.dataset.dim] = el.value.trim(); else delete sem.notas[el.dataset.dim]; }
   if (campo === 'logro') sem.logro = el.value.trim();
+  if (campo === 'tratoJusto') sem.tratoJusto = el.value.trim();
   if (campo === 'energiaMas' || campo === 'energiaMenos') sem[campo] = { ...(sem[campo] || {}), texto: el.value.trim() };
   await guardar();
 });
@@ -1406,6 +1674,8 @@ setInterval(() => {
 async function migrar() {
   E.expedicion ||= expedicionVacia();
   if (!E.expedicion.pos) E.expedicion.pos = E.expedicion.refugio || X.k(...X.INICIO);
+  for (const [k, v] of Object.entries({ fuerzas: 10, agua: 0, comida: 0, pasosJornada: 0, bitacora: [], insignias: [], descansoHasta: null, ultimaActividad: null, vivacArmado: null, dia: null })) if (E.expedicion[k] === undefined) E.expedicion[k] = v;
+  E.expedicion.ultimoRefugio ||= X.k(...X.INICIO);
   E.linkedin ||= { pasos: D.LINKEDIN_PASOS.map(texto => ({ id: L.uuid(), texto, hecho: false, fecha: null })) };
   for (const c of E.cursos || []) c.modulos ||= Array.from({ length: c.id === 'curso-marco-logico' ? 13 : 0 }, (_, i) => ({ id: L.uuid(), titulo: `Semana ${i + 1}`, hecho: false, fecha: null }));
   E.mapa ||= { hexRevelados: [], campamentos: [], miradores: [], cumbresMapa: [] };
