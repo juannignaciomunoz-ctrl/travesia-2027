@@ -346,6 +346,40 @@ function retoActual() {
   return { ...RT.estadoReto(E, { tramo: x.tramo, trimestre: L.trimestre(hoy()), desde: x.inicioTramoFecha, ctx, cambio, pausa }), ctx, cambio, pausa };
 }
 
+// ── gráficos 3D (carga bajo demanda; si no hay WebGL, queda el tablero 2D) ──
+let escena3d = null, cargando3d = null, sin3d = false;
+const usar3D = () => !sin3d && (E.perfil.graficos || '3d') === '3d';
+function datos3D() {
+  const x = exp();
+  const t = x.tablero;
+  const cl = climaHoy();
+  const riesgo = criterio() && (cl.tipo === 'tormenta' || cl.tipo === 'viento')
+    ? x.vistas.filter(k => X.riesgoGolpe(cl, t.celdas[k], nivelOficio()).p > 0) : [];
+  return {
+    celdas: t.celdas, bioma: L.progreso(E).bioma.id, vistas: x.vistas, conocidas: x.conocidas,
+    refugios: t.refugios.map(p => X.k(...p)), activos: x.refugiosActivos, meta: X.k(...X.META), cumbre: t.cumbre,
+    fragmentos: t.fragmentos.filter(f => !x.fragmentosRecogidos.includes(`${x.tramo}:${f}`)),
+    pos: x.pos, ruta: ui.ruta || [], seleccion: ui.seleccion, clima: cl.tipo, riesgo, brujula: !!equipoActivo().brujula,
+    hora: new Date().getHours() + new Date().getMinutes() / 60,
+  };
+}
+async function montar3D() {
+  const el = document.getElementById('lienzo3d');
+  if (!el) return;
+  try {
+    if (!escena3d) {
+      cargando3d ||= import('./escena3d.js');
+      const mod = await cargando3d;
+      if (!mod.soporta3D()) { sin3d = true; render(); return; }
+      escena3d ||= mod.crearEscena({ onCelda: key => A.celda({ k: key }) });
+    }
+    const actual = document.getElementById('lienzo3d');
+    if (!actual) return;
+    escena3d.montar(actual);
+    escena3d.actualizar(datos3D());
+  } catch (err) { console.error(err); sin3d = true; render(); }
+}
+
 function evacuar() {
   const x = exp();
   Object.assign(x, { pos: x.ultimoRefugio || X.k(...X.INICIO), fuerzas: 5, agua: 0, comida: 0, pasosJornada: 0, vivacArmado: null, descansoHasta: L.sumarDias(hoy(), 1) });
@@ -645,7 +679,7 @@ function vistaSendero() {
   <main class="sendero ${ui.ruta?.length ? 'jugando' : ''}">
     ${ui.ruta?.length ? '' : banners(hoy())}
     <p class="parte">${criterio() ? estadoCriterio() : ''}${esc(titulo)} · ${esc(textoClima(climaHoy()))}${manana ? ` · 📻 mañana: ${esc({ despejado: 'despejado', viento: 'viento', niebla: 'niebla', tormenta: 'tormenta' }[manana])}` : ''}</p>
-    <div class="lienzo b-${p.bioma.id}">${vistaTablero()}</div>
+    <div class="lienzo b-${p.bioma.id}">${usar3D() ? '<div id="lienzo3d" class="lienzo3d"><p class="suave centro-txt">Cargando la montaña…</p></div>' : vistaTablero()}</div>
     ${bajo}
   </main>
   <div class="dock">${panel}</div>`;
@@ -1084,6 +1118,11 @@ function vistaAjustes() {
       <div class="fila2">${[['realistas', 'Consecuencias realistas'], ['suaves', 'Consecuencias suaves']].map(([v, t]) => `<button class="btn ${(E.perfil.consecuencias || 'realistas') === v ? 'activo' : ''}" data-a="ajusteConsecuencias" data-v="${v}">${t}</button>`).join('')}</div>
     </section>
     <section class="tarjeta">
+      <h3>🏔️ Gráficos</h3>
+      <div class="fila2">${[['3d', '3D (montaña)'], ['2d', '2D ligero']].map(([v, t]) => `<button class="btn ${(E.perfil.graficos || '3d') === v ? 'activo' : ''}" data-a="ajusteGraficos" data-v="${v}">${t}</button>`).join('')}</div>
+      <p class="suave">En 3D puedes girar la vista arrastrando con un dedo y acercar pellizcando. Si tu celular se calienta o va lento, usa 2D.${sin3d ? ' Este dispositivo no soporta 3D: se usa 2D.' : ''}</p>
+    </section>
+    <section class="tarjeta">
       <h3>🌗 Tema</h3>
       <div class="fila3">${[['sistema', 'Automático'], ['claro', '☀️ Claro'], ['oscuro', '🌙 Oscuro']].map(([v, t]) => `<button class="btn ${(E.perfil.tema || 'sistema') === v ? 'activo' : ''}" data-a="ajusteTema" data-v="${v}">${t}</button>`).join('')}</div>
     </section>
@@ -1384,7 +1423,9 @@ function render() {
   raiz.innerHTML = html;
   const sheet = document.querySelector('.sheet');
   if (sheet) sheet.scrollTop = sheetY;
-  if (ui.tab === 'sendero' && !ui.pagina && ui.centrar && document.getElementById('yo')) {
+  if (document.getElementById('lienzo3d')) montar3D();
+  if (ui.tab === 'sendero' && !ui.pagina && ui.centrar && usar3D()) { ui.centrar = false; window.scrollTo(0, 0); }
+  else if (ui.tab === 'sendero' && !ui.pagina && ui.centrar && document.getElementById('yo')) {
     ui.centrar = false;
     const r = document.getElementById('yo').getBoundingClientRect();
     window.scrollTo(0, window.scrollY + r.top - window.innerHeight * 0.55);
@@ -1463,6 +1504,7 @@ const A = {
     toast(premio ? '🦁 Lo hiciste · +2 ✦' : '🦁 Lo hiciste.');
   },
   ajusteModo: d => cambiar(() => { E.perfil.modoExpedicion = d.v; }),
+  ajusteGraficos: d => cambiar(() => { E.perfil.graficos = d.v; }),
   pruebaBorrarHoy: () => {
     if (!confirm('¿Borrar todo lo registrado hoy (energía, acciones, ánimo)?')) return;
     cambiar(() => { delete E.dias[hoy()]; });
@@ -1793,6 +1835,9 @@ const A = {
     E = inst.estado; await guardar(); ui.pagina = null; ui.tab = 'sendero'; render(); toast('Estado anterior restaurado.');
   },
 };
+
+// Solo para pruebas automáticas: http://localhost:8080/?debug
+if (new URLSearchParams(location.search).has('debug')) window.__t = { A, ui };
 
 raiz.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');

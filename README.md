@@ -35,6 +35,8 @@ Después de publicar una versión nueva, sube `VERSION` en `sw.js` para que el t
 ## Estructura
 
 - `index.html`, `manifest.webmanifest`, `sw.js`: la PWA.
+- `js/escena3d.js`: tablero 3D (Three.js en `js/vendor/`, licencia MIT en `three-LICENSE.txt`).
+- `js/retos.js`: retos de campamento. Tiene pruebas.
 - `js/expedicion.js`: motor de la expedición (tablero, rutas, clima, equipo). Tiene pruebas.
 - `js/logic.js`: reglas puras (fechas, semanas ISO, destellos, topes, metros, sugerencias, escalera y Cierre). Tiene pruebas.
 - `js/datos.js`: contenido de METAS.md (46 semanas de los planes, escaleras, foco del trimestre, logros).

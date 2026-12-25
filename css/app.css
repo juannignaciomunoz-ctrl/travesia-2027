@@ -524,3 +524,6 @@ button.estado-criterio { display: block; width: 100%; border: 0; background: non
 .bajo-tablero .pildora { max-width: none; }
 .bajo-tablero .btn.ancho { margin: 0; }
 .sendero { padding-bottom: calc(var(--nav-alto) + 110px + env(safe-area-inset-bottom)); }
+
+.lienzo3d { width: 100%; border-radius: 18px; overflow: hidden; box-shadow: var(--sombra); min-height: 320px; display: flex; align-items: center; justify-content: center; }
+.canvas3d { display: block; }

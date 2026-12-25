@@ -1109,3 +1109,21 @@ Decisiones de Juan:
 - **Presupuesto de cursos:** barra "gastado $X de $200.000" y costo por curso.
 - **Exportar reflexiones:** incluye la bitácora y las notas de cruce.
 - **Zona de pruebas:** aclara qué borra cada opción.
+
+## 28. Etapa visual: tablero 3D low-poly (25-12-2026)
+Juan pidió un nivel gráfico mayor, tomando como referencia un clip de un juego indie hecho con IA. Se eligió **3D low-poly ligero** que funcione en el celular:
+- **Tecnología:** Three.js 0.170 (licencia MIT), copiado en `js/vendor/` para que funcione sin conexión. Se carga solo al entrar al Sendero. Si el equipo no soporta WebGL, o si Juan lo elige en Ajustes › Gráficos, se usa el tablero 2D.
+- **Escena:**
+  - hexágonos con relieve según el terreno (la roca alta, el río bajo y brillante);
+  - árboles low-poly que se mecen con el viento;
+  - rocas, montículos de nieve y grietas;
+  - nubes que flotan sobre la niebla;
+  - refugios (cabañas con techo verde si ya los alcanzaste), carpa o bandera en la meta, y fragmentos dorados que giran;
+  - un montañista con mochila que camina con suavidad entre casillas y al que la cámara sigue.
+- **Ambiente:**
+  - luz según la hora real (día, atardecer, noche con estrellas);
+  - cielo y montañas del horizonte según el bioma;
+  - lluvia o nieve con tormenta (con relámpagos), viento con partículas y niebla con bruma espesa;
+  - las casillas con riesgo de golpe laten en rojo.
+- **Controles:** tocar una casilla traza la ruta (con números flotantes), arrastrar con un dedo gira la vista y pellizcar acerca o aleja.
+- **Rendimiento:** densidad de píxeles limitada a 1,75 y animación detenida cuando la pestaña no se ve. Se liberan las geometrías y los materiales al redibujar.
