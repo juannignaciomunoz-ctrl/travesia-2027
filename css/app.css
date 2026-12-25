@@ -504,3 +504,23 @@ a.btn { display: flex; align-items: center; justify-content: center; text-decora
 .aviso-riesgo { color: #b5452f; font-weight: 600; }
 .tesela.apagada { opacity: .45; filter: grayscale(1); }
 .coraje { border: 2px solid color-mix(in srgb, var(--acento) 45%, var(--linea)); }
+
+button.hud-item { border: 0; font: inherit; color: var(--texto); cursor: pointer; text-align: left; }
+.hud-txt { display: flex; flex-direction: column; line-height: 1.05; }
+.hud-txt small { font-size: .66rem; color: var(--texto-2); }
+button.estado-criterio { display: block; width: 100%; border: 0; background: none; font: inherit; color: var(--texto); cursor: pointer; padding: 0 0 2px; }
+.que-es { font-size: .75rem; color: var(--texto-2); text-decoration: underline; }
+
+.precio { font-weight: 600; color: var(--primario); }
+
+.reto-pill { pointer-events: auto; display: flex; align-items: center; gap: 8px; width: 100%; max-width: 520px; min-height: 52px; padding: 8px 12px;
+  border-radius: 16px; border: 2px solid var(--acento); background: var(--superficie); color: var(--texto); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--sombra); }
+.reto-pill span { flex: 1; display: flex; flex-direction: column; }
+.reto-pill small { color: var(--texto-2); font-size: .8rem; }
+.reto-pill.ok { border-color: var(--activo-borde); background: var(--activo-fondo); }
+.cond.ok { border-color: var(--activo-borde); }
+
+.bajo-tablero { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; align-items: stretch; }
+.bajo-tablero .pildora { max-width: none; }
+.bajo-tablero .btn.ancho { margin: 0; }
+.sendero { padding-bottom: calc(var(--nav-alto) + 110px + env(safe-area-inset-bottom)); }

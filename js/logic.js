@@ -148,6 +148,7 @@ export const ACCIONES = {
   linkedin:     { nombre: 'Paso de LinkedIn', dim: 'trabajo', destellos: 2, grupo: 'linkedin', tope: 2, subflujo: true },
   reflexion:    { nombre: 'Pregunta difícil', dim: 'estudio', destellos: 2, grupo: 'reflexion', tope: 1 },
   introspeccion:{ nombre: 'Introspección', dim: 'social', destellos: 2, grupo: 'introspeccion', tope: 1 },
+  duolingo:     { nombre: 'Inglés en Duolingo', dim: 'estudio', destellos: 2, grupo: 'duolingo', tope: 1, subflujo: true },
   coraje:       { nombre: 'Decisión de coraje', dim: 'social', destellos: 2, grupo: 'coraje', tope: 2 },
   aldea:        { nombre: 'Aldea', dim: 'estudio', destellos: 2, grupo: 'visita', tope: 1 },
   curso:        { nombre: 'Curso', dim: 'estudio', destellos: 2, grupo: 'visita', tope: 1 },
@@ -277,7 +278,7 @@ export function sugerenciasSemana(c) {
   if (n('salida') >= 1) s.montana = 'avance';
   else if (n('preparar') + n('caminata') >= 1) s.montana = 'algo';
   if (n('cuaderno') >= 1) s.estudio = 'avance';
-  else if (n('aldea') + n('curso') + n('reflexion') >= 1 || n('repaso') >= 3) s.estudio = 'algo';
+  else if (n('aldea') + n('curso') + n('reflexion') + n('duolingo') >= 1 || n('repaso') >= 3) s.estudio = 'algo';
   const o = n('pasoO') + n('ahorroO');
   if (o >= 2) s.circuitoO = 'avance'; else if (o === 1) s.circuitoO = 'algo';
   if (n('conversacion') >= 1) s.carrera = 'avance';
@@ -297,7 +298,7 @@ export function contextoDim(dimId, c) {
   switch (dimId) {
     case 'deporte': add('fuerza', 'fuerza'); add('caminata', 'caminata larga'); break;
     case 'montana': add('caminata', 'caminata larga'); add('salida', 'salida'); break;
-    case 'estudio': add('aldea', 'aldea'); add('curso', 'curso'); add('reflexion', 'pregunta difícil'); break;
+    case 'estudio': add('aldea', 'aldea'); add('curso', 'curso'); add('duolingo', 'Duolingo'); add('reflexion', 'pregunta difícil'); break;
     case 'circuitoO': add('pasoO', 'paso'); add('ahorroO', 'ahorro'); break;
     case 'carrera': add('conversacion', 'conversación/voluntariado'); break;
     case 'trabajo': add('postulacion', 'postulación'); add('linkedin', 'LinkedIn'); break;

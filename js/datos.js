@@ -266,6 +266,7 @@ export const FICHAS = {
   pausa: { icono: '🌙', corto: 'Pausa', sub: 'descanso elegido' },
   reflexion: { icono: '🧠', corto: 'Pensar', sub: 'pregunta difícil' },
   coraje: { icono: '🦁', corto: 'Coraje', sub: 'decisión de coraje' },
+  duolingo: { icono: '🦉', corto: 'Duolingo', sub: 'práctica de inglés' },
   introspeccion: { icono: '💭', corto: 'Mirarme', sub: 'introspección' },
 };
 

@@ -4,6 +4,7 @@ import * as D from './datos.js';
 import * as DB from './db.js';
 import * as X from './expedicion.js';
 import * as C from './contenido.js';
+import * as RT from './retos.js';
 
 const PLAN_EXTRA = Object.fromEntries(C.PLANES_EXTRA.map(p => [p.id, p]));
 const planDe = id => D.PLAN_POR_ID[id] || PLAN_EXTRA[id];
@@ -70,7 +71,7 @@ function tarjetaEstaSemana(enHoja = false, soloEstudio = false) {
       ${p && !E.perfil.temporadaSinLectura ? `<li><span class="ayuda-ic">📖</span><div><strong>Leer · semana ${p.semana}: ${esc(p.tema)}</strong><p>${esc(p.texto)}</p><p>🎬 ${esc(p.obra)}</p><p class="pregunta">${esc(p.preguntaBloque)}</p></div></li>` : ''}
       ${sociales}
       ${filaCurso(curso, proximoCurso)}
-      ${filaLibre(3, '🏔️', 'Torres del Paine')}${filaLibre(4, '🗣️', 'Inglés')}
+      ${filaLibre(3, '🏔️', 'Torres del Paine')}${filaIngles()}
       ${soloEstudio ? '' : filaLinkedin()}
       ${soloEstudio ? '' : `<li><span class="ayuda-ic">🧭</span><div><strong>Foco · ${esc(foco.nombre.toLowerCase())}</strong><p>💼 ${esc(foco.trabajo)}</p><p>⛰️ ${esc(foco.montana)}</p><p>🤝 ${esc(foco.gente)}</p></div></li>`}
     </ul></section>`;
@@ -79,6 +80,18 @@ function tarjetaEstaSemana(enHoja = false, soloEstudio = false) {
 function filaLibre(plan, ic, nombre) {
   const p = C.PLANES_EXTRA.find(x => x.plan === plan && !E.aldeas[x.id]);
   return p ? `<li><span class="ayuda-ic">${ic}</span><div><strong>${esc(nombre)} · semana ${p.semana}: ${esc(p.tema)}</strong><p>${esc(p.obra)}</p><button class="btn chico-btn" data-a="verAldea" data-id="${p.id}">Ver</button></div></li>` : '';
+}
+const nivelIngles = () => { const h = E.ingles?.historial || []; return h.length ? h[h.length - 1].nivel : (E.ingles?.inicial ?? 104.5); };
+const fmtNivel = n => n.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+function ritmoIngles() {
+  const h = [{ fecha: E.ingles.fechaInicial, nivel: E.ingles.inicial }, ...E.ingles.historial];
+  if (h.length < 2) return ' · a tu ritmo (+0,1 cada 2 días) llegarías a ' + fmtNivel(nivelIngles() + 1.5) + ' en un mes.';
+  const dias = Math.max(1, L.diasEntre(h[0].fecha, h[h.length - 1].fecha));
+  const porDia = (h[h.length - 1].nivel - h[0].nivel) / dias;
+  return porDia > 0 ? ` · a tu ritmo llegarías a ${fmtNivel(nivelIngles() + porDia * 30)} en un mes.` : '';
+}
+function filaIngles() {
+  return `<li><span class="ayuda-ic">🦉</span><div><strong>Inglés · Duolingo nivel ${fmtNivel(nivelIngles())}</strong><p>${ritmoIngles().replace(/^ · /, '')}</p></div></li>`;
 }
 function proximoModulo(curso) { return (curso?.modulos || []).find(m => !m.hecho); }
 function filaCurso(curso, proximo) {
@@ -107,7 +120,7 @@ function expedicionVacia() {
     descansoHasta: null, ultimaActividad: null, vivacArmado: null, dia: null,
   };
 }
-const criterio = () => (E.perfil.modoExpedicion || 'criterio') === 'criterio' && exp().tramo >= 2;
+const criterio = () => (E.perfil.modoExpedicion || 'criterio') === 'criterio';
 const suave = () => E.perfil.consecuencias === 'suaves';
 const dano = n => (suave() ? Math.ceil(n / 2) : n);
 const nivelOficio = () => X.nivelOficio(X.puntosOficio(E), X.salidasReales(E));
@@ -325,6 +338,14 @@ async function avanzar() {
   render();
 }
 
+function retoActual() {
+  const x = exp();
+  const ctx = { linkedinPendientes: (E.linkedin?.pasos || []).filter(p => !p.hecho).length, cursoVigente: cursoVigente(hoy()) };
+  const cambio = x.retoCambio?.tramo === x.tramo ? x.retoCambio : null;
+  const pausa = x.retoPausa === x.tramo;
+  return { ...RT.estadoReto(E, { tramo: x.tramo, trimestre: L.trimestre(hoy()), desde: x.inicioTramoFecha, ctx, cambio, pausa }), ctx, cambio, pausa };
+}
+
 function evacuar() {
   const x = exp();
   Object.assign(x, { pos: x.ultimoRefugio || X.k(...X.INICIO), fuerzas: 5, agua: 0, comida: 0, pasosJornada: 0, vivacArmado: null, descansoHasta: L.sumarDias(hoy(), 1) });
@@ -358,6 +379,7 @@ function resolverNoche() {
 async function alVolverAlMapa() {
   asegurarTablero();
   if (!ui.sheet) resolverNoche();
+  if (!ui.sheet && !E.meta.tutorialSendero) ui.sheet = { tipo: 'tutorial', paso: 0 };
   await guardar();
   ui.centrar = true;
   render();
@@ -550,12 +572,20 @@ function banners(f) {
   return out.slice(0, 2).join('');
 }
 
+function tarjetaReto() {
+  const x = exp();
+  const r = retoActual();
+  const enMeta = x.pos === X.k(...X.META);
+  return `<button class="reto-pill ${r.cumplido ? 'ok' : ''}" data-a="abrirSheet" data-tipo="reto">
+    🎯 <span><strong>Reto para cruzar el ⛺: ${r.hechas}/2</strong><small>${r.condiciones.map(c => `${c.def.icono} ${c.hecho}/${c.meta}`).join('  ·  ')}${enMeta ? (r.cumplido ? ' · ¡listo para cruzar!' : ' · estás en el campamento') : ''}</small></span> ›</button>`;
+}
+
 const textoFalta = f => (!isFinite(f.max) ? '?' : f.min === f.max ? `~${f.min}` : `${f.min}–${f.max}`);
 
 function estadoCriterio() {
   const x = exp();
   const lleva = pesoMochila();
-  return `<span class="estado-criterio">💪 <strong>${x.fuerzas}</strong>/10 · 💧 ${x.agua} · 🍫 ${x.comida}${lleva >= X.PESO_PESADO ? ' · ⚖️ pesada' : ''} · 🧭 ${X.NIVELES_OFICIO[nivelOficio()]}</span>`;
+  return `<button class="estado-criterio" data-a="abrirSheet" data-tipo="queEs" data-clave="criterio">💪 Fuerzas <strong>${x.fuerzas}</strong>/10 · 💧 Agua <strong>${x.agua}</strong> · 🍫 Comida <strong>${x.comida}</strong> · ⚖️ ${lleva}/${X.PESO_PESADO}${enRefugio(x.pos) ? '' : ` · consumo en ${X.PASOS_POR_JORNADA - ((x.pasosJornada || 0) % X.PASOS_POR_JORNADA)} pasos`} <span class="que-es">¿qué es?</span></button>`;
 }
 
 function vistaSendero() {
@@ -568,6 +598,7 @@ function vistaSendero() {
   const d = diaDe(hoy());
   const manana = equipoActivo().radio ? X.clima(x.tramo, L.sumarDias(hoy(), 1)).tipo : null;
   let panel;
+  let bajo = '';
   if (ui.ruta?.length) {
     const cr = costoRuta();
     const alcanza = cr.total <= disp;
@@ -589,12 +620,15 @@ function vistaSendero() {
     else if (falta.max <= disp) guia = `¡Te alcanza para llegar! Al ${t.cumbre ? '🗻' : '⛺'} faltan ${textoFalta(falta)} ⚡ y tienes ${disp}.`;
     else if (falta.min <= disp) guia = `Quizás te alcance: faltan ${textoFalta(falta)} ⚡ y tienes ${disp}. La niebla decide.`;
     else guia = `Toca una casilla para trazar tu camino. Al ${t.cumbre ? '🗻' : '⛺'} faltan ${textoFalta(falta)} ⚡ y tienes ${disp}.`;
-    panel = `<div class="dock-col">
-      ${ui.seleccion ? `<p class="pildora">${esc(bandaCelda(ui.seleccion))}</p>` : ''}
+    bajo = `<div class="bajo-tablero">
       <p class="pildora guia">${esc(guia)}</p>
+      ${tarjetaReto()}
       ${ui.ofertaBitacora ? `<button class="btn ancho" data-a="abrirSheet" data-tipo="bitacora">📓 Anotar en la bitácora (suma oficio)</button>` : ''}
       ${criterio() ? (enRefugio(x.pos) ? `<button class="btn ancho" data-a="abrirSheet" data-tipo="abastecer">🎒 Abastecerte · 💧 ${x.agua} · 🍫 ${x.comida}</button>`
         : `<button class="btn ancho ${x.vivacArmado?.pos === x.pos ? 'activo' : ''}" data-a="armarVivac">${x.vivacArmado?.pos === x.pos ? '✓ Vivac armado aquí' : '⛺ Armar vivac aquí'} · ${esc(X.pronosticoVivac(X.calidadVivac({ terreno: t.celdas[x.pos], cl: climaHoy(), carpa: equipoActivo().carpa, nivel: nivelOficio(), comida: x.comida, agua: x.agua }) === null ? null : X.calidadVivac({ terreno: t.celdas[x.pos], cl: climaHoy(), carpa: equipoActivo().carpa, nivel: nivelOficio(), comida: x.comida, agua: x.agua }) + 1, nivelOficio()))}</button>`) : ''}
+    </div>`;
+    panel = `<div class="dock-col">
+      ${ui.seleccion ? `<p class="pildora">${esc(bandaCelda(ui.seleccion))}</p>` : ''}
       <div class="dock-fila">
         <button class="dock-btn" data-a="abrirSheet" data-tipo="estaSemana">📌<span>Esta semana</span></button>
         <button class="fab" data-a="abrirRegistro" aria-label="Registrar lo de hoy">＋</button>
@@ -604,20 +638,21 @@ function vistaSendero() {
   }
   return `
   <div class="hud" role="status">
-    <div class="hud-item" aria-label="Altitud"><span class="hud-ic">⛰️</span><strong>${fmtNum(p.altitud)} m</strong></div>
-    <div class="hud-item" aria-label="Energía para caminar"><span class="hud-ic">⚡</span><strong>${disp}</strong></div>
-    <div class="hud-item hud-camp" aria-label="Lo que falta para la meta del tramo"><span class="hud-ic">${t.cumbre ? '🗻' : '⛺'}</span><span>${textoFalta(falta)} ⚡</span></div>
+    <button class="hud-item" data-a="abrirSheet" data-tipo="queEs" data-clave="altitud"><span class="hud-ic">⛰️</span><span class="hud-txt"><strong>${fmtNum(p.altitud)} m</strong><small>altitud</small></span></button>
+    <button class="hud-item" data-a="abrirSheet" data-tipo="queEs" data-clave="energia"><span class="hud-ic">⚡</span><span class="hud-txt"><strong>${disp}</strong><small>marcha</small></span></button>
+    <button class="hud-item hud-camp" data-a="abrirSheet" data-tipo="queEs" data-clave="falta"><span class="hud-ic">${t.cumbre ? '🗻' : '⛺'}</span><span class="hud-txt"><strong>${textoFalta(falta)} ⚡</strong><small>para llegar</small></span></button>
   </div>
   <main class="sendero ${ui.ruta?.length ? 'jugando' : ''}">
     ${ui.ruta?.length ? '' : banners(hoy())}
     <p class="parte">${criterio() ? estadoCriterio() : ''}${esc(titulo)} · ${esc(textoClima(climaHoy()))}${manana ? ` · 📻 mañana: ${esc({ despejado: 'despejado', viento: 'viento', niebla: 'niebla', tormenta: 'tormenta' }[manana])}` : ''}</p>
     <div class="lienzo b-${p.bioma.id}">${vistaTablero()}</div>
+    ${bajo}
   </main>
   <div class="dock">${panel}</div>`;
 }
 
 // ───────────────────────── hoja de registro ─────────────────────────
-const FICHAS_ORDEN = ['fuerza', 'caminata', 'salida', 'aldea', 'curso', 'postulacion', 'linkedin', 'conversacion', 'articulo', 'circuitoO', 'peldano', 'pausa'];
+const FICHAS_ORDEN = ['fuerza', 'caminata', 'salida', 'aldea', 'duolingo', 'curso', 'postulacion', 'linkedin', 'conversacion', 'articulo', 'circuitoO', 'peldano', 'pausa'];
 const cursoVigente = f => (E.cursos || []).some(c => f >= c.inicio && f <= c.fin);
 
 function bloquesAmanezco(d) {
@@ -862,8 +897,7 @@ function vistaPlanes(cab) {
     ${plan(2)}
     <h2>🏔️ Torres del Paine <span class="suave">a tu ritmo</span></h2>
     ${plan(3)}
-    <h2>🗣️ Inglés <span class="suave">a tu ritmo</span></h2>
-    ${plan(4)}
+
   </main>`;
 }
 
@@ -908,7 +942,9 @@ function vistaLinkedin() {
 function vistaCursos() {
   return `<main class="pantalla con-nav">${cabeceraPagina('Cursos')}
     <p class="suave">Se muestra el próximo módulo sin terminar, sin fechas obligatorias.</p>
+    ${(() => { const g = E.cursos.reduce((a, c) => a + (c.costo || 0), 0); return `<section class="tarjeta"><p><strong>💲 Presupuesto: ${fmtPeso(g)} de ${fmtPeso(200000)}</strong> · disponible ${fmtPeso(Math.max(0, 200000 - g))}</p><div class="barra-item"><span style="width:${Math.min(100, Math.round(g / 2000))}%"></span></div></section>`; })()}
     ${E.cursos.map(c => `<section class="tarjeta"><h3>🎓 ${esc(c.titulo)}</h3><p class="suave">${esc(fmtDia(c.inicio))} – ${esc(fmtDia(c.fin))}</p>
+      <label class="etiqueta">Costo pagado</label><input class="campo" type="number" inputmode="numeric" min="0" data-campo="costoCurso" data-c="${c.id}" value="${c.costo || 0}">
       <div class="selector"><button class="btn cuadrado" data-a="modulos" data-c="${c.id}" data-d="-1" aria-label="Menos módulos">−</button>
         <div class="selector-centro"><strong>${c.modulos.length} módulos</strong><span class="suave">${c.modulos.filter(m => m.hecho).length} terminados</span></div>
         <button class="btn cuadrado" data-a="modulos" data-c="${c.id}" data-d="1" aria-label="Más módulos">＋</button></div>
@@ -1001,14 +1037,12 @@ function vistaBitacora() {
 
 function vistaExplorar() {
   const ex = C.EXPLORAR;
-  const tarjeta = (it, extra = '') => `<section class="tarjeta"><h3>${esc(it.titulo)}</h3>${it.donde ? `<p class="suave">${esc(it.donde)}</p>` : ''}${it.que ? `<p>${esc(it.que)}</p>` : ''}<p>💡 ${esc(it.por)}</p>${extra}</section>`;
+  const tarjeta = (it, extra = '') => `<section class="tarjeta"><h3>${esc(it.titulo)}</h3>${it.donde ? `<p class="suave">${esc(it.donde)}</p>` : ''}${it.precio ? `<p class="precio">💲 ${esc(it.precio)} · 🗣️ ${esc(it.idioma)}</p>` : ''}${it.que ? `<p>${esc(it.que)}</p>` : ''}<p>💡 ${esc(it.por)}</p>${extra}</section>`;
   const yaEsta = t => E.cursos.some(c => c.titulo === t);
   return `<main class="pantalla con-nav">${cabeceraPagina('Explorar caminos')}
-    <p class="suave">Elegidos por tu interés en reconocer patrones estructurales y trabajar en ellos. Verificados el 25-12-2026: fechas, precios y vacantes cambian, revisa cada página.</p>
-    <h3>🎓 Cursos en línea</h3>
+    <p class="suave">Elegidos por tu interés en reconocer patrones estructurales y trabajar en ellos. Presupuesto: hasta $200.000 en total. Verificados el 25-12-2026; varios dicen «disponible en 2026»: confirma que sigan abiertos.</p>
+    <h3>🎓 Cursos (todos gratis)</h3>
     ${ex.cursos.map(c => tarjeta(c, `<div class="fila2"><a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Ver curso ↗</a><button class="btn ${yaEsta(c.titulo) ? 'activo' : ''}" data-a="agregarCurso" data-t="${esc(c.titulo)}">${yaEsta(c.titulo) ? '✓ En mis cursos' : '＋ Mis cursos'}</button></div>`)).join('')}
-    <h3>🏛️ Diplomados en Chile</h3>
-    ${ex.diplomados.map(c => tarjeta(c, `<a class="btn ancho" href="${esc(c.url)}" target="_blank" rel="noopener">Ver programa ↗</a>`)).join('')}
     <h3>🧭 Caminos laborales</h3>
     ${ex.caminos.map(c => tarjeta(c, `<div class="fila2"><a class="btn" href="${esc(C.linkLinkedin(c.buscar))}" target="_blank" rel="noopener">Buscar en LinkedIn ↗</a>${c.url ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Sitio ↗</a>` : `<a class="btn" href="${esc(C.linkCoursera(c.titulo))}" target="_blank" rel="noopener">Cursos afines ↗</a>`}</div>`)).join('')}
     <h3>🔎 Portales de empleo</h3>
@@ -1046,12 +1080,18 @@ function vistaAjustes() {
     <section class="tarjeta">
       <h3>🧗 Expedición</h3>
       <div class="fila2">${[['criterio', 'Criterio de montaña'], ['simple', 'Simple']].map(([v, t]) => `<button class="btn ${(E.perfil.modoExpedicion || 'criterio') === v ? 'activo' : ''}" data-a="ajusteModo" data-v="${v}">${t}</button>`).join('')}</div>
-      <p class="suave">Criterio de montaña (desde el tramo 2): fuerzas, agua y comida, vivac y riesgo de clima a tu decisión.</p>
+      <p class="suave">Criterio de montaña: fuerzas, agua y comida, vivac y riesgo de clima a tu decisión.</p>
       <div class="fila2">${[['realistas', 'Consecuencias realistas'], ['suaves', 'Consecuencias suaves']].map(([v, t]) => `<button class="btn ${(E.perfil.consecuencias || 'realistas') === v ? 'activo' : ''}" data-a="ajusteConsecuencias" data-v="${v}">${t}</button>`).join('')}</div>
     </section>
     <section class="tarjeta">
       <h3>🌗 Tema</h3>
       <div class="fila3">${[['sistema', 'Automático'], ['claro', '☀️ Claro'], ['oscuro', '🌙 Oscuro']].map(([v, t]) => `<button class="btn ${(E.perfil.tema || 'sistema') === v ? 'activo' : ''}" data-a="ajusteTema" data-v="${v}">${t}</button>`).join('')}</div>
+    </section>
+    <section class="tarjeta">
+      <h3>🧪 Zona de pruebas</h3>
+      <p class="suave">Para volver a probar. Piden confirmación. «Borrar lo de hoy» quita tus registros del día pero no deshace pasos caminados; «Reiniciar la expedición» solo reinicia el mapa: tus metas, logros, reflexiones y registros quedan intactos.</p>
+      <button class="btn ancho" data-a="pruebaBorrarHoy">Borrar lo registrado hoy</button>
+      <button class="btn ancho" data-a="pruebaReiniciarExp">Reiniciar la expedición</button>
     </section>
     <section class="tarjeta">
       <h3>🎙️ Dictado por voz</h3>
@@ -1067,6 +1107,10 @@ function vistaRespaldo() {
     <button class="btn primario ancho" data-a="exportar">💾 Descargar respaldo</button>
     <label class="btn ancho">📂 Importar respaldo<input type="file" accept="application/json,.json" data-campo="importar" hidden></label>
     ${ui.hayInstantanea ? `<button class="btn ancho" data-a="revertir">↩️ Volver al estado anterior a la última importación</button>` : ''}
+    <h3>🧠 Exportar reflexiones</h3>
+    <p class="suave">Un archivo de texto (.md) con tus respuestas de Pensar, para llevarlas a la memoria de tu proyecto.</p>
+    <button class="btn ancho ${ui.incluirMirarme ? 'activo' : ''}" data-a="toggleMirarmeExport">${ui.incluirMirarme ? '✓ ' : ''}Incluir también Mirarme (privado)</button>
+    <button class="btn primario ancho" data-a="exportarReflexiones">📝 Descargar reflexiones (.md)</button>
     <p class="suave">El Cierre en texto está en Semana › Progreso.</p>
   </main>`;
 }
@@ -1146,6 +1190,12 @@ function vistaSheet() {
       <label class="etiqueta" for="comoMeHable">¿Cómo me hablé después? (opcional)</label>
       <textarea class="campo" id="comoMeHable"></textarea>
       <button class="btn primario ancho" data-a="guardarPeldano" ${s.antes && s.maxima ? '' : 'disabled'}>Guardar</button>`;
+  } else if (s.tipo === 'duolingo') {
+    const ing = E.ingles;
+    cuerpo = `<h3>🦉 Inglés en Duolingo</h3><p class="suave">Nivel actual: <strong>${fmtNivel(nivelIngles())}</strong>${ritmoIngles()}</p>
+      <label class="etiqueta" for="nivelIngles">Si cambió, anota tu nivel (opcional)</label>
+      <input class="campo" id="nivelIngles" type="number" step="0.1" inputmode="decimal" placeholder="${fmtNivel(nivelIngles())}">
+      <button class="btn primario ancho" data-a="guardarDuolingo">Practiqué hoy · +2 ✦</button>`;
   } else if (s.tipo === 'circuitoO') {
     cuerpo = `<h3>🏕️ Circuito O · ¿qué hiciste?</h3>
       <div class="pila">
@@ -1191,9 +1241,63 @@ function vistaSheet() {
     const p = planDe(s.id);
     const est = E.aldeas[s.id]?.estado;
     cuerpo = `<p class="etiqueta">Plan ${p.plan} · Semana ${p.semana}${est ? ` · ${est === 'previa' ? 'recorrida antes' : 'visitada'}` : ''}</p>
-      <h3>${esc(p.tema)}</h3><p>📖 ${esc(p.texto)}</p><p>${p.libre ? '🎯' : '🎬'} ${esc(p.obra)}</p><p class="pregunta">${esc(p.preguntaBloque || BLOQUES_TODOS[p.bloque]?.pregunta || '')}</p>
+      <h3>${esc(p.tema)}</h3><p>📖 ${esc(p.texto)}</p><p>${p.libre ? '🎯' : '🎬'} ${esc(p.obra)}${p.libre ? '' : ' <span class="suave">· opcional: basta un capítulo, un resumen o saltarla</span>'}</p><p class="pregunta">${esc(p.preguntaBloque || BLOQUES_TODOS[p.bloque]?.pregunta || '')}</p>
       ${p.fuente ? `<p><a class="enlace-ext" href="${esc(p.fuente)}" target="_blank" rel="noopener">📎 Fuente</a></p>` : ''}
-      ${p.libre ? `<button class="btn ${E.aldeas[s.id] ? '' : 'primario'} ancho" data-a="toggleLibre" data-id="${s.id}">${E.aldeas[s.id] ? '↩︎ Marcar como pendiente' : '✓ La hice · +2 ✦'}</button>` : E.perfil.aldeaActual === s.id ? '<p class="suave">Es tu aldea en curso.</p>' : `<button class="btn primario ancho" data-a="fijarAldea" data-id="${s.id}">Fijar como aldea en curso</button>`}`;
+      <button class="btn ${E.aldeas[s.id] ? '' : 'primario'} ancho" data-a="toggleLibre" data-id="${s.id}">${E.aldeas[s.id] ? '↩︎ Marcar como pendiente' : '✓ La hice · +2 ✦'}</button>
+      ${p.libre ? '' : E.perfil.aldeaActual === s.id ? '<p class="suave">Es tu aldea en curso.</p>' : `<button class="btn ancho" data-a="fijarAldea" data-id="${s.id}">Fijar como aldea en curso</button>`}`;
+  } else if (s.tipo === 'reto') {
+    const x = exp();
+    const r = retoActual();
+    const enMeta = x.pos === X.k(...X.META) && x.refugiosActivos.includes(X.k(...X.META));
+    const nivel = ['inicial', 'medio', 'alto', 'experto'][r.nivel];
+    cuerpo = `<h3>🎯 Reto del tramo ${x.tramo} <span class="suave">· nivel ${nivel}</span></h3>
+      <p class="suave">Para cruzar al tramo siguiente, crece en tu vida real. Cuenta lo que hagas desde que empezó este tramo (${esc(fmtDia(x.inicioTramoFecha))}). Cada 3 tramos el reto pide un poco más.</p>
+      ${r.condiciones.map(c => `<section class="tarjeta cond ${c.ok ? 'ok' : ''}">
+        <p><strong>${c.def.icono} ${esc(c.def.nombre)}</strong> <span class="suave">${c.hecho}/${c.meta}</span> ${c.ok ? '✅' : ''}</p>
+        <div class="barra-item"><span style="width:${Math.min(100, Math.round(c.hecho / c.meta * 100))}%"></span></div>
+        <p class="suave">💡 ${esc(c.def.por)}</p>
+        ${c.ok ? '' : `<div class="fila2"><button class="btn" data-a="retoRegistrar" data-tipo="${c.def.registrar}">＋ Registrar</button>${!r.cambio && c.id !== 'pausa' ? `<button class="btn" data-a="abrirSheet" data-tipo="retoCambio" data-clave="${c.id}">🔄 Cambiar</button>` : '<span></span>'}</div>`}
+      </section>`).join('')}
+      ${r.condiciones.some(c => RT.AREAS[c.id]?.fisica) && !r.pausa ? '<button class="btn ancho" data-a="retoPausa">🌙 Esta semana es de pausa o salud</button><p class="suave">Cambia lo físico por pausas elegidas o noches de sueño registradas, sin culpa (reglas 2 y 8).</p>' : ''}
+      ${enMeta && r.cumplido ? '<button class="btn primario ancho" data-a="abrirSheet" data-tipo="cruzar">⛺ Cruzar al tramo siguiente</button>' : ''}
+      <button class="btn ancho" data-a="cerrarSheet">Volver al sendero</button>`;
+  } else if (s.tipo === 'retoCambio') {
+    const r = retoActual();
+    const alts = RT.alternativas(r.condiciones.map(c => c.id), L.trimestre(hoy()), r.ctx);
+    cuerpo = `<h3>🔄 Cambiar «${esc(RT.AREAS[s.clave].nombre)}»</h3><p class="suave">Una vez por tramo, si no calza con tu momento de vida. Elige otra condición del mismo nivel:</p>
+      <div class="pila">${alts.map(a => `<button class="btn ancho izq" data-a="retoCambiar" data-de="${s.clave}" data-v="${a}">${RT.AREAS[a].icono} ${esc(RT.AREAS[a].nombre)}</button>`).join('')}</div>`;
+  } else if (s.tipo === 'cruzar') {
+    cuerpo = `<h3>⛺ Cruzar al tramo ${exp().tramo + 1}</h3>
+      <label class="etiqueta" for="notaCruce">En una línea: ¿qué hiciste para cumplir este reto y qué te llevas?</label>
+      <textarea class="campo" id="notaCruce" placeholder="Ej.: conversé con alguien de una fundación y me di cuenta de que…"></textarea>
+      <button class="btn primario ancho" data-a="cruzarTramo">Cruzar</button>`;
+  } else if (s.tipo === 'queEs') {
+    const t = {
+      altitud: ['⛰️ Altitud', 'Sube cuando cierras la semana en la pestaña Semana: cada área marcada suma metros. Es tu avance real en el año, no el del tablero.'],
+      energia: ['⚡ Marcha', 'Es lo que usas para caminar en el tablero (distinto de tu energía al despertar). Sale de tu vida real: cada cosa que registras con ＋ da destellos, y cada destello es 1 ⚡. Cada paso gasta según el terreno.'],
+      falta: ['⛺ Para llegar', 'Cuánta energía necesitas para llegar al campamento de arriba. Es un rango porque la niebla esconde el terreno: lo que ya viste cuenta exacto, lo que no, entre 1 y 3 por casilla. Se vuelve exacto a medida que descubres.'],
+      criterio: ['💪 Fuerzas, 💧 agua y 🍫 comida', ''],
+    }[s.clave];
+    cuerpo = s.clave === 'criterio' ? `<h3>Tu cuerpo y tu mochila</h3>
+      <ul class="ayuda">
+        <li><span class="ayuda-ic">💪</span><div><strong>Fuerzas (0 a 10)</strong><p>Tu condición física en la expedición. Bajan por golpes de clima, malas noches o por andar sin agua o comida. Con 3 o menos cada paso cuesta 1 ⚡ más. Con 0 te evacúan. <strong>Se recuperan al llegar a un refugio 🏠.</strong></p></div></li>
+        <li><span class="ayuda-ic">💧</span><div><strong>Agua (máximo 3)</strong><p><strong>Gratis</strong>: se rellena sola al pasar por un río 🌊 o junto a uno, y en los refugios (botón «Abastecerte»).</p></div></li>
+        <li><span class="ayuda-ic">🍫</span><div><strong>Comida (máximo 3)</strong><p>Solo en refugios, el inicio y campamentos, con «🎒 Abastecerte». <strong>Cuesta 1 ⚡ por ración.</strong></p></div></li>
+        <li><span class="ayuda-ic">🚶</span><div><strong>Consumo</strong><p>Cada 4 pasos fuera de un refugio gastas 1 💧 y 1 🍫. Sin agua pierdes 2 fuerzas; sin comida, 1. Con 5 raciones o más la mochila pesa: +1 ⚡ por paso.</p></div></li>
+        <li><span class="ayuda-ic">🧭</span><div><strong>Oficio: ${X.NIVELES_OFICIO[nivelOficio()]}</strong><p>Tu experiencia. Sube con salidas reales a cerro, caminatas largas, tramos completados y la bitácora. Baja el riesgo y mejora tus vivacs.</p></div></li>
+      </ul><button class="btn primario ancho" data-a="cerrarSheet">Entendido</button>`
+      : `<h3>${t[0]}</h3><p>${t[1]}</p><button class="btn primario ancho" data-a="cerrarSheet">Entendido</button>`;
+  } else if (s.tipo === 'tutorial') {
+    const pasos = [
+      ['🎯', 'Tu meta', 'Llegar al ⛺ de arriba del tablero. Un tramo dura varios días: no hay apuro.'],
+      ['⚡', 'Tu marcha sale de tu vida', 'Toca ＋ y marca lo que hiciste de verdad. Cada cosa da destellos (✦), y cada uno es 1 ⚡ de marcha para caminar.'],
+      ['👆', 'Caminar', 'Toca una casilla: verás el camino y cuánto cuesta. Toca «Caminar ▶». Quedas donde te detienes.'],
+      ['💪', 'Cuerpo y mochila', 'Llevas fuerzas, agua y comida. El agua se rellena en los ríos; la comida, en refugios (1 ⚡). Toca la línea 💪 cuando quieras para ver cómo funciona.'],
+      ['🎯', 'El reto del campamento', 'Para cruzar al tramo siguiente tendrás que crecer en tu vida real: la tarjeta 🎯 te muestra qué hacer y lo registras ahí mismo. Cada 3 tramos pide un poco más.'],
+    ];
+    const i = s.paso || 0; const [ic, tt, tx] = pasos[i];
+    cuerpo = `<div class="fragmento"><span class="frag-ic">${ic}</span><p class="etiqueta">Paso ${i + 1} de ${pasos.length}</p><h3>${tt}</h3><p>${tx}</p></div>
+      <button class="btn primario ancho" data-a="tutorialSig" data-p="${i + 1}" data-fin="${i + 1 >= pasos.length}">${i + 1 >= pasos.length ? '¡A caminar!' : 'Siguiente'}</button>`;
   } else if (s.tipo === 'abastecer') {
     const x = exp();
     cuerpo = `<h3>🎒 Abastecerte</h3><p class="suave">El agua del refugio es gratis (y se rellena en los ríos). La comida cuesta 1 ⚡ por ración. Con 5 o más raciones la mochila pesa: +1 ⚡ por paso.</p>
@@ -1297,6 +1401,26 @@ const A = {
     render();
   },
   avanzar: () => avanzar(),
+  retoRegistrar: d => {
+    ui.fecha = null; ui.pasoAmanezco = null;
+    const conHoja = ['peldano', 'circuitoO', 'duolingo', 'linkedin'];
+    ui.sheet = conHoja.includes(d.tipo) ? { tipo: d.tipo, escalera: ui.ultimaEscalera || 'club', volverRegistro: true } : { tipo: 'registro' };
+    render();
+  },
+  retoCambiar: async d => { const x = exp(); x.retoCambio = { tramo: x.tramo, de: d.de, a: d.v }; ui.sheet = { tipo: 'reto' }; await guardar(); render(); },
+  retoPausa: async () => { exp().retoPausa = exp().tramo; ui.sheet = { tipo: 'reto' }; await guardar(); render(); toast('🌙 Semana de pausa: lo físico se cambió por cuidado.'); },
+  cruzarTramo: async () => {
+    const nota = document.getElementById('notaCruce')?.value.trim();
+    if (!nota) { toast('Escribe una línea: es lo que hace que el reto cuente de verdad.'); return; }
+    const x = exp();
+    (x.retosHechos ||= []).push({ tramo: x.tramo, fecha: hoy(), nota });
+    nuevoTramo(); ui.sheet = null; ui.centrar = true;
+    await guardar(); render(); toast(`🧗 ¡Tramo ${x.tramo}! Nuevo reto a la vista.`);
+  },
+  tutorialSig: d => {
+    if (d.fin === 'true') { E.meta.tutorialSendero = true; ui.sheet = null; guardar(); render(); return; }
+    ui.sheet = { tipo: 'tutorial', paso: Number(d.p) }; render();
+  },
   armarVivac: async () => {
     const x = exp();
     x.vivacArmado = x.vivacArmado?.pos === x.pos ? null : { pos: x.pos, fecha: hoy() };
@@ -1339,6 +1463,17 @@ const A = {
     toast(premio ? '🦁 Lo hiciste · +2 ✦' : '🦁 Lo hiciste.');
   },
   ajusteModo: d => cambiar(() => { E.perfil.modoExpedicion = d.v; }),
+  pruebaBorrarHoy: () => {
+    if (!confirm('¿Borrar todo lo registrado hoy (energía, acciones, ánimo)?')) return;
+    cambiar(() => { delete E.dias[hoy()]; });
+    toast('Listo: el día de hoy quedó en blanco.');
+  },
+  pruebaReiniciarExp: () => {
+    if (!confirm('¿Reiniciar la expedición desde el tramo 1? Tus registros reales no se tocan.')) return;
+    const gastadoNuevo = 0;
+    cambiar(() => { E.expedicion = expedicionVacia(); E.expedicion.gastado = gastadoNuevo; E.meta.tutorialSendero = false; ui.ruta = []; });
+    toast('Expedición reiniciada.');
+  },
   ajusteConsecuencias: d => cambiar(() => { E.perfil.consecuencias = d.v; }),
   segAtlas: d => { ui.segAtlas = d.v; window.scrollTo(0, 0); render(); },
   otraPregunta: () => { ui.otraPregunta = (ui.otraPregunta || 0) + 1; render(); },
@@ -1393,6 +1528,7 @@ const A = {
       if (E.aldeas[d.id]) delete E.aldeas[d.id];
       else {
         E.aldeas[d.id] = { estado: 'visitada', fecha: f, posicionMetros: 0, cuaderno: null, criticos: [] };
+        if (E.perfil.aldeaActual === d.id) { const sig = L.siguienteAldea(d.id); if (sig) E.perfil.aldeaActual = sig; }
         if (L.puedeAgregar(diaDe(f), 'aldea')) diaMut(f).acciones.push({ id: L.uuid(), tipo: 'aldea', datos: { aldea: d.id } });
       }
       ui.sheet = null;
@@ -1406,6 +1542,17 @@ const A = {
   },
   deshacerPaso: () => { ui.ruta?.pop(); render(); },
   limpiarRuta: () => { ui.ruta = []; ui.seleccion = null; render(); },
+  guardarDuolingo: () => {
+    const f = fechaRegistro();
+    if (!L.puedeAgregar(diaDe(f), 'duolingo')) return;
+    const v = parseFloat((document.getElementById('nivelIngles')?.value || '').replace(',', '.'));
+    cambiar(() => {
+      if (v && v > 0) E.ingles.historial.push({ fecha: f, nivel: v });
+      diaMut(f).acciones.push({ id: L.uuid(), tipo: 'duolingo' });
+      ui.sheet = { tipo: 'registro' };
+    });
+    toast('🦉 Inglés · +2 ✦');
+  },
   pasoCircuito: d => {
     const f = fechaRegistro();
     if (!L.puedeAgregar(diaDe(f), 'pasoO')) return;
@@ -1488,7 +1635,7 @@ const A = {
   quitar: d => cambiar(() => { const dia = diaMut(fechaRegistro()); dia.acciones = dia.acciones.filter(a => a.id !== d.id); }),
 
   abrirSheet: d => {
-    const conTope = { peldano: 'peldano', ahorroO: 'ahorroO', linkedin: 'linkedin', circuitoO: 'pasoO' }[d.tipo];
+    const conTope = { peldano: 'peldano', ahorroO: 'ahorroO', linkedin: 'linkedin', circuitoO: 'pasoO', duolingo: 'duolingo' }[d.tipo];
     if (conTope && !L.puedeAgregar(diaDe(fechaRegistro()), conTope)) return;
     const vieneDeRegistro = ['registro', 'circuitoO'].includes(ui.sheet?.tipo);
     ui.sheet = { tipo: d.tipo, desde: d.desde, clave: d.clave, escalera: ui.ultimaEscalera || 'club', volverRegistro: vieneDeRegistro };
@@ -1539,7 +1686,7 @@ const A = {
   fijarAldea: d => cambiar(() => { E.perfil.aldeaActual = d.id; ui.sheet = null; }),
   abrirCampamento: d => { ui.sheet = { tipo: 'campamento', tramo: Number(d.t) }; render(); },
   elegirRecuerdo: d => {
-    cambiar(() => { E.mapa.campamentos.push({ tramo: Number(d.t), fecha: hoy(), recuerdo: d.r }); ui.sheet = null; if (Number(d.t) === exp().tramo) nuevoTramo(); ui.centrar = true; });
+    cambiar(() => { E.mapa.campamentos.push({ tramo: Number(d.t), fecha: hoy(), recuerdo: d.r }); ui.sheet = Number(d.t) === exp().tramo ? (retoActual().cumplido ? { tipo: 'cruzar' } : { tipo: 'reto' }) : null; ui.centrar = true; });
     toast(`${L.RECUERDOS.find(r => r.id === d.r).icono} Guardado en tu mochila.`);
   },
   verTarjeta: d => cambiar(() => { E.meta.tarjetasVistas = { ...(E.meta.tarjetasVistas || {}), [`${hoy()}:${d.t}`]: true }; }),
@@ -1610,6 +1757,22 @@ const A = {
   cierre: d => { ui.textoCierre = L.textoCierre(E, hoy(), Number(d.n)); render(); },
   copiarCierre: async () => { try { await navigator.clipboard.writeText(ui.textoCierre); toast('Cierre copiado.'); } catch { toast('No se pudo copiar; usa Descargar.'); } },
   descargarCierre: () => descargar(`cierre-${hoy()}.txt`, ui.textoCierre, 'text/plain;charset=utf-8'),
+  toggleMirarmeExport: () => { ui.incluirMirarme = !ui.incluirMirarme; render(); },
+  exportarReflexiones: () => {
+    const lista = [...C.PREGUNTAS_PENSAR, ...(E.preguntasPropias || [])];
+    const lineas = [`# Reflexiones de Travesía 2027`, '', `Exportado el ${hoy()}.`, '', '## Pensar', ''];
+    for (const r of E.reflexiones || []) { const p = lista.find(x => x.id === r.preguntaId); lineas.push(`### ${r.fecha} · ${p?.tema || ''}`, '', `**Pregunta:** ${p?.texto || ''}`, '', r.texto, ''); }
+    if ((exp().bitacora || []).length) { lineas.push('## Bitácora de criterio', ''); for (const b of exp().bitacora) lineas.push(`### ${b.fecha} · ${b.motivo}`, '', `- Vi: ${b.vi}`, `- Decidí: ${b.decidi}`, `- Salió bien: ${b.bien}`, `- Haría distinto: ${b.distinto}`, ''); }
+    for (const r of exp().retosHechos || []) lineas.push(`- Reto del tramo ${r.tramo} (${r.fecha}): ${r.nota}`);
+    if (ui.incluirMirarme) {
+      lineas.push('## Mirarme', '');
+      const temas = [...C.TEMAS_INTROSPECCION, ...(E.temasPropios || [])];
+      for (const e of E.introspeccion || []) lineas.push(`### ${e.fecha} · ${temas.find(t => t.id === e.temaId)?.nombre || ''}`, '', `**Pregunta:** ${e.pregunta}`, '', e.texto, '');
+      for (const c of E.coraje || []) lineas.push(`- Coraje: ${c.texto} (antes ${c.sentido}/5${c.hecho ? `, en la práctica ${c.resultado}/5` : ', pendiente'})`);
+    }
+    descargar(`reflexiones-${hoy()}.md`, lineas.join('\n'), 'text/markdown;charset=utf-8');
+    toast('📝 Reflexiones descargadas.');
+  },
   exportar: () => {
     E.meta.exportadoEn = new Date().toISOString();
     E.meta.ultimoRespaldo = hoy();
@@ -1655,6 +1818,7 @@ raiz.addEventListener('change', async e => {
     } catch { toast('El archivo no se pudo leer como respaldo.'); }
     return;
   }
+  if (campo === 'costoCurso') { const c = E.cursos.find(x => x.id === el.dataset.c); if (c) c.costo = Math.max(0, Number(el.value) || 0); await guardar(); render(); return; }
   if (campo === 'animoNota') { diaMut(el.dataset.f).animoNota = el.value.trim(); await guardar(); return; }
   const sem = semMut(semanaActualId());
   if (campo === 'nota') { if (el.value.trim()) sem.notas[el.dataset.dim] = el.value.trim(); else delete sem.notas[el.dataset.dim]; }
@@ -1676,6 +1840,7 @@ async function migrar() {
   if (!E.expedicion.pos) E.expedicion.pos = E.expedicion.refugio || X.k(...X.INICIO);
   for (const [k, v] of Object.entries({ fuerzas: 10, agua: 0, comida: 0, pasosJornada: 0, bitacora: [], insignias: [], descansoHasta: null, ultimaActividad: null, vivacArmado: null, dia: null })) if (E.expedicion[k] === undefined) E.expedicion[k] = v;
   E.expedicion.ultimoRefugio ||= X.k(...X.INICIO);
+  E.ingles ||= { inicial: 104.5, fechaInicial: '2026-12-25', historial: [] };
   E.linkedin ||= { pasos: D.LINKEDIN_PASOS.map(texto => ({ id: L.uuid(), texto, hecho: false, fecha: null })) };
   for (const c of E.cursos || []) c.modulos ||= Array.from({ length: c.id === 'curso-marco-logico' ? 13 : 0 }, (_, i) => ({ id: L.uuid(), titulo: `Semana ${i + 1}`, hecho: false, fecha: null }));
   E.mapa ||= { hexRevelados: [], campamentos: [], miradores: [], cumbresMapa: [] };

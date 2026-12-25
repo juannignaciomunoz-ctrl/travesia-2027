@@ -1028,3 +1028,84 @@ Juan prefiere las búsquedas en vivo con botones (ya implementado en Explorar ca
   - distorsiones cognitivas: Beck, Rush, Shaw y Emery (1979) y Burns (1980), más «compararme», que es una adición propia;
   - exposición gradual: Wolpe (1958) y Craske et al. (2014), no Lazarus y Folkman;
   - Lazarus y Folkman (1984) solo para la evaluación de amenaza frente a los recursos propios.
+
+## 27. Exigencia creciente y conexión Sendero ↔ vida real (pedido de Juan, 25-12-2026)
+Decisiones de Juan:
+- la evacuación no devuelve ⚡;
+- el criterio de montaña se activa desde el tramo 1;
+- el inglés se mide con Duolingo (nivel 104,5, sube unos 0,1 cada 2 días);
+- presupuesto para cursos: $200.000 en total y solo cursos, no diplomados.
+
+### 27.1 Retos de campamento (exigencia creciente)
+- Cada ⛺ tiene un **reto de la vida real** de 2 condiciones. Para **entrar al tramo siguiente**, el reto tiene que estar cumplido. Llegar al ⛺, elegir el recuerdo y explorar no dependen del reto.
+- **Las condiciones crecen con el número de tramo (n)** y rotan entre áreas según el foco del trimestre:
+
+  | Área | Condición |
+  |---|---|
+  | Social | Estar en el peldaño ≥ min(5, ⌊n/2⌋) de alguna escalera, o tener ≥ ⌈n/2⌉ ejercicios sociales registrados desde que empezó el tramo |
+  | Carrera | Haber acumulado ≥ min(3, ⌈n/3⌉) conversaciones informativas (meta de METAS: 3) |
+  | Fuerza | Tener ≥ min(6, 2 + ⌊n/2⌋) sesiones de fuerza en los últimos 14 días |
+  | Lectura | Haber visitado ≥ n aldeas desde que empezaste a usar la app (no cuentan las previas) |
+  | LinkedIn | Tener ≥ min(total, n) pasos hechos |
+  | Circuito O | Haber ahorrado ≥ $15.000 × n en total |
+  | Inglés | Haber subido el nivel de Duolingo +0,3 × n sobre el inicial |
+  | Montaña | Tener ≥ ⌈n/2⌉ salidas a cerro reales |
+
+- Las condiciones se calculan desde los registros. No hay rachas. Una condición cumplida queda cumplida (marca de agua por tramo).
+- **En la misma pestaña:** el Sendero muestra "🎯 Reto para cruzar el ⛺: 1/2", con cada condición, su avance y un botón directo para registrarla o ir a hacerla (por ejemplo, "Registrar ejercicio social" abre esa hoja).
+- **Datos honestos:** debajo del reto se lee "Marca solo lo que hiciste de verdad: el reto está para que crezcas, no para cumplirlo en el papel".
+- **Riesgo, asumido por decisión de Juan:** un muro presiona. Se mitiga con condiciones que dependen de lo hecho (nunca de "Avancé" en el cierre semanal) y con la opción de **cambiar una condición por otra del mismo nivel**, una vez por tramo, si no aplica a su momento de vida.
+- **Base:** la teoría de establecimiento de metas (Locke y Latham, 2002) muestra que las metas específicas y desafiantes, con retroalimentación, mejoran el desempeño más que "haz lo que puedas"; la dificultad creciente mantiene el desafío ajustado a la habilidad.
+
+### 27.2 Claridad del Sendero
+- **Barra superior con nombres:** "⛰️ 600 m altitud", "⚡ 10 energía", "⛺ 9–21 para llegar".
+- **Línea de criterio con nombres:** "💪 Fuerzas 10/10 · 💧 Agua 3 · 🍫 Comida 1". Tocarla abre "¿Qué es esto?": de dónde sale cada cosa (el agua en ríos y refugios, la comida en refugios por 1 ⚡, las fuerzas se recuperan en refugios).
+- **Primera vez en el Sendero:** un recorrido de 4 tarjetas: meta, energía, provisiones y fuerzas, y reto del campamento.
+
+### 27.3 Otros ajustes
+- **Inglés:**
+  - el plan 4 sale del Atlas;
+  - nueva ficha **🦉 Duolingo** (+2 ✦, una vez al día) con un campo opcional para el nivel;
+  - en Esta semana: "Inglés: nivel X; al ritmo actual llegas a Y en un mes".
+- **Atlas:** se puede marcar **cualquier semana** como hecha. La obra o la serie de cada aldea se presenta como **opcional** ("basta un capítulo, un resumen o saltarla").
+- **Explorar caminos:** solo cursos, con precio visible y filtro "hasta $200.000". Se quitan los diplomados.
+- **Exportar reflexiones:** un archivo .md con las respuestas de Pensar (y, si Juan lo marca, Mirarme), para su memoria del proyecto.
+- **Zona de pruebas en Ajustes:**
+  - "Borrar lo registrado hoy";
+  - "Reiniciar la expedición".
+
+  Ambas piden confirmación.
+
+### 27.4 Retos corregidos tras la revisión de Gemini (reemplaza la tabla de §27.1)
+- **Se cuenta solo lo hecho desde que empezó el tramo**, no acumulados multiplicados por n. Así no se pueden cumplir varios tramos de antemano ni hay metas imposibles.
+- **Nivel:** sube cada 3 tramos (inicial, medio, alto, experto) con tope. Metas por área (nivel 0 a 3):
+
+  | Área | Cuenta | Meta por nivel |
+  |---|---|---|
+  | Social | ejercicios sociales o decisiones de coraje | 1, 2, 2, 3 |
+  | Carrera | conversación, voluntariado o postulación | 1, 1, 2, 2 |
+  | Fuerza | fuerza, caminata larga o cerro | 2, 3, 4, 4 |
+  | Lectura | aldea o pregunta difícil | 1, 2, 2, 3 |
+  | LinkedIn | pasos (solo si quedan pendientes) | 1, 1, 2, 2 |
+  | Circuito O | ahorro, equipo o reservas, por hitos y no por monto | 1, 1, 2, 2 |
+  | Inglés | días distintos de Duolingo | 2, 3, 4, 5 |
+  | Cursos | sesiones (solo con curso vigente) | 1, 2, 2, 3 |
+  | Montaña | salida o caminata larga | 1, 1, 1, 2 |
+
+- **Rotación:** el orden de áreas cambia según el trimestre (foco de METAS §4). Cada tramo toma 2 áreas disponibles distintas.
+- **Flexibilidad:**
+  - cambiar una condición por una de 3 alternativas, una vez por tramo;
+  - botón **"Esta semana es de pausa o salud"**: las condiciones físicas pasan a ser pausas elegidas o noches de sueño registradas (reglas 2 y 8).
+- **Honestidad sin sermón:** para cruzar se escribe **una línea** sobre qué hiciste y qué te llevas. Se quitó el aviso moralista.
+- **Siempre visible:** la tarjeta 🎯 está bajo el tablero desde el inicio del tramo. El ⛺ es refugio seguro y la marcha ⚡ se sigue acumulando mientras completas el reto.
+- **Citas:**
+  - Locke y Latham (2002): metas específicas y desafiantes con retroalimentación; en habilidades nuevas conviene plantearlas como **metas de aprendizaje**. Por eso las condiciones piden prácticas y no resultados.
+  - Csikszentmihalyi (1990): el ajuste creciente entre desafío y habilidad.
+- **Claridad:**
+  - "⚡ marcha" en vez de "energía", para no confundirla con la energía al despertar;
+  - unidades en la barra superior;
+  - línea de criterio con peso (⚖️ x/5) y "consumo en N pasos";
+  - "¿qué es?" en cada indicador.
+- **Presupuesto de cursos:** barra "gastado $X de $200.000" y costo por curso.
+- **Exportar reflexiones:** incluye la bitácora y las notas de cruce.
+- **Zona de pruebas:** aclara qué borra cada opción.
