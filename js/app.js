@@ -3,6 +3,12 @@ import * as L from './logic.js';
 import * as D from './datos.js';
 import * as DB from './db.js';
 import * as X from './expedicion.js';
+import * as C from './contenido.js';
+
+const PLAN_EXTRA = Object.fromEntries(C.PLANES_EXTRA.map(p => [p.id, p]));
+const planDe = id => D.PLAN_POR_ID[id] || PLAN_EXTRA[id];
+const BLOQUES_TODOS = { ...D.BLOQUES, ...C.BLOQUES_EXTRA };
+const PLANES_TODOS = [...D.PLANES, ...C.PLANES_EXTRA];
 
 const raiz = document.getElementById('app');
 let E = null; // estado persistido
@@ -22,7 +28,7 @@ const fmtPeso = n => '$' + fmtNum(n);
 const diaDe = f => E.dias[f] || { acciones: [] };
 const diaMut = f => (E.dias[f] ||= { acciones: [] });
 const semMut = id => (E.semanas[id] ||= { cerrada: false, modo: null, dims: {}, notas: {}, logro: '', energiaMas: { texto: '', etiqueta: null }, energiaMenos: { texto: '', etiqueta: null }, menu: [] });
-const nombreAldea = id => { const p = D.PLAN_POR_ID[id]; return p ? `S${p.semana} · ${p.obra}` : '—'; };
+const nombreAldea = id => { const p = planDe(id); return p ? `S${p.semana} · ${p.obra}` : '—'; };
 const semanaActualId = () => ui.semanaId || L.semanaISO(hoy()).id;
 const fechaRegistro = () => ui.fecha || hoy();
 const reducirMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -64,11 +70,16 @@ function tarjetaEstaSemana(enHoja = false, soloEstudio = false) {
       ${p && !E.perfil.temporadaSinLectura ? `<li><span class="ayuda-ic">📖</span><div><strong>Leer · semana ${p.semana}: ${esc(p.tema)}</strong><p>${esc(p.texto)}</p><p>🎬 ${esc(p.obra)}</p><p class="pregunta">${esc(p.preguntaBloque)}</p></div></li>` : ''}
       ${sociales}
       ${filaCurso(curso, proximoCurso)}
+      ${filaLibre(3, '🏔️', 'Torres del Paine')}${filaLibre(4, '🗣️', 'Inglés')}
       ${soloEstudio ? '' : filaLinkedin()}
       ${soloEstudio ? '' : `<li><span class="ayuda-ic">🧭</span><div><strong>Foco · ${esc(foco.nombre.toLowerCase())}</strong><p>💼 ${esc(foco.trabajo)}</p><p>⛰️ ${esc(foco.montana)}</p><p>🤝 ${esc(foco.gente)}</p></div></li>`}
     </ul></section>`;
 }
 
+function filaLibre(plan, ic, nombre) {
+  const p = C.PLANES_EXTRA.find(x => x.plan === plan && !E.aldeas[x.id]);
+  return p ? `<li><span class="ayuda-ic">${ic}</span><div><strong>${esc(nombre)} · semana ${p.semana}: ${esc(p.tema)}</strong><p>${esc(p.obra)}</p><button class="btn chico-btn" data-a="verAldea" data-id="${p.id}">Ver</button></div></li>` : '';
+}
 function proximoModulo(curso) { return (curso?.modulos || []).find(m => !m.hecho); }
 function filaCurso(curso, proximo) {
   if (curso) {
@@ -668,8 +679,18 @@ function vistaProgreso() {
 
 // ───────────────────────── Atlas ─────────────────────────
 function vistaAtlas() {
-  const plan = n => Object.entries(D.BLOQUES).filter(([bid]) => bid.startsWith(`P${n}`)).map(([bid, b]) => {
-    const aldeas = D.PLANES.filter(p => p.bloque === bid);
+  const seg = ui.segAtlas || 'planes';
+  const cab = `<div class="segmentos tres" role="tablist">
+      ${[['planes', '📚 Planes'], ['pensar', '🧠 Pensar'], ['mirarme', '💭 Mirarme']].map(([k, t]) => `<button role="tab" class="${seg === k ? 'activo' : ''}" data-a="segAtlas" data-v="${k}">${t}</button>`).join('')}
+    </div>`;
+  if (seg === 'pensar') return `<main class="pantalla con-nav">${cab}${vistaPensar()}</main>`;
+  if (seg === 'mirarme') return `<main class="pantalla con-nav">${cab}${vistaMirarme()}</main>`;
+  return vistaPlanes(cab);
+}
+
+function vistaPlanes(cab) {
+  const plan = n => Object.entries(BLOQUES_TODOS).filter(([bid]) => bid.startsWith(`P${n}-`)).map(([bid, b]) => {
+    const aldeas = PLANES_TODOS.filter(p => p.bloque === bid);
     const hechas = aldeas.filter(p => E.aldeas[p.id]).length;
     return `<section class="constelacion">
       <div class="tarjeta-cab"><h3>${esc(b.nombre)}</h3><span class="suave">${hechas}/${aldeas.length}</span></div>
@@ -682,12 +703,17 @@ function vistaAtlas() {
   }).join('');
   return `
   <main class="pantalla con-nav atlas">
+    ${cab}
     <div class="tarjeta-cab"><h2>✨ Atlas</h2>${botonAyuda('atlas')}</div>
     ${tarjetaEstaSemana(false, true)}
     <h2>Libertad, voluntad y destino</h2>
     ${plan(1)}
     <h2>Poder, territorio y comunidad</h2>
     ${plan(2)}
+    <h2>🏔️ Torres del Paine <span class="suave">a tu ritmo</span></h2>
+    ${plan(3)}
+    <h2>🗣️ Inglés <span class="suave">a tu ritmo</span></h2>
+    ${plan(4)}
   </main>`;
 }
 
@@ -695,7 +721,7 @@ function vistaAtlas() {
 function vistaMochila() {
   const items = [
     ['equipo', '🎒', 'Equipo'], ['logros', '🏆', 'Logros'], ['escaleras', '🧗', 'Escaleras'], ['siEntonces', '🔁', 'Si-entonces'],
-    ['linkedin', '💼', 'LinkedIn'], ['cursos', '🎓', 'Cursos'],
+    ['explorar', '🔎', 'Explorar caminos'], ['linkedin', '💼', 'LinkedIn'], ['cursos', '🎓', 'Cursos'],
     ['reparaciones', '🩹', 'Reparar'], ['recuerdos', '🧭', 'Recuerdos'], ['respaldo', '💾', 'Respaldo'],
     ['ajustes', '⚙️', 'Ajustes'], ['teoria', '🔬', 'Por qué funciona'],
   ];
@@ -738,6 +764,71 @@ function vistaCursos() {
         <button class="btn cuadrado" data-a="modulos" data-c="${c.id}" data-d="1" aria-label="Más módulos">＋</button></div>
       <ul class="lista">${c.modulos.map(m => `<li><button class="check ${m.hecho ? 'on' : ''}" data-a="marcarModulo" data-c="${c.id}" data-m="${m.id}" aria-pressed="${m.hecho}">${m.hecho ? '✓' : ''}</button><span class="crece">${esc(m.titulo)}</span></li>`).join('')}</ul>
     </section>`).join('')}
+  </main>`;
+}
+
+function vistaPensar() {
+  const lista = [...C.PREGUNTAS_PENSAR, ...(E.preguntasPropias || [])];
+  const base = L.diaNum(hoy());
+  const q = lista[((base + (ui.otraPregunta || 0)) % lista.length + lista.length) % lista.length];
+  const hechaHoy = !L.puedeAgregar(diaDe(hoy()), 'reflexion');
+  const mias = [...(E.reflexiones || [])].reverse();
+  return `
+    <div class="tarjeta-cab"><h2>🧠 Pensar</h2>${botonAyuda('pensar')}</div>
+    <section class="tarjeta pregunta-dia">
+      <p class="etiqueta">${esc(q.tema || 'Tu pregunta')}</p>
+      <p class="pregunta-txt">${esc(q.texto)}</p>
+      ${q.metodo ? `<details><summary>🔧 Método para pensarla</summary><p>${esc(q.metodo)}</p></details>` : ''}
+      <textarea class="campo" id="respPensar" placeholder="Tu respuesta (puedes dictarla con el micrófono del teclado)"></textarea>
+      <div class="fila2"><button class="btn" data-a="otraPregunta">🔀 Otra pregunta</button><button class="btn primario" data-a="guardarPensar" data-id="${q.id}">Guardar${hechaHoy ? '' : ' · +2 ✦'}</button></div>
+    </section>
+    <details class="tarjeta"><summary>➕ Agregar mi propia pregunta</summary>
+      <textarea class="campo" id="nuevaPregunta" placeholder="Una pregunta que te incomode"></textarea>
+      <button class="btn ancho" data-a="agregarPregunta">Agregar</button></details>
+    <h3>Mis respuestas ${mias.length ? `<span class="suave">${mias.length}</span>` : ''}</h3>
+    ${mias.length ? mias.slice(0, 20).map(r => { const p = lista.find(x => x.id === r.preguntaId); return `<details class="tarjeta"><summary>${esc(fmtDia(r.fecha))} · ${esc((p?.texto || r.pregunta || '').slice(0, 70))}…</summary><p class="pregunta">${esc(p?.texto || r.pregunta || '')}</p><p>${esc(r.texto)}</p><button class="btn chico-btn" data-a="repensar" data-id="${r.preguntaId}">🔁 Volver a pensarla</button></details>`; }).join('') : '<p class="suave">Todavía no hay respuestas.</p>'}`;
+}
+
+function vistaMirarme() {
+  const temas = [...C.TEMAS_INTROSPECCION, ...(E.temasPropios || [])];
+  const abierto = ui.temaAbierto;
+  const entradas = E.introspeccion || [];
+  return `
+    <div class="tarjeta-cab"><h2>💭 Mirarme</h2>${botonAyuda('mirarme')}</div>
+    <p class="suave">🔒 Solo en tu teléfono. Sin puntaje ni análisis. Si una pregunta te deja peor, para ahí.</p>
+    ${temas.map(t => {
+      const n = entradas.filter(e => e.temaId === t.id).length;
+      if (abierto !== t.id) return `<button class="btn ancho izq tema-btn" data-a="abrirTema" data-id="${t.id}">${esc(t.nombre)} ${n ? `<span class="suave">· ${n}</span>` : ''} ›</button>`;
+      const qi = ui.preguntaTema ?? 0;
+      const preg = t.preguntas[qi % t.preguntas.length];
+      const previas = entradas.filter(e => e.temaId === t.id).slice(-5).reverse();
+      return `<section class="tarjeta"><div class="tarjeta-cab"><h3>${esc(t.nombre)}</h3><button class="btn-icono" data-a="abrirTema" data-id="" aria-label="Cerrar">✕</button></div>
+        <p class="pregunta-txt">${esc(preg)}</p>
+        <textarea class="campo" id="respMirarme" placeholder="Lo que aparezca. No hay respuesta correcta."></textarea>
+        <div class="fila2"><button class="btn" data-a="otraPreguntaTema">🔀 Otra pregunta</button><button class="btn primario" data-a="guardarMirarme" data-id="${t.id}">Guardar</button></div>
+        ${previas.map(e => `<details><summary>${esc(fmtDia(e.fecha))} · ${esc(e.pregunta.slice(0, 50))}…</summary><p>${esc(e.texto)}</p></details>`).join('')}
+      </section>`;
+    }).join('')}
+    <details class="tarjeta"><summary>➕ Agregar un tema mío</summary>
+      <input class="campo" id="temaNombre" placeholder="Nombre del tema">
+      <textarea class="campo" id="temaPreguntas" placeholder="Tus preguntas, una por línea"></textarea>
+      <button class="btn ancho" data-a="agregarTema">Agregar tema</button></details>`;
+}
+
+function vistaExplorar() {
+  const ex = C.EXPLORAR;
+  const tarjeta = (it, extra = '') => `<section class="tarjeta"><h3>${esc(it.titulo)}</h3>${it.donde ? `<p class="suave">${esc(it.donde)}</p>` : ''}${it.que ? `<p>${esc(it.que)}</p>` : ''}<p>💡 ${esc(it.por)}</p>${extra}</section>`;
+  const yaEsta = t => E.cursos.some(c => c.titulo === t);
+  return `<main class="pantalla con-nav">${cabeceraPagina('Explorar caminos')}
+    <p class="suave">Elegidos por tu interés en reconocer patrones estructurales y trabajar en ellos. Verificados el 25-12-2026: fechas, precios y vacantes cambian, revisa cada página.</p>
+    <h3>🎓 Cursos en línea</h3>
+    ${ex.cursos.map(c => tarjeta(c, `<div class="fila2"><a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Ver curso ↗</a><button class="btn ${yaEsta(c.titulo) ? 'activo' : ''}" data-a="agregarCurso" data-t="${esc(c.titulo)}">${yaEsta(c.titulo) ? '✓ En mis cursos' : '＋ Mis cursos'}</button></div>`)).join('')}
+    <h3>🏛️ Diplomados en Chile</h3>
+    ${ex.diplomados.map(c => tarjeta(c, `<a class="btn ancho" href="${esc(c.url)}" target="_blank" rel="noopener">Ver programa ↗</a>`)).join('')}
+    <h3>🧭 Caminos laborales</h3>
+    ${ex.caminos.map(c => tarjeta(c, `<div class="fila2"><a class="btn" href="${esc(C.linkLinkedin(c.buscar))}" target="_blank" rel="noopener">Buscar en LinkedIn ↗</a>${c.url ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Sitio ↗</a>` : `<a class="btn" href="${esc(C.linkCoursera(c.titulo))}" target="_blank" rel="noopener">Cursos afines ↗</a>`}</div>`)).join('')}
+    <h3>🔎 Portales de empleo</h3>
+    <div class="pila">${ex.portales.map(p => `<a class="btn ancho" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.titulo)} ↗</a>`).join('')}</div>
   </main>`;
 }
 
@@ -907,11 +998,12 @@ function vistaSheet() {
     cuerpo = `<div class="fragmento"><span class="frag-ic">⛺</span><h3>Campamento ${s.tramo}</h3><p>Llegaste. Elige un recuerdo para tu mochila.</p></div>
       <div class="fila3">${L.opcionesRecuerdo(s.tramo).map(r => `<button class="btn recuerdo" data-a="elegirRecuerdo" data-t="${s.tramo}" data-r="${r.id}"><span class="frag-ic">${r.icono}</span><small>${esc(r.nombre)}</small></button>`).join('')}</div>`;
   } else if (s.tipo === 'aldea') {
-    const p = D.PLAN_POR_ID[s.id];
+    const p = planDe(s.id);
     const est = E.aldeas[s.id]?.estado;
     cuerpo = `<p class="etiqueta">Plan ${p.plan} · Semana ${p.semana}${est ? ` · ${est === 'previa' ? 'recorrida antes' : 'visitada'}` : ''}</p>
-      <h3>${esc(p.tema)}</h3><p>📖 ${esc(p.texto)}</p><p>🎬 ${esc(p.obra)}</p><p class="pregunta">${esc(p.preguntaBloque)}</p>
-      ${E.perfil.aldeaActual === s.id ? '<p class="suave">Es tu aldea en curso.</p>' : `<button class="btn primario ancho" data-a="fijarAldea" data-id="${s.id}">Fijar como aldea en curso</button>`}`;
+      <h3>${esc(p.tema)}</h3><p>📖 ${esc(p.texto)}</p><p>${p.libre ? '🎯' : '🎬'} ${esc(p.obra)}</p><p class="pregunta">${esc(p.preguntaBloque || BLOQUES_TODOS[p.bloque]?.pregunta || '')}</p>
+      ${p.fuente ? `<p><a class="enlace-ext" href="${esc(p.fuente)}" target="_blank" rel="noopener">📎 Fuente</a></p>` : ''}
+      ${p.libre ? `<button class="btn ${E.aldeas[s.id] ? '' : 'primario'} ancho" data-a="toggleLibre" data-id="${s.id}">${E.aldeas[s.id] ? '↩︎ Marcar como pendiente' : '✓ La hice · +2 ✦'}</button>` : E.perfil.aldeaActual === s.id ? '<p class="suave">Es tu aldea en curso.</p>' : `<button class="btn primario ancho" data-a="fijarAldea" data-id="${s.id}">Fijar como aldea en curso</button>`}`;
   } else if (s.tipo === 'tramoCompleto') {
     cuerpo = `<div class="fragmento"><span class="frag-ic">${s.cumbre ? '🗻' : '⛺'}</span><h3>${s.cumbre ? 'Cumbre ' + esc(X.nombreCumbre(s.tramo)) : 'Campamento ' + s.tramo}</h3>
       <p>Este tramo lo subiste con:</p>${s.resumen.length ? `<ul class="resumen">${s.resumen.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '<p class="suave">tu energía guardada</p>'}
@@ -958,7 +1050,7 @@ function render() {
   if (!E.meta.configurado) html = vistaOnboarding() + vistaSheet();
   else if (ui.reentrada) html = vistaReentrada() + vistaSheet();
   else {
-    const paginas = { equipo: vistaEquipo, linkedin: vistaLinkedin, cursos: vistaCursos, ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
+    const paginas = { explorar: vistaExplorar, equipo: vistaEquipo, linkedin: vistaLinkedin, cursos: vistaCursos, ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
     const tabs = { sendero: vistaSendero, semana: vistaSemanaTab, atlas: vistaAtlas, mochila: vistaMochila };
     html = (ui.pagina ? paginas[ui.pagina]() : tabs[ui.tab]()) + nav() + vistaSheet();
   }
@@ -984,6 +1076,70 @@ const A = {
     render();
   },
   avanzar: () => avanzar(),
+  segAtlas: d => { ui.segAtlas = d.v; window.scrollTo(0, 0); render(); },
+  otraPregunta: () => { ui.otraPregunta = (ui.otraPregunta || 0) + 1; render(); },
+  repensar: d => {
+    const lista = [...C.PREGUNTAS_PENSAR, ...(E.preguntasPropias || [])];
+    const i = lista.findIndex(x => x.id === d.id);
+    ui.otraPregunta = i - (L.diaNum(hoy()) % lista.length);
+    window.scrollTo(0, 0); render();
+  },
+  guardarPensar: d => {
+    const t = document.getElementById('respPensar')?.value.trim();
+    if (!t) { toast('Escribe tu respuesta primero.'); return; }
+    const f = hoy();
+    const premio = L.puedeAgregar(diaDe(f), 'reflexion');
+    cambiar(() => {
+      (E.reflexiones ||= []).push({ id: L.uuid(), preguntaId: d.id, texto: t, fecha: f });
+      if (premio) diaMut(f).acciones.push({ id: L.uuid(), tipo: 'reflexion' });
+    });
+    toast(premio ? '🧠 Respuesta guardada · +2 ✦' : '🧠 Respuesta guardada.');
+  },
+  agregarPregunta: () => {
+    const t = document.getElementById('nuevaPregunta')?.value.trim();
+    if (!t) return;
+    cambiar(() => { (E.preguntasPropias ||= []).push({ id: L.uuid(), tema: 'Mía', texto: t }); });
+    toast('Pregunta agregada.');
+  },
+  abrirTema: d => { ui.temaAbierto = d.id || null; ui.preguntaTema = 0; render(); },
+  otraPreguntaTema: () => { ui.preguntaTema = (ui.preguntaTema || 0) + 1; render(); },
+  guardarMirarme: d => {
+    const t = document.getElementById('respMirarme')?.value.trim();
+    if (!t) { toast('Escribe algo primero, aunque sea una línea.'); return; }
+    const tema = [...C.TEMAS_INTROSPECCION, ...(E.temasPropios || [])].find(x => x.id === d.id);
+    const pregunta = tema.preguntas[(ui.preguntaTema || 0) % tema.preguntas.length];
+    const f = hoy();
+    const premio = L.puedeAgregar(diaDe(f), 'introspeccion');
+    cambiar(() => {
+      (E.introspeccion ||= []).push({ id: L.uuid(), temaId: d.id, pregunta, texto: t, fecha: f });
+      if (premio) diaMut(f).acciones.push({ id: L.uuid(), tipo: 'introspeccion' });
+    });
+    toast(premio ? '💭 Guardado · +2 ✦' : '💭 Guardado.');
+  },
+  agregarTema: () => {
+    const nombre = document.getElementById('temaNombre')?.value.trim();
+    const preguntas = (document.getElementById('temaPreguntas')?.value || '').split('\n').map(x => x.trim()).filter(Boolean);
+    if (!nombre || !preguntas.length) { toast('Escribe el nombre y al menos una pregunta.'); return; }
+    cambiar(() => { (E.temasPropios ||= []).push({ id: L.uuid(), nombre, preguntas }); });
+    toast('Tema agregado.');
+  },
+  toggleLibre: d => {
+    const f = hoy();
+    cambiar(() => {
+      if (E.aldeas[d.id]) delete E.aldeas[d.id];
+      else {
+        E.aldeas[d.id] = { estado: 'visitada', fecha: f, posicionMetros: 0, cuaderno: null, criticos: [] };
+        if (L.puedeAgregar(diaDe(f), 'aldea')) diaMut(f).acciones.push({ id: L.uuid(), tipo: 'aldea', datos: { aldea: d.id } });
+      }
+      ui.sheet = null;
+    });
+  },
+  agregarCurso: d => {
+    if (E.cursos.some(c => c.titulo === d.t)) return;
+    const f = hoy();
+    cambiar(() => { E.cursos.push({ id: L.uuid(), titulo: d.t, inicio: f, fin: L.sumarDias(f, 120), estado: 'enCurso', modulos: [] }); });
+    toast('🎓 Agregado a Mochila › Cursos. Define sus módulos ahí.');
+  },
   deshacerPaso: () => { ui.ruta?.pop(); render(); },
   limpiarRuta: () => { ui.ruta = []; ui.seleccion = null; render(); },
   pasoCircuito: d => {

@@ -832,3 +832,39 @@ Cierre semanal        ──► 📏 metros  ──► altitud, bioma (qué terr
 - La tarjeta "Esta semana" muestra el **próximo módulo sin terminar**, en orden y nunca por fecha obligatoria, así que no hay atrasos.
 - La ficha diaria "Curso" (+2 ⚡) registra que estudiaste. "Marcar módulo terminado" es un botón aparte.
 - Si no hay un curso vigente, la ficha y la fila del curso no aparecen.
+
+## 25. Simplificación y módulos nuevos (25-12-2026)
+Juan probó la expedición v2 y no entendió intentos, aguante, repliegue ni turnos. Decidió simplificarla y agregar módulos nuevos.
+
+### 25.1 Expedición simplificada (reemplaza §21.2 a §21.4)
+- **Energía = pasos:** ⚡ disponible = ganada − gastada. Cada paso descuenta su costo. Sin intentos, sin aguante, sin devoluciones.
+- **Quedas donde te detienes.** Lo pisado pasa a ser sendero conocido (cuesta 1).
+- **Siempre visible:** cuánto falta para la meta. Es una estimación: lo visible con su costo real y la niebla a 2 por casilla. Si alcanza, se dice "¡Te alcanza para llegar!".
+- **Clima del día** (por tramo y fecha):
+  - despejado;
+  - viento (cresta +1);
+  - niebla (visión −1);
+  - tormenta: la cresta y la nieve no se pueden pisar ese día, salvo con carpa.
+
+  Esperar un día es una estrategia válida, sin castigo.
+- **Equipo:** siempre activo, sin mochila. Los efectos de radio, carpa y compañía cambiaron:
+  - radio: muestra el clima de mañana;
+  - carpa: permite pisar terreno expuesto con tormenta;
+  - compañía: el primer paso de cada día es gratis.
+- **Refugios:** hitos del buen camino. La meta ⛺ cierra el tramo con un resumen y un recuerdo.
+- Se quitaron la pista, la mochila y la carpa como refugio.
+
+### 25.2 Claridad
+- **Tema:** claro, oscuro o automático en Ajustes.
+- **Circuito O:** una sola ficha con opciones (ahorro, equipo, reservas, informarme).
+- **Pregunta de la mañana:** cambia según la hora ("¿Cómo amaneces?" o "¿Cómo amaneciste?").
+- **Reparar:** se explica dentro de la hoja.
+
+### 25.3 Módulos nuevos (contenido en \`js/contenido.js\`, fuentes verificadas el 25-12-2026)
+- **Atlas › Planes:** dos planes nuevos a tu ritmo.
+  - Plan 3, Torres del Paine (8 semanas): nombre, pueblos originarios, colonización y exploración, geología, glaciar Grey, fauna, incendios y reserva de la biosfera. Cada semana enlaza su fuente.
+  - Plan 4, Inglés (8 semanas): escuchar, leer y escribir sobre la propia área, y hablar.
+- **Atlas › Pensar:** una pregunta difícil al día, con un "método" (contraejemplo, contrafactual, steelman, niveles de análisis…). Las respuestas se guardan y se pueden volver a pensar. Se pueden agregar preguntas propias. Responder da +2 ✦ una vez al día (dimensión Estudio).
+- **Atlas › Mirarme:** introspección por temas tomados de METAS.md (voz autocrítica, mirada externa, ser la cara visible, curiosidad u obligación, descanso y ansiedad), más los temas propios de Juan. Es privado, sin puntaje ni análisis. Da +2 ✦ una vez al día (dimensión Social y autopercepción).
+- **Mochila › Explorar caminos:** cursos en línea, diplomados en Chile y caminos laborales afines a "reconocer patrones estructurales". Cada uno tiene botones de búsqueda en vivo (LinkedIn, Coursera, portales chilenos). Un curso se puede agregar a "Mis cursos".
+- **Recomendaciones en tiempo real dentro de la app:** no se implementan, porque requerirían un servidor y enviar datos fuera del teléfono. Se reemplazan por búsquedas en vivo con enlaces y por la investigación que hace Claude cuando Juan la pide.

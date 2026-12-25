@@ -488,3 +488,12 @@ body.suave .enlace { min-height: 56px; }
 .hx.cerrada { filter: saturate(.4) brightness(.85); stroke: #7a46be; stroke-width: 3; stroke-dasharray: 3 3; }
 .pildora.guia { font-weight: 600; }
 :root[data-tema="claro"] { color-scheme: light; }
+
+.segmentos.tres { grid-template-columns: repeat(3, 1fr); }
+.segmentos.tres button { font-size: .9rem; }
+.pregunta-txt { font-size: 1.12rem; font-weight: 700; line-height: 1.4; }
+.pregunta-dia { border: 2px solid color-mix(in srgb, var(--primario) 40%, var(--linea)); }
+details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.tema-btn { margin: 6px 0; }
+a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.enlace-ext { color: var(--primario); font-weight: 600; }

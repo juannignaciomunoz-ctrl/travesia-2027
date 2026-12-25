@@ -264,6 +264,8 @@ export const FICHAS = {
   ahorroO: { icono: '💰', corto: 'Ahorro O', sub: 'plata para el viaje' },
   peldano: { icono: '🙋', corto: 'Social', sub: 'ejercicio de la escalera' },
   pausa: { icono: '🌙', corto: 'Pausa', sub: 'descanso elegido' },
+  reflexion: { icono: '🧠', corto: 'Pensar', sub: 'pregunta difícil' },
+  introspeccion: { icono: '💭', corto: 'Mirarme', sub: 'introspección' },
 };
 
 export const LINKEDIN_PASOS = [
@@ -314,6 +316,18 @@ export const AYUDA = {
     ['☾', 'Pausa', 'Decidiste descansar de esa área. También cuenta: +3 m.'],
     ['⬚', 'Borde punteado', 'Es una sugerencia según lo que registraste. Nada viene marcado: tú decides.'],
     ['📝', 'Resumen', 'En Progreso está el texto para tu consolidación de los días 1 y 15.'],
+  ] },
+  pensar: { titulo: 'Pensar', items: [
+    ['🧠', 'Qué es', 'Una pregunta difícil al día para afinar tu razonamiento y tu ojo crítico. No hay respuesta correcta: lo que cuenta es pensar con rigor.'],
+    ['🔧', 'Método', 'Cada pregunta trae una herramienta de pensamiento (contraejemplo, contrafactual, steelman…). Úsala para responder.'],
+    ['✍️', 'Respuesta', 'Escribe o dicta con el micrófono del teclado. Responder da +2 ✦ una vez al día.'],
+    ['🔁', 'Volver', 'Puedes releer tus respuestas y volver a pensar una pregunta tiempo después: ver cómo cambió tu mirada es parte del ejercicio.'],
+  ] },
+  mirarme: { titulo: 'Mirarme', items: [
+    ['💭', 'Qué es', 'Preguntas para mirarte con calma sobre temas que trabajas (la voz autocrítica, la mirada externa, el descanso…).'],
+    ['🔒', 'Privado', 'Queda solo en tu teléfono. Sin puntaje, sin análisis y sin juicio.'],
+    ['➕', 'Tus temas', 'Agrega los temas de tu terapia con tus propias preguntas.'],
+    ['🩹', 'Si duele', 'Si una pregunta te deja peor, para ahí. Puedes usar Reparar o simplemente cerrar.'],
   ] },
   atlas: { titulo: 'El Atlas', items: [
     ['✨', 'Constelaciones', 'Cada tarjeta es un bloque de tus planes de lectura; cada estrella, una semana.'],
