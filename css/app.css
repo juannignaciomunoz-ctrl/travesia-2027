@@ -593,7 +593,7 @@ details.notas summary { cursor: pointer; font-weight: 600; }
 .chips .chip { min-height: 40px; padding: 6px 12px; }
 
 /* ═══════════ Tema "Expediente andino" (§30.3) ═══════════ */
-:root[data-tema="expediente"] {
+:root[data-tema^="expediente"] {
   color-scheme: dark;
   --fondo: #070a0f; --superficie: #0e1620; --superficie-2: #142130;
   --texto: #e8eef2; --texto-2: #8fa5b2; --texto-suave: #8fa5b2; --linea: #24384a;
@@ -608,7 +608,7 @@ details.notas summary { cursor: pointer; font-weight: 600; }
   --corte: 12px;
   --marco: polygon(var(--corte) 0, 100% 0, 100% calc(100% - var(--corte)), calc(100% - var(--corte)) 100%, 0 100%, 0 var(--corte));
 }
-:root[data-tema="expediente"] body {
+:root[data-tema^="expediente"] body {
   font-family: var(--f-txt); background-color: var(--fondo);
   background-image:
     radial-gradient(ellipse at 50% 0%, rgba(40, 90, 120, .28), transparent 60%),
@@ -617,67 +617,67 @@ details.notas summary { cursor: pointer; font-weight: 600; }
   background-attachment: fixed;
 }
 /* líneas de monitor, muy suaves */
-:root[data-tema="expediente"] body::after {
+:root[data-tema^="expediente"] body::after {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 90;
   background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
 }
-:root[data-tema="expediente"] h1, :root[data-tema="expediente"] h2, :root[data-tema="expediente"] h3,
-:root[data-tema="expediente"] .btn, :root[data-tema="expediente"] .nav, :root[data-tema="expediente"] .hud-num,
-:root[data-tema="expediente"] .dock-btn, :root[data-tema="expediente"] .ficha-txt, :root[data-tema="expediente"] .reloj,
-:root[data-tema="expediente"] .tesela, :root[data-tema="expediente"] .cifras strong {
+:root[data-tema^="expediente"] h1, :root[data-tema^="expediente"] h2, :root[data-tema^="expediente"] h3,
+:root[data-tema^="expediente"] .btn, :root[data-tema^="expediente"] .nav, :root[data-tema^="expediente"] .hud-num,
+:root[data-tema^="expediente"] .dock-btn, :root[data-tema^="expediente"] .ficha-txt, :root[data-tema^="expediente"] .reloj,
+:root[data-tema^="expediente"] .tesela, :root[data-tema^="expediente"] .cifras strong {
   font-family: var(--f-ui); text-transform: uppercase; letter-spacing: .06em;
 }
-:root[data-tema="expediente"] h2 { font-size: 1.5rem; letter-spacing: .08em; color: var(--texto); }
-:root[data-tema="expediente"] h2 .suave { font-family: var(--f-mono); font-size: .7rem; letter-spacing: .2em; color: var(--primario); }
-:root[data-tema="expediente"] .etiqueta, :root[data-tema="expediente"] .paso-titulo, :root[data-tema="expediente"] .hud-txt,
-:root[data-tema="expediente"] .ficha-sub, :root[data-tema="expediente"] .pildora, :root[data-tema="expediente"] .borg,
-:root[data-tema="expediente"] .carta-et, :root[data-tema="expediente"] .carta-cab, :root[data-tema="expediente"] .obs-cab {
+:root[data-tema^="expediente"] h2 { font-size: 1.5rem; letter-spacing: .08em; color: var(--texto); }
+:root[data-tema^="expediente"] h2 .suave { font-family: var(--f-mono); font-size: .7rem; letter-spacing: .2em; color: var(--primario); }
+:root[data-tema^="expediente"] .etiqueta, :root[data-tema^="expediente"] .paso-titulo, :root[data-tema^="expediente"] .hud-txt,
+:root[data-tema^="expediente"] .ficha-sub, :root[data-tema^="expediente"] .pildora, :root[data-tema^="expediente"] .borg,
+:root[data-tema^="expediente"] .carta-et, :root[data-tema^="expediente"] .carta-cab, :root[data-tema^="expediente"] .obs-cab {
   font-family: var(--f-mono); text-transform: uppercase; letter-spacing: .14em;
 }
-:root[data-tema="expediente"] .etiqueta, :root[data-tema="expediente"] .paso-titulo { color: var(--primario); font-size: .76rem; }
+:root[data-tema^="expediente"] .etiqueta, :root[data-tema^="expediente"] .paso-titulo { color: var(--primario); font-size: .76rem; }
 /* paneles con esquinas cortadas */
-:root[data-tema="expediente"] .tarjeta, :root[data-tema="expediente"] .estante, :root[data-tema="expediente"] .mision,
-:root[data-tema="expediente"] .cifras div, :root[data-tema="expediente"] .volumen-propio, :root[data-tema="expediente"] .zona {
+:root[data-tema^="expediente"] .tarjeta, :root[data-tema^="expediente"] .estante, :root[data-tema^="expediente"] .mision,
+:root[data-tema^="expediente"] .cifras div, :root[data-tema^="expediente"] .volumen-propio, :root[data-tema^="expediente"] .zona {
   clip-path: var(--marco); border: 1px solid var(--linea); background: linear-gradient(180deg, rgba(20, 33, 48, .92), rgba(10, 16, 24, .92));
 }
-:root[data-tema="expediente"] .tarjeta.destacada, :root[data-tema="expediente"] .esta-semana { border-color: var(--primario); box-shadow: inset 0 0 24px rgba(182, 255, 59, .06); }
-:root[data-tema="expediente"] .sheet { background: #0b121a; border-top: 1px solid var(--primario); border-radius: 0; clip-path: polygon(0 18px, 18px 0, 100% 0, 100% 100%, 0 100%); }
-:root[data-tema="expediente"] .btn, :root[data-tema="expediente"] .chip, :root[data-tema="expediente"] .ficha, :root[data-tema="expediente"] .campo,
-:root[data-tema="expediente"] .tesela, :root[data-tema="expediente"] .dock-btn, :root[data-tema="expediente"] .hud-item, :root[data-tema="expediente"] .pildora {
+:root[data-tema^="expediente"] .tarjeta.destacada, :root[data-tema^="expediente"] .esta-semana { border-color: var(--primario); box-shadow: inset 0 0 24px rgba(182, 255, 59, .06); }
+:root[data-tema^="expediente"] .sheet { background: #0b121a; border-top: 1px solid var(--primario); border-radius: 0; clip-path: polygon(0 18px, 18px 0, 100% 0, 100% 100%, 0 100%); }
+:root[data-tema^="expediente"] .btn, :root[data-tema^="expediente"] .chip, :root[data-tema^="expediente"] .ficha, :root[data-tema^="expediente"] .campo,
+:root[data-tema^="expediente"] .tesela, :root[data-tema^="expediente"] .dock-btn, :root[data-tema^="expediente"] .hud-item, :root[data-tema^="expediente"] .pildora {
   border-radius: 0; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
 }
-:root[data-tema="expediente"] .btn { background: transparent; border: 1px solid var(--primario); color: var(--primario); }
-:root[data-tema="expediente"] .btn.primario {
+:root[data-tema^="expediente"] .btn { background: transparent; border: 1px solid var(--primario); color: var(--primario); }
+:root[data-tema^="expediente"] .btn.primario {
   color: var(--primario-txt); border-color: var(--primario);
   background: repeating-linear-gradient(0deg, #b6ff3b 0 3px, #9fe32e 3px 5px);
   text-shadow: none; font-weight: 700;
 }
-:root[data-tema="expediente"] .btn:disabled { opacity: .35; }
-:root[data-tema="expediente"] .btn.activo, :root[data-tema="expediente"] .chip.activo { background: rgba(182, 255, 59, .14); color: var(--primario); border-color: var(--primario); }
-:root[data-tema="expediente"] .chip { background: rgba(14, 22, 32, .9); }
-:root[data-tema="expediente"] .ficha { background: linear-gradient(180deg, #132232, #0c1620); border: 1px solid var(--linea); }
-:root[data-tema="expediente"] .ficha.hecha { border-color: var(--primario); box-shadow: inset 0 0 18px rgba(182, 255, 59, .12); }
-:root[data-tema="expediente"] .fab { background: repeating-linear-gradient(0deg, #ff7a1a 0 3px, #e9680c 3px 5px); color: #170900; border-radius: 0; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); box-shadow: none; }
-:root[data-tema="expediente"] .hud-item { background: rgba(7, 12, 18, .82); border: 1px solid var(--linea); backdrop-filter: blur(4px); }
-:root[data-tema="expediente"] .hud-num { color: var(--primario); }
-:root[data-tema="expediente"] .nav { background: rgba(7, 10, 15, .96); border-top: 1px solid var(--linea); }
-:root[data-tema="expediente"] .nav button.activo { color: var(--primario); box-shadow: inset 0 2px 0 var(--primario); }
-:root[data-tema="expediente"] .tarjeta-cab h2, :root[data-tema="expediente"] .tarjeta-cab h3 { color: var(--texto); }
-:root[data-tema="expediente"] a { color: var(--primario); }
-:root[data-tema="expediente"] .aviso-suave { background: rgba(255, 122, 26, .1); border-left-color: var(--acento); }
-:root[data-tema="expediente"] .libro { color: #10161c; }
-:root[data-tema="expediente"] .tabla-estante { background: linear-gradient(180deg, #2b3d4e, #16222e); }
+:root[data-tema^="expediente"] .btn:disabled { opacity: .35; }
+:root[data-tema^="expediente"] .btn.activo, :root[data-tema^="expediente"] .chip.activo { background: rgba(182, 255, 59, .14); color: var(--primario); border-color: var(--primario); }
+:root[data-tema^="expediente"] .chip { background: rgba(14, 22, 32, .9); }
+:root[data-tema^="expediente"] .ficha { background: linear-gradient(180deg, #132232, #0c1620); border: 1px solid var(--linea); }
+:root[data-tema^="expediente"] .ficha.hecha { border-color: var(--primario); box-shadow: inset 0 0 18px rgba(182, 255, 59, .12); }
+:root[data-tema^="expediente"] .fab { background: repeating-linear-gradient(0deg, #ff7a1a 0 3px, #e9680c 3px 5px); color: #170900; border-radius: 0; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); box-shadow: none; }
+:root[data-tema^="expediente"] .hud-item { background: rgba(7, 12, 18, .82); border: 1px solid var(--linea); backdrop-filter: blur(4px); }
+:root[data-tema^="expediente"] .hud-num { color: var(--primario); }
+:root[data-tema^="expediente"] .nav { background: rgba(7, 10, 15, .96); border-top: 1px solid var(--linea); }
+:root[data-tema^="expediente"] .nav button.activo { color: var(--primario); box-shadow: inset 0 2px 0 var(--primario); }
+:root[data-tema^="expediente"] .tarjeta-cab h2, :root[data-tema^="expediente"] .tarjeta-cab h3 { color: var(--texto); }
+:root[data-tema^="expediente"] a { color: var(--primario); }
+:root[data-tema^="expediente"] .aviso-suave { background: rgba(255, 122, 26, .1); border-left-color: var(--acento); }
+:root[data-tema^="expediente"] .libro { color: #10161c; }
+:root[data-tema^="expediente"] .tabla-estante { background: linear-gradient(180deg, #2b3d4e, #16222e); }
 /* cinta inferior con el clima */
 .cinta { display: none; }
-:root[data-tema="expediente"] .cinta {
+:root[data-tema^="expediente"] .cinta {
   display: block; position: fixed; left: 0; right: 0; bottom: var(--nav-alto); height: 22px; overflow: hidden; z-index: 30; pointer-events: none;
   background: repeating-linear-gradient(-45deg, rgba(255, 122, 26, .16) 0 10px, transparent 10px 20px), #0a0f15;
   border-top: 1px solid rgba(255, 122, 26, .5); font-family: var(--f-mono); font-size: .72rem; letter-spacing: .18em; color: var(--acento); line-height: 22px; white-space: nowrap;
 }
-:root[data-tema="expediente"] .cinta span { display: inline-block; padding-left: 100%; animation: cinta 38s linear infinite; }
+:root[data-tema^="expediente"] .cinta span { display: inline-block; padding-left: 100%; animation: cinta 38s linear infinite; }
 @keyframes cinta { to { transform: translateX(-100%); } }
-:root[data-tema="expediente"] .pantalla.con-nav { padding-bottom: calc(var(--nav-alto) + 40px); }
-@media (prefers-reduced-motion: reduce) { :root[data-tema="expediente"] .cinta span { animation: none; padding-left: 12px; } }
+:root[data-tema^="expediente"] .pantalla.con-nav { padding-bottom: calc(var(--nav-alto) + 40px); }
+@media (prefers-reduced-motion: reduce) { :root[data-tema^="expediente"] .cinta span { animation: none; padding-left: 12px; } }
 
 /* ── Cartas-misión ── */
 .mano-cartas { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -694,12 +694,12 @@ details.notas summary { cursor: pointer; font-weight: 600; }
 .carta-frase { font-size: 1.1rem; font-weight: 600; margin: 0 0 12px; }
 .carta-et { font-size: .68rem; color: var(--texto-2); margin: 8px 0 2px; letter-spacing: .1em; }
 .carta-mision { margin: 0; font-weight: 600; }
-:root[data-tema="expediente"] .carta-mini, :root[data-tema="expediente"] .carta-grande { border-radius: 0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); background: linear-gradient(180deg, #132232, #0b141d); }
+:root[data-tema^="expediente"] .carta-mini, :root[data-tema^="expediente"] .carta-grande { border-radius: 0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); background: linear-gradient(180deg, #132232, #0b141d); }
 
 /* ── Observatorio ── */
 .observatorio-marco { border: 1px solid var(--linea); margin: 8px 0 14px; background: #03060b; border-radius: var(--radio); overflow: hidden; }
-:root[data-tema="expediente"] .observatorio-marco { border-color: var(--primario); clip-path: var(--marco); }
-.obs-cab { display: flex; justify-content: space-between; padding: 8px 12px; font-size: .68rem; color: #b6ff3b; letter-spacing: .14em; font-family: var(--f-mono, ui-monospace); border-bottom: 1px solid #1d2e3d; }
+:root[data-tema^="expediente"] .observatorio-marco { border-color: var(--primario); clip-path: var(--marco); }
+.obs-cab { display: flex; justify-content: space-between; padding: 8px 12px; font-size: .68rem; color: #b6ff3b; letter-spacing: .1em; font-family: inherit; font-weight: 700; border-bottom: 1px solid #1d2e3d; }
 .observatorio { height: 56vh; min-height: 320px; max-height: 520px; position: relative; touch-action: none; }
 .observatorio .lienzo-cielo { width: 100%; height: 100%; display: block; }
 .observatorio .cargando3d { color: #8fa5b2; text-align: center; padding-top: 40%; margin: 0; }
@@ -714,24 +714,56 @@ details.notas summary { cursor: pointer; font-weight: 600; }
 .c2d circle.vista { fill: #ffd98a; opacity: 1; }
 .c2d circle.actual { fill: #b6ff3b; opacity: 1; }
 
-:root[data-tema="expediente"] .hud-txt small { letter-spacing: .1em; font-size: .6rem; }
-:root[data-tema="expediente"] .hud-txt strong { font-family: var(--f-ui); font-size: 1.3rem; letter-spacing: .04em; color: var(--primario); text-transform: uppercase; }
-:root[data-tema="expediente"] .hud-num { letter-spacing: .02em; }
-:root[data-tema="expediente"] .hud-item { padding-left: 8px; padding-right: 8px; }
+:root[data-tema^="expediente"] .hud-txt small { letter-spacing: .1em; font-size: .6rem; }
+:root[data-tema^="expediente"] .hud-txt strong { font-family: var(--f-ui); font-size: 1.3rem; letter-spacing: .04em; color: var(--primario); text-transform: uppercase; }
+:root[data-tema^="expediente"] .hud-num { letter-spacing: .02em; }
+:root[data-tema^="expediente"] .hud-item { padding-left: 8px; padding-right: 8px; }
 /* la cinta ocupa su propio espacio sobre la barra de pestañas: nada queda debajo de ella */
-:root[data-tema="expediente"] { --nav-alto: 88px; }
-:root[data-tema="expediente"] .nav { padding-top: 22px; }
-:root[data-tema="expediente"] .nav button { min-height: 66px; }
-:root[data-tema="expediente"] .cinta { bottom: calc(66px + env(safe-area-inset-bottom)); }
-:root[data-tema="expediente"] body:has(.sheet) .cinta { display: none; }
-:root[data-tema="expediente"] .hud-num { font-size: 1.2rem; }
-:root[data-tema="expediente"] .pildora.guia, :root[data-tema="expediente"] .mano-ayuda { font-family: var(--f-txt); text-transform: none; letter-spacing: 0; }
+:root[data-tema^="expediente"] { --nav-alto: 88px; }
+:root[data-tema^="expediente"] .nav { padding-top: 22px; }
+:root[data-tema^="expediente"] .nav button { min-height: 66px; }
+:root[data-tema^="expediente"] .cinta { bottom: calc(66px + env(safe-area-inset-bottom)); }
+:root[data-tema^="expediente"] body:has(.sheet) .cinta { display: none; }
+:root[data-tema^="expediente"] .hud-num { font-size: 1.2rem; }
+:root[data-tema^="expediente"] .pildora.guia, :root[data-tema^="expediente"] .mano-ayuda { font-family: var(--f-txt); text-transform: none; letter-spacing: 0; }
 
 /* Reducir efectos (Ajustes) y botones sin rayas detrás del texto (revisión §30.4) */
-:root[data-tema="expediente"] .btn.primario { background: #b6ff3b; }
+:root[data-tema^="expediente"] .btn.primario { background: #b6ff3b; }
 body.sin-efectos .cinta { display: none !important; }
 body.sin-efectos::after { display: none !important; }
 body.sin-efectos *, body.sin-efectos *::before { animation: none !important; transition: none !important; }
-:root[data-tema="expediente"] body.sin-efectos { --nav-alto: 66px; }
-:root[data-tema="expediente"] body.sin-efectos .nav { padding-top: 0; }
+:root[data-tema^="expediente"] body.sin-efectos { --nav-alto: 66px; }
+:root[data-tema^="expediente"] body.sin-efectos .nav { padding-top: 0; }
 .observatorio { height: 46vh; }
+
+/* ═══════════ Expediente claro "topográfico diurno": para leer a pleno sol ═══════════ */
+:root[data-tema="expediente-claro"] {
+  color-scheme: light;
+  --fondo: #f1efe6; --superficie: #fffdf6; --superficie-2: #ebe7da;
+  --texto: #14202a; --texto-2: #4f5f6a; --texto-suave: #4f5f6a; --linea: #c4cbc0;
+  --primario: #2c6a1c; --primario-txt: #ffffff; --acento: #b4520a;
+  --activo-fondo: rgba(44, 106, 28, .1); --activo-borde: #2c6a1c; --aviso: #fbecd8;
+  --cielo-1: #cfe3ee; --cielo-2: #f1efe6; --senda: #d6b47a; --senda-pisada: #2c6a1c; --niebla: #e6e2d6; --niebla-borde: #cfc8b6;
+}
+:root[data-tema="expediente-claro"] body {
+  background-color: var(--fondo);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg fill='none' stroke='%238a7a55' stroke-opacity='.18' stroke-width='1'%3E%3Cpath d='M-20 60 C 60 20, 120 100, 200 60 S 300 20, 360 70'/%3E%3Cpath d='M-20 110 C 50 70, 130 150, 210 110 S 310 70, 360 120'/%3E%3Cpath d='M-20 160 C 70 120, 140 200, 220 160 S 300 120, 360 170'/%3E%3Cpath d='M-20 210 C 40 170, 120 250, 200 210 S 310 170, 360 220'/%3E%3Cpath d='M-20 260 C 60 220, 130 300, 210 260 S 300 220, 360 270'/%3E%3Cellipse cx='240' cy='150' rx='34' ry='20'/%3E%3Cellipse cx='240' cy='150' rx='18' ry='10'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root[data-tema="expediente-claro"] body::after { display: none; }
+:root[data-tema="expediente-claro"] .tarjeta, :root[data-tema="expediente-claro"] .estante, :root[data-tema="expediente-claro"] .mision,
+:root[data-tema="expediente-claro"] .cifras div, :root[data-tema="expediente-claro"] .volumen-propio, :root[data-tema="expediente-claro"] .zona,
+:root[data-tema="expediente-claro"] .ficha, :root[data-tema="expediente-claro"] .carta-mini, :root[data-tema="expediente-claro"] .carta-grande { background: var(--superficie); }
+:root[data-tema="expediente-claro"] .sheet { background: var(--superficie); }
+:root[data-tema="expediente-claro"] .chip { background: var(--superficie); }
+:root[data-tema="expediente-claro"] .btn.primario { background: var(--primario); color: #fff; }
+:root[data-tema="expediente-claro"] .btn.activo, :root[data-tema="expediente-claro"] .chip.activo { color: var(--primario); }
+:root[data-tema="expediente-claro"] .ficha.hecha { box-shadow: inset 0 0 0 1px var(--primario); }
+:root[data-tema="expediente-claro"] .hud-item { background: rgba(255, 253, 246, .92); }
+:root[data-tema="expediente-claro"] .nav { background: rgba(255, 253, 246, .97); }
+:root[data-tema="expediente-claro"] .fab { background: var(--acento); color: #fff; }
+:root[data-tema="expediente-claro"] .cinta { background: repeating-linear-gradient(-45deg, rgba(180, 82, 10, .12) 0 10px, transparent 10px 20px), #fbf3e6; color: var(--acento); border-top-color: rgba(180, 82, 10, .5); }
+:root[data-tema="expediente-claro"] .tabla-estante { background: linear-gradient(180deg, #a0703f, #7a5230); }
+:root[data-tema="expediente-claro"] .libro { color: #4a443b; }
+:root[data-tema="expediente-claro"] .libro.leido { color: #fff8ec; }
+:root[data-tema="expediente-claro"] .aviso-suave { background: var(--aviso); }

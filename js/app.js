@@ -1307,7 +1307,7 @@ function vistaAjustes() {
     </section>
     <section class="tarjeta">
       <h3>🌗 Tema</h3>
-      <div class="fila2">${[['expediente', '📡 Expediente'], ['sistema', 'Automático'], ['claro', '☀️ Claro'], ['oscuro', '🌙 Oscuro']].map(([v, t]) => `<button class="btn ${(E.perfil.tema || 'expediente') === v ? 'activo' : ''}" data-a="ajusteTema" data-v="${v}">${t}</button>`).join('')}</div>
+      <div class="fila2">${[['sistema', 'Automático'], ['claro', '☀️ Claro'], ['oscuro', '🌙 Oscuro'], ['expediente-claro', '🗺️ Expediente claro'], ['expediente', '📡 Expediente oscuro']].map(([v, t]) => `<button class="btn ${(E.perfil.tema || 'sistema') === v ? 'activo' : ''}" data-a="ajusteTema" data-v="${v}">${t}</button>`).join('')}</div>
       <button class="btn ancho ${E.perfil.reducirEfectos ? 'activo' : ''}" data-a="ajusteEfectos">${E.perfil.reducirEfectos ? '✓ ' : ''}Reducir efectos (sin cinta, sin líneas de monitor, sin animaciones)</button>
     </section>
     <section class="tarjeta">
@@ -1713,7 +1713,7 @@ function render() {
   const mano = diaDe(hoy()).mano;
   document.body.classList.toggle('suave', mano === 'amarillo' || mano === 'rojo');
   document.body.classList.toggle('zurdo', E.perfil.manoUso === 'izquierda');
-  document.documentElement.dataset.tema = E.perfil.tema || 'expediente';
+  document.documentElement.dataset.tema = E.perfil.tema || 'sistema';
   document.body.classList.toggle('sin-efectos', !!E.perfil.reducirEfectos);
   try { localStorage.setItem('travesia-tema', E.perfil.tema || 'sistema'); } catch {}
   document.body.classList.toggle('en-sendero', E.meta.configurado && !ui.reentrada && ui.tab === 'sendero' && !ui.pagina);
@@ -2305,7 +2305,7 @@ async function migrar() {
   for (const [k, v] of Object.entries({ fuerzas: 10, agua: 0, comida: 0, pasosJornada: 0, bitacora: [], insignias: [], descansoHasta: null, ultimaActividad: null, vivacArmado: null, dia: null })) if (E.expedicion[k] === undefined) E.expedicion[k] = v;
   E.expedicion.ultimoRefugio ||= X.k(...X.INICIO);
   E.expedicion.cartas ||= [];
-  if (!E.perfil.temaV30) { E.perfil.tema = 'expediente'; E.perfil.temaV30 = true; }
+  if (!E.perfil.temaV31) { if (!E.perfil.temaV30 || E.perfil.tema === 'expediente') E.perfil.tema = 'sistema'; E.perfil.temaV30 = true; E.perfil.temaV31 = true; }
   E.salidas ||= [];
   E.montana ||= { cursoInvernal: { hecho: false, fecha: null } };
   E.montana.pesoO ||= 12;
