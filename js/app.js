@@ -6,6 +6,7 @@ import * as X from './expedicion.js';
 import * as C from './contenido.js';
 import * as RT from './retos.js';
 import * as M from './montana.js';
+import * as K from './cartas.js';
 
 const PLAN_EXTRA = Object.fromEntries(C.PLANES_EXTRA.map(p => [p.id, p]));
 const planDe = id => D.PLAN_POR_ID[id] || PLAN_EXTRA[id];
@@ -33,7 +34,7 @@ const semMut = id => (E.semanas[id] ||= { cerrada: false, modo: null, dims: {}, 
 const nombreAldea = id => { const p = planDe(id); return p ? `S${p.semana} · ${p.obra}` : '—'; };
 const semanaActualId = () => ui.semanaId || L.semanaISO(hoy()).id;
 const fechaRegistro = () => ui.fecha || hoy();
-const reducirMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reducirMovimiento = () => !!E?.perfil?.reducirEfectos || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 async function guardar() {
   try { await DB.guardarEstado(E); } catch (err) { toast('No se pudo guardar: ' + err.message); }
@@ -149,12 +150,18 @@ function asegurarTablero() {
   return x.tablero;
 }
 
-const energiaDisp = () => X.energiaDisponible(L.destellosTotales(E), exp().gastado);
+const energiaDisp = () => X.energiaDisponible(L.destellosTotales(E), exp().gastado) + (exp().energiaRegalo || 0);
 const pesoMochila = () => (exp().agua || 0) + (exp().comida || 0);
 const equipoPropio = () => Object.entries(X.progresoEquipo(E)).filter(([, v]) => v.tiene).map(([id]) => id);
 const equipoActivo = () => Object.fromEntries(equipoPropio().map(id => [id, true]));
 const climaHoy = () => X.clima(exp().tramo, hoy());
 const primerPasoHoy = () => exp().primerPasoFecha !== hoy();
+
+function manoCartas() {
+  const cs = K.enMano(exp().cartas || []);
+  if (!cs.length && !K.archivadas(exp().cartas || []).length) return '';
+  return `<div class="mano-cartas" aria-label="Tus cartas">${cs.map(c => { const b = K.BENEFICIOS[c.beneficio]; return `<button class="carta-mini d-${c.dim} ${c.estado}" data-a="abrirSheet" data-tipo="carta" data-clave="${c.id}"><span class="cm-ic">${D.ICONO_DIM[c.dim] || '✨'}</span><span class="cm-txt">${c.estado === 'lista' ? `Usar ${b.icono}` : 'Misión'}</span></button>`; }).join('')}<span class="mano-ayuda">${cs.some(c => c.estado === 'lista') ? 'Tienes cartas listas: tócalas para usarlas.' : 'Cartas: se cumplen con lo que haces en la vida real.'}${K.archivadas(exp().cartas || []).length ? ` <button class="enlace" data-a="irMochila" data-p="recuerdos">Archivo (${K.archivadas(exp().cartas).length})</button>` : ''}</span></div>`;
+}
 
 function refugiosDelTramo() {
   const t = exp().tablero;
@@ -231,6 +238,8 @@ function recogerFragmento(key) {
   const fragmentoId = L.elegirFragmento(D.FRAGMENTOS, dim, E.mapa.hexRevelados);
   const hexId = `x${x.tramo}-${key}`;
   E.mapa.hexRevelados.push({ hexId, tramo: x.tramo, dim, fragmentoId, fecha: hoy(), origen: 'expedicion' });
+  x.cartas ||= [];
+  x.cartas.push(K.crearCarta({ id: L.uuid(), hexId, dim, fecha: hoy(), estado: K.hayEspacio(x.cartas) ? 'mano' : 'archivo' }));
   return hexId;
 }
 
@@ -672,6 +681,7 @@ function vistaSendero() {
     else guia = `Toca una casilla para trazar tu camino. Al ${t.cumbre ? '🗻' : '⛺'} faltan ${textoFalta(falta)} ⚡ y tienes ${disp}.`;
     bajo = `<div class="bajo-tablero">
       <p class="pildora guia">${esc(guia)}</p>
+      ${manoCartas()}
       ${tarjetaReto()}
       ${ui.ofertaBitacora ? `<button class="btn ancho" data-a="abrirSheet" data-tipo="bitacora">📓 Anotar en la bitácora (suma oficio)</button>` : ''}
       ${criterio() ? (enRefugio(x.pos) ? `<button class="btn ancho" data-a="abrirSheet" data-tipo="abastecer">🎒 Abastecerte · 💧 ${x.agua} · 🍫 ${x.comida}</button>`
@@ -927,6 +937,34 @@ const COLOR_BLOQUE = { 'P1-B1': '#8e5a3c', 'P1-B2': '#3f6b8a', 'P1-B3': '#7a3f5c
   'P2-B1': '#5a4a8a', 'P2-B2': '#8a3f3f', 'P2-B3': '#3f7a7a', 'P2-B4': '#6d7a3f', 'P2-B5': '#4a5a6d',
   'P3-B1': '#7a5a3f', 'P3-B2': '#3f6d5a', 'P3-B3': '#5a6d8a' };
 
+function datosCielo() {
+  const cons = Object.entries(BLOQUES_TODOS).filter(([bid]) => /^P[123]-/.test(bid)).map(([bid, b]) => ({
+    id: bid, nombre: b.nombre,
+    estrellas: PLANES_TODOS.filter(p => p.bloque === bid).map(p => ({ id: p.id, fecha: E.aldeas[p.id]?.fecha || null, estado: E.perfil.aldeaActual === p.id ? 'actual' : E.aldeas[p.id] ? 'vista' : 'pendiente' })),
+  }));
+  return { constelaciones: cons };
+}
+function cielo2D() {
+  const d = datosCielo();
+  return `<div class="cielo2d">${d.constelaciones.map(c => `<div class="c2d"><span class="c2d-nom">${esc(c.nombre)}</span><svg viewBox="0 0 ${c.estrellas.length * 24} 28" aria-hidden="true">${c.estrellas.map((e, i) => `${i ? `<line x1="${i * 24 - 12}" y1="${14 + ((i - 1) % 2 ? 5 : -5)}" x2="${i * 24 + 12}" y2="${14 + (i % 2 ? 5 : -5)}" class="${e.estado !== 'pendiente' && c.estrellas[i - 1].estado !== 'pendiente' ? 'on' : ''}"/>` : ''}<circle cx="${i * 24 + 12}" cy="${14 + (i % 2 ? 5 : -5)}" r="${e.estado === 'pendiente' ? 1.6 : 4}" class="${e.estado}" data-a="verAldea" data-id="${e.id}"/>`).join('')}</svg></div>`).join('')}</div>`;
+}
+let cielo = null, cargandoCielo = null;
+async function montarCielo() {
+  const el = document.getElementById('observatorio');
+  if (!el) return;
+  try {
+    if (!cielo) {
+      cargandoCielo ||= import('./observatorio.js');
+      const mod = await cargandoCielo;
+      cielo ||= mod.crearObservatorio({ onEstrella: id => A.verAldea({ id }), reducir: () => !!E.perfil.reducirEfectos });
+    }
+    const actual = document.getElementById('observatorio');
+    if (!actual) return;
+    cielo.montar(actual);
+    cielo.actualizar(datosCielo());
+  } catch (err) { console.error(err); sin3d = true; render(); }
+}
+
 function ensayo(n) {
   const hecho = E.ensayos?.[n];
   const tit = n === 1 ? 'Tu ensayo: libertad, voluntad y destino' : 'Tu ensayo: poder, territorio y comunidad';
@@ -936,15 +974,11 @@ function ensayo(n) {
 
 function vistaPlanes(cab) {
   const todos = PLANES_TODOS.filter(p => p.plan <= 3);
-  const principales = todos.filter(p => p.plan <= 2);
-  const leidos = principales.filter(p => E.aldeas[p.id]).length;
   // hilo dorado: el camino recorrido en orden por los dos planes
-  const hilo = `<div class="hilo" role="img" aria-label="Llevas ${leidos} de ${principales.length} semanas de tus dos planes">${principales.map(p => `<span class="hilo-p ${E.aldeas[p.id] ? 'on' : ''} ${E.perfil.aldeaActual === p.id ? 'aqui' : ''}"></span>`).join('')}</div>`;
   const estante = n => Object.entries(BLOQUES_TODOS).filter(([bid]) => bid.startsWith(`P${n}-`)).map(([bid, b]) => {
     const aldeas = todos.filter(p => p.bloque === bid);
-    const hechas = aldeas.filter(p => E.aldeas[p.id]).length;
     return `<section class="estante">
-      <div class="tarjeta-cab"><h3>${esc(b.nombre)}</h3><span class="suave">${hechas}/${aldeas.length}</span></div>
+      <div class="tarjeta-cab"><h3>${esc(b.nombre)}</h3></div>
       <p class="pregunta">${esc(b.pregunta)}</p>
       <div class="repisa">${aldeas.map((p, i) => {
         const leido = !!E.aldeas[p.id];
@@ -960,7 +994,11 @@ function vistaPlanes(cab) {
   <main class="pantalla con-nav atlas">
     ${cab}
     <div class="tarjeta-cab"><h2>📚 Tu biblioteca</h2>${botonAyuda('atlas')}</div>
-    <section class="tarjeta biblio-cab"><p><strong>${leidos} de ${principales.length}</strong> semanas recorridas en tus dos planes (libros, películas o salidas: es un menú, no una lista de deudas). Cada punto dorado es una semana: tu camino.</p>${hilo}</section>
+    <section class="observatorio-marco">
+      <div class="obs-cab"><span>OBSERVATORIO</span><span>GIRA CON EL DEDO</span></div>
+      ${usar3D() ? '<div id="observatorio" class="observatorio"><p class="cargando3d">Abriendo el cielo…</p></div>' : cielo2D()}
+      <p class="obs-pie">Cada semana que recorres enciende una estrella. Toca una estrella para abrirla.</p>
+    </section>
     ${tarjetaEstaSemana(false, true)}
     <h2>Libertad, voluntad y destino</h2>
     ${estante(1)}
@@ -1083,7 +1121,7 @@ function vistaMochila() {
   const items = [
     ['montana', '⛰️', 'Cerros y preparación'], ['equipo', '🎒', 'Equipo'], ['logros', '🏆', 'Logros'], ['escaleras', '🧗', 'Escaleras'], ['siEntonces', '🔁', 'Si-entonces'],
     ['bitacora', '📓', 'Bitácora y oficio'], ['explorar', '🔎', 'Explorar caminos'], ['linkedin', '💼', 'LinkedIn'], ['cursos', '🎓', 'Cursos'],
-    ['reparaciones', '🩹', 'Reparar'], ['recuerdos', '🧭', 'Recuerdos'], ['respaldo', '💾', 'Respaldo'],
+    ['reparaciones', '🩹', 'Reparar'], ['recuerdos', '🃏', 'Cartas y recuerdos'], ['respaldo', '💾', 'Respaldo'],
     ['ajustes', '⚙️', 'Ajustes'], ['teoria', '🔬', 'Por qué funciona'],
   ];
   return `
@@ -1229,11 +1267,13 @@ function vistaExplorar() {
 
 function vistaRecuerdos() {
   const cs = E.mapa.campamentos;
-  return `<main class="pantalla con-nav">${cabeceraPagina('Recuerdos')}
+  return `<main class="pantalla con-nav">${cabeceraPagina('Cartas y recuerdos')}
     ${cs.length ? `<div class="mosaico">${cs.map(c => { const r = L.RECUERDOS.find(x => x.id === c.recuerdo); return `<div class="tesela"><span class="tesela-ic">${r?.icono}</span><span>${esc(r?.nombre)}</span><span class="suave">Campamento ${c.tramo}</span></div>`; }).join('')}</div>`
       : '<p class="vacio"><span>⛺</span>Cada 150 m llegas a un campamento y eliges un recuerdo.</p>'}
-    <h3>Casillas descubiertas</h3>
-    ${E.mapa.hexRevelados.length ? `<ul class="lista">${[...E.mapa.hexRevelados].reverse().map(h => `<li><span>${D.ICONO_DIM[h.dim]} ${esc(D.FRAGMENTO_POR_ID[h.fragmentoId]?.texto || '')}</span></li>`).join('')}</ul>` : '<p class="suave">Todavía ninguna. Registra algo con ＋.</p>'}
+    <h3>🃏 Tus cartas</h3>
+    <p class="suave">Cada ✨ que descubres en el Sendero es una carta. Tienes hasta ${K.MANO_MAX} activas; el resto espera aquí, sin vencer. Al cumplir su misión en la vida real, la usas en la expedición.</p>
+    ${(exp().cartas || []).length ? `<div class="mano-cartas archivo">${[...exp().cartas].reverse().map(c => `<button class="carta-mini d-${c.dim} ${c.estado}" data-a="abrirSheet" data-tipo="carta" data-clave="${c.id}"><span class="cm-ic">${D.ICONO_DIM[c.dim] || '✨'}</span><span class="cm-txt">${({ lista: 'Lista', archivo: 'Archivo', mano: 'Activa', usada: 'Usada' })[c.estado]}</span></button>`).join('')}</div>` : '<p class="suave">Todavía ninguna. Camina por el Sendero y toca los ✨.</p>'}
+    ${E.mapa.hexRevelados.some(h => !(exp().cartas || []).some(c => c.hexId === h.hexId)) ? `<h3>Frases descubiertas antes de las cartas</h3><ul class="lista">${E.mapa.hexRevelados.filter(h => !(exp().cartas || []).some(c => c.hexId === h.hexId)).reverse().map(h => `<li><span>${D.ICONO_DIM[h.dim]} ${esc(D.FRAGMENTO_POR_ID[h.fragmentoId]?.texto || '')}</span></li>`).join('')}</ul>` : ''}
   </main>`;
 }
 
@@ -1267,7 +1307,8 @@ function vistaAjustes() {
     </section>
     <section class="tarjeta">
       <h3>🌗 Tema</h3>
-      <div class="fila3">${[['sistema', 'Automático'], ['claro', '☀️ Claro'], ['oscuro', '🌙 Oscuro']].map(([v, t]) => `<button class="btn ${(E.perfil.tema || 'sistema') === v ? 'activo' : ''}" data-a="ajusteTema" data-v="${v}">${t}</button>`).join('')}</div>
+      <div class="fila2">${[['expediente', '📡 Expediente'], ['sistema', 'Automático'], ['claro', '☀️ Claro'], ['oscuro', '🌙 Oscuro']].map(([v, t]) => `<button class="btn ${(E.perfil.tema || 'expediente') === v ? 'activo' : ''}" data-a="ajusteTema" data-v="${v}">${t}</button>`).join('')}</div>
+      <button class="btn ancho ${E.perfil.reducirEfectos ? 'activo' : ''}" data-a="ajusteEfectos">${E.perfil.reducirEfectos ? '✓ ' : ''}Reducir efectos (sin cinta, sin líneas de monitor, sin animaciones)</button>
     </section>
     <section class="tarjeta">
       <h3>🧪 Zona de pruebas</h3>
@@ -1494,11 +1535,39 @@ function vistaSheet() {
     const n = s.desde === 'reentrada' && E.meta.ultimaAperturaPrevia ? Math.min(14, L.diasEntre(E.meta.ultimaAperturaPrevia, base)) : 7;
     const dias = Array.from({ length: Math.max(1, n) }, (_, i) => L.sumarDias(base, -(i + 1)));
     cuerpo = `<h3>¿Qué día anotas?</h3><div class="pila">${dias.map(f => `<button class="btn ancho" data-a="irDia" data-f="${f}">${esc(fmtDia(f))}${E.dias[f]?.acciones?.length ? ' · ✓' : ''}</button>`).join('')}</div>`;
+  } else if (s.tipo === 'carta') {
+    const c = (exp().cartas || []).find(x => x.id === s.clave);
+    if (!c) cuerpo = '';
+    else {
+      const h = E.mapa.hexRevelados.find(x => x.hexId === c.hexId);
+      const fr = D.FRAGMENTO_POR_ID[h?.fragmentoId];
+      const m = K.MISIONES[c.dim] || K.MISIONES.estudio;
+      const b = K.BENEFICIOS[c.beneficio];
+      cuerpo = `<div class="carta-grande d-${c.dim} ${c.estado}">
+        <p class="carta-cab"><span>CARTA · ${esc(D.TITULO_FRAGMENTO[c.dim] || '')}</span><span>${({ lista: 'LISTA', archivo: 'ARCHIVADA', mano: 'ACTIVA', usada: 'USADA' })[c.estado]}</span></p>
+        <p class="carta-frase">${D.ICONO_DIM[c.dim] || '✨'} ${esc(fr?.texto || '')}</p>
+        <p class="carta-et">MISIÓN EN LA VIDA REAL</p><p class="carta-mision">${esc(m.texto)}</p>
+        <p class="carta-et">AL CUMPLIRLA</p><p class="carta-mision">${b.icono} ${esc(b.nombre)} <span class="suave">· ${esc(b.texto)}</span></p>
+      </div>
+      ${c.estado === 'lista'
+        ? `<p class="suave">Cumpliste la misión. Úsala cuando te sirva: no vence.</p><button class="btn primario ancho" data-a="usarCarta" data-id="${c.id}">Usar: ${b.icono} ${esc(b.nombre)}</button>`
+        : c.estado === 'archivo'
+          ? `<p class="suave">Está guardada en tu archivo. Actívala cuando quieras trabajar esa misión (máximo ${K.MANO_MAX} activas).</p><button class="btn primario ancho" data-a="activarCarta" data-id="${c.id}" ${K.hayEspacio(exp().cartas) ? '' : 'disabled'}>${K.hayEspacio(exp().cartas) ? 'Activar esta carta' : `Ya tienes ${K.MANO_MAX} activas: archiva una`}</button>`
+          : `<p class="suave">Se cumple sola cuando registres con ＋ algo que calce. No vence ni se pierde. Si hoy no te hace sentido, guárdala.</p><div class="fila2"><button class="btn" data-a="archivarCarta" data-id="${c.id}">Guardar en el archivo</button><button class="btn primario" data-a="cerrarSheet">Entendido</button></div>`}`;
+    }
   } else if (s.tipo === 'fragmento') {
     const h = E.mapa.hexRevelados.find(x => x.hexId === s.id);
     const fr = D.FRAGMENTO_POR_ID[h?.fragmentoId];
-    cuerpo = `<div class="fragmento d-${h.dim}"><span class="frag-ic">${D.ICONO_DIM[h.dim]}</span><p class="etiqueta">${esc(D.TITULO_FRAGMENTO[h.dim])}</p>
-      <p class="frag-txt">${esc(fr?.texto || '')}</p><p class="suave">Descubierta el ${esc(fmtDia(h.fecha))}</p></div>
+    const c = (exp().cartas || []).find(x => x.hexId === s.id);
+    const m = c && (K.MISIONES[c.dim] || K.MISIONES.estudio);
+    const b = c && K.BENEFICIOS[c.beneficio];
+    cuerpo = `<div class="carta-grande d-${h.dim} revelada">
+        <p class="carta-cab"><span>✨ DESCUBRISTE UNA CARTA</span><span>${esc(D.TITULO_FRAGMENTO[h.dim] || '')}</span></p>
+        <p class="carta-frase">${D.ICONO_DIM[h.dim]} ${esc(fr?.texto || '')}</p>
+        ${c ? `<p class="carta-et">MISIÓN EN LA VIDA REAL</p><p class="carta-mision">${esc(m.texto)}</p>
+        <p class="carta-et">AL CUMPLIRLA</p><p class="carta-mision">${b.icono} ${esc(b.nombre)} <span class="suave">· ${esc(b.texto)}</span></p>` : ''}
+      </div>
+      <p class="suave">${!c ? '' : c.estado === 'mano' ? 'Quedó activa, bajo el mapa. Se cumple sola cuando registres con ＋ algo que calce; después la usas cuando quieras. Nada vence.' : `Ya tienes ${K.MANO_MAX} cartas activas, así que esta se guardó en tu archivo (Mochila › Cartas). Actívala cuando quieras.`}</p>
       <button class="btn primario ancho" data-a="cerrarSheet">Seguir</button>`;
   } else if (s.tipo === 'niebla') {
     const dim = L.pistaHex(s.id);
@@ -1631,16 +1700,21 @@ function vistaSheet() {
 // ───────────────────────── render ─────────────────────────
 function nav() {
   const t = [['sendero', '🗺️', 'Sendero'], ['semana', '📅', 'Semana'], ['atlas', '✨', 'Atlas'], ['mochila', '🎒', 'Mochila']];
-  return `<nav class="nav">${t.map(([k, ic, n]) => `<button class="${ui.tab === k ? 'activo' : ''}" data-a="tab" data-t="${k}"><span class="nav-ic" aria-hidden="true">${ic}</span><span>${n}</span></button>`).join('')}</nav>`;
+  const x = E.expedicion;
+  const cl = x?.tramo ? X.clima(x.tramo, hoy()) : null;
+  const lineaCinta = `TRAVESÍA 2027 ▸ TRAMO ${x?.tramo || 1} ▸ CLIMA: ${(cl?.tipo || 'despejado').toUpperCase()} ▸ COTA ${fmtNum(L.progreso(E).altitud || 600)} M ▸ LO REAL ES EL COMBUSTIBLE ▸ `;
+  return `<div class="cinta" aria-hidden="true"><span>${esc(lineaCinta.repeat(3))}</span></div><nav class="nav">${t.map(([k, ic, n]) => `<button class="${ui.tab === k ? 'activo' : ''}" data-a="tab" data-t="${k}"><span class="nav-ic" aria-hidden="true">${ic}</span><span>${n}</span></button>`).join('')}</nav>`;
 }
 
 function render() {
   if (!E) return;
+  if (E.expedicion?.cartas && K.actualizar(E.expedicion.cartas, E.dias) > 0) setTimeout(() => toast('✨ Cumpliste la misión de una carta: está lista para usar en el Sendero.'), 900);
   if (ui.sheet && ui.sheet.tipo !== 'registro') document.getElementById('toast').hidden = true;
   const mano = diaDe(hoy()).mano;
   document.body.classList.toggle('suave', mano === 'amarillo' || mano === 'rojo');
   document.body.classList.toggle('zurdo', E.perfil.manoUso === 'izquierda');
-  document.documentElement.dataset.tema = E.perfil.tema || 'sistema';
+  document.documentElement.dataset.tema = E.perfil.tema || 'expediente';
+  document.body.classList.toggle('sin-efectos', !!E.perfil.reducirEfectos);
   try { localStorage.setItem('travesia-tema', E.perfil.tema || 'sistema'); } catch {}
   document.body.classList.toggle('en-sendero', E.meta.configurado && !ui.reentrada && ui.tab === 'sendero' && !ui.pagina);
   let html;
@@ -1657,6 +1731,7 @@ function render() {
   const sheet = document.querySelector('.sheet');
   if (sheet) sheet.scrollTop = sheetY;
   if (document.getElementById('lienzo3d')) montar3D();
+  if (document.getElementById('observatorio')) montarCielo();
   if (ui.tab === 'sendero' && !ui.pagina && ui.centrar && usar3D()) { ui.centrar = false; window.scrollTo(0, 0); }
   else if (ui.tab === 'sendero' && !ui.pagina && ui.centrar && document.getElementById('yo')) {
     ui.centrar = false;
@@ -1929,6 +2004,24 @@ const A = {
     cambiar(() => { E.ensayos ||= {}; E.ensayos[n] = hecho ? null : hoy(); });
     if (!hecho) toast('📕 Tu ensayo quedó en la biblioteca.');
   },
+  archivarCarta: d => { cambiar(() => { const c = exp().cartas.find(y => y.id === d.id); if (c && c.estado === 'mano') c.estado = 'archivo'; ui.sheet = null; }); toast('🗂️ Guardada en tu archivo (Mochila › Cartas).'); },
+  activarCarta: d => { if (!K.hayEspacio(exp().cartas)) return; cambiar(() => { const c = exp().cartas.find(y => y.id === d.id); if (c && c.estado === 'archivo') { c.estado = 'mano'; c.activa = hoy(); } ui.sheet = null; }); toast('✨ Carta activa: se cumple con lo que registres desde hoy.'); },
+  irMochila: d => { ui.tab = 'mochila'; ui.pagina = d.p; ui.sheet = null; window.scrollTo(0, 0); render(); },
+  usarCarta: d => {
+    const x = exp();
+    const c = (x.cartas || []).find(y => y.id === d.id);
+    if (!c || c.estado !== 'lista') return;
+    const b = K.BENEFICIOS[c.beneficio];
+    cambiar(() => {
+      if (c.beneficio === 'energia') x.energiaRegalo = (x.energiaRegalo || 0) + 1;
+      else if (c.beneficio === 'fuerzas') x.fuerzas = Math.min(10, (x.fuerzas ?? 10) + 3);
+      else if (c.beneficio === 'niebla') x.vistas = [...new Set([...x.vistas, ...X.enRadio(X.dek(x.pos), X.radioVision(equipoActivo(), climaHoy()) + 2)])];
+      c.estado = 'usada'; c.usada = hoy();
+      ui.sheet = null;
+    });
+    setTimeout(() => efectoVisual(x.pos, b.icono), 150);
+    toast(`${b.icono} ${b.nombre}`);
+  },
   pick: (d, el) => {
     const s = ui.sheet; if (!s) return;
     if (s.tipo === 'orden' && d.k === 'momento') { cambiar(() => { E.pieza.momento = d.v; }); return; }
@@ -2097,6 +2190,7 @@ const A = {
 
   ajusteMano: d => cambiar(() => { E.perfil.manoUso = d.v; }),
   ajusteTema: d => cambiar(() => { E.perfil.tema = d.v; }),
+  ajusteEfectos: () => cambiar(() => { E.perfil.reducirEfectos = !E.perfil.reducirEfectos; }),
   ajusteAldea: d => cambiar(() => { const n = Number(d.d) > 0 ? L.siguienteAldea(E.perfil.aldeaActual) : L.anteriorAldea(E.perfil.aldeaActual); if (n) E.perfil.aldeaActual = n; }),
   ajusteSinLectura: () => cambiar(() => { E.perfil.temporadaSinLectura = !E.perfil.temporadaSinLectura; }),
 
@@ -2162,7 +2256,7 @@ const A = {
 };
 
 // Solo para pruebas automáticas: http://localhost:8080/?debug
-if (new URLSearchParams(location.search).has('debug')) window.__t = { A, ui };
+if (new URLSearchParams(location.search).has('debug')) window.__t = { A, ui, get E() { return E; }, render: () => render() };
 
 raiz.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');
@@ -2210,6 +2304,8 @@ async function migrar() {
   if (!E.expedicion.pos) E.expedicion.pos = E.expedicion.refugio || X.k(...X.INICIO);
   for (const [k, v] of Object.entries({ fuerzas: 10, agua: 0, comida: 0, pasosJornada: 0, bitacora: [], insignias: [], descansoHasta: null, ultimaActividad: null, vivacArmado: null, dia: null })) if (E.expedicion[k] === undefined) E.expedicion[k] = v;
   E.expedicion.ultimoRefugio ||= X.k(...X.INICIO);
+  E.expedicion.cartas ||= [];
+  if (!E.perfil.temaV30) { E.perfil.tema = 'expediente'; E.perfil.temaV30 = true; }
   E.salidas ||= [];
   E.montana ||= { cursoInvernal: { hecho: false, fecha: null } };
   E.montana.pesoO ||= 12;

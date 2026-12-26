@@ -1280,3 +1280,69 @@ Esta sección reemplaza lo que contradiga a §29.1–29.5.
 - una entrada y salida legales para la Sierra de Ramón integral (Puente Ñilhue sin micro, posible paso por predios en Las Vizcachas);
 - Parque Natural Quebrada de Macul como opción cerca de su casa (Gemini lo sugiere; no se verificó);
 - la micro exacta al acceso La Pirámide para El Carbón.
+
+## 30. Cartas-misión, Observatorio 3D y tema "Expediente andino" (26-12-2026)
+
+### 30.1 Cartas-misión (lo que descubres en el Sendero)
+- **Problema:** hoy cada ✨ es una frase que se ve una vez y queda en una lista pasiva (Mochila › Recuerdos). No conecta con nada.
+- **Mecánica:**
+  - Cada ✨ descubierto se convierte en una **carta** que va a tu mano (máximo 3). Lleva la frase de METAS y una **misión real chica** de su misma dimensión, por ejemplo: deporte → "una sesión de fuerza o caminata, aunque sea corta".
+  - **Se cumple sola** cuando registras en la vida real una acción que calce, desde el día en que la descubriste. No hay que marcar nada aparte.
+  - Una carta cumplida queda **lista para usar** en la expedición cuando tú quieras. Beneficios:
+    - ⚡ +1 de marcha;
+    - 🔭 despejar la niebla alrededor;
+    - 💪 +3 fuerzas.
+  - **Sin pérdida:** la carta no vence ni castiga (regla 1 de METAS). Si la mano está llena, el ✨ queda como frase y se avisa.
+- **Por qué:**
+  - conecta lo descubierto con una conducta concreta y pequeña (intenciones de implementación; Gollwitzer y Sheeran, 2006);
+  - mantiene "lo real como combustible" (§25);
+  - la elección de cuándo usarla da autonomía (teoría de la autodeterminación; Ryan y Deci, 2000).
+
+### 30.2 Atlas como Observatorio 3D
+- Un cielo nocturno sobre una silueta de cordillera. Cada bloque de los planes es una **constelación** y cada semana, una estrella.
+  - Las semanas recorridas brillan.
+  - La semana en curso late.
+  - Las pendientes son puntos tenues.
+- Una línea de luz une las estrellas recorridas en orden: el camino.
+- Se gira con el dedo. Tocar una estrella abre su aldea. Debajo siguen los estantes, para leer los detalles.
+- **Sin contadores** de "X de 46" (a Juan le generan estrés). Solo se nombra la constelación y su pregunta guía.
+- Hay respaldo en 2D (SVG) si no hay WebGL o si Juan eligió gráficos 2D.
+
+### 30.3 Tema visual "Expediente andino"
+- **Referencia de nivel:** un expediente interactivo hecho por un amigo de Juan. Se toma su disciplina de diseño, no su temática.
+- **Paleta:** negro azulado (#070a0f), panel #0e1620, acento verde lima señal (#b6ff3b), naranja de alerta (#ff7a1a), texto #e8eef2 y apagado #8aa0ad.
+- **Tipografías** con un rol cada una (licencia OFL, incrustadas, funcionan sin conexión):
+  - Antonio, angosta y en mayúsculas, para títulos de interfaz;
+  - Share Tech Mono, con letras espaciadas, para etiquetas y cifras;
+  - IBM Plex Sans Condensed para leer.
+- **Marcos:** paneles con esquinas cortadas en diagonal, borde de 1 px del acento y botones principales con rayas horizontales.
+- **Textura:** curvas de nivel de fondo, líneas de monitor suaves y un brillo radial.
+- **Narrativa:** cabeceras tipo "BITÁCORA · TRAMO 03 · COTA 1.400 m" y una cinta inferior que corre con el clima del día.
+- **Accesibilidad:**
+  - contraste de al menos 4,5:1 para el texto;
+  - la cinta y los efectos se detienen con "movimiento reducido";
+  - los temas claro y oscuro siguen disponibles en Ajustes.
+
+### 30.4 Correcciones tras la revisión de Gemini (26-12-2026)
+- **Archivo de cartas:**
+  - Todo ✨ queda como carta. Las que exceden 3 activas van al archivo (Mochila › Cartas y recuerdos), sin vencer.
+  - Se pueden archivar y activar en un toque.
+  - Las cartas listas no ocupan cupo.
+- **Una acción cumple a lo más una carta.**
+- **Gollwitzer y Sheeran (2006) se retira** de §30.1: la misión es una intención de meta, no un plan si-entonces.
+- **Observatorio:**
+  - Las constelaciones sin empezar se ven como estrellas de fondo, sin trazo: no se leen como deuda.
+  - Las líneas unen lo recorrido en el orden en que Juan lo recorrió, no en el orden del plan.
+  - La semana en curso brilla lento, no late.
+  - El cielo solo se anima unos segundos después de tocarlo; en reposo no dibuja.
+  - Altura: 46 % de la pantalla.
+- **Tema:**
+  - Botones principales sin rayas detrás del texto, con texto oscuro sobre lima.
+  - Nuevo interruptor "Reducir efectos" en Ajustes: sin cinta, sin líneas de monitor y sin animaciones.
+  - La cinta ocupa su propio espacio y no tapa contenido. Se oculta cuando hay una hoja abierta.
+- **Ayuda:** "Cómo jugar" explica qué es un ✨ y dónde queda.
+- **No aceptado:**
+  - Cambiar la misión a micro-propuestas distintas de las rutinas: Juan eligió la carta-misión con ese ejemplo, y la recompensa es pequeña y del juego.
+  - Cambiar la tipografía de lectura a una no condensada: los textos de la app son cortos, y el subconjunto latino cubre áéíóúñ¿¡.
+  - Quitar la cinta: es parte del nivel de diseño pedido; queda apagable.
+- **PUNTO A REVISAR POR JUAN:** una variante clara "topográfica diurna" del Expediente, para leer a pleno sol.
