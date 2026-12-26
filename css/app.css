@@ -772,3 +772,12 @@ body.sin-efectos *, body.sin-efectos *::before { animation: none !important; tra
 .grupo-mochila { margin: 18px 0 6px; font-size: 1rem; color: var(--texto-2); }
 details.mas-hoy { margin: 12px 0; }
 details.mas-hoy > summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+
+/* §32 Fase 1: el reto vive sobre el cielo del tablero (los botones flotantes ya no lo tapan) y contador de cuadros */
+.lienzo { position: relative; }
+.sobre-lienzo { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 3; pointer-events: none; }
+.sobre-lienzo .reto-pill { pointer-events: auto; margin: 0 auto; background: color-mix(in srgb, var(--superficie) 88%, transparent); backdrop-filter: blur(6px); min-height: 44px; padding: 6px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+.sobre-lienzo .reto-pill strong { font-size: .88rem; }
+.sobre-lienzo .reto-pill small { font-size: .74rem; }
+.lienzo3d { position: relative; }
+.fps3d { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.6); color: #b6ff3b; font: 600 .75rem ui-monospace, monospace; padding: 3px 7px; border-radius: 6px; pointer-events: none; z-index: 2; }
