@@ -197,7 +197,7 @@ export function crearEscena({ onCelda }) {
     const az = nombre === 'atardecer' ? (d.hora < 12 ? -M.az : M.az) : M.az;
     const el = THREE.MathUtils.degToRad(M.elev);
     dirSol.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
-    if (momento !== nombre + d.clima) { momento = nombre + d.clima; pintarCielo(M); pintarCordillera(M); }
+    if (momento !== nombre + d.clima) { momento = nombre + d.clima; pintarCielo(M); pintarCordillera(M); pintarAgua(M); }
     scene.background = null;
     if (!cieloMesh.parent) scene.add(cieloMesh, disco, cordillera);
     horizonte.visible = false;
@@ -244,6 +244,169 @@ export function crearEscena({ onCelda }) {
     if (fpsEl) fpsEl.textContent = `${Math.round(fpsMedido)} cps · calidad ${['baja', 'media', 'alta'][calidad]}`;
     // baja la calidad sola si no alcanza 30 cuadros por segundo de forma sostenida
     if (fpsMedido < 27 && calidad > 0 && ahora - (medir.ultimo || 0) > 4000) { calidad--; medir.ultimo = ahora; muestras.length = 0; aplicarCalidad(); }
+  }
+
+  // ══════════ Fase 2: terreno continuo, agua y bruma (DISENO_JUEGO.md §32.2) ══════════
+  // Altura y color de cada casilla en la escena Cordillera. Lo que aún no ves es "desconocido":
+  // el terreno no revela ríos ni rocas bajo la bruma.
+  const ALTO_T = { senda: 0.12, pedrero: 0.26, cresta: 0.95, nieve: 0.75, rio: -0.55, grieta: 0.16, roca: 1.45, desconocido: 0.24 };
+  const COLOR_T = { senda: 0xc6a066, pedrero: 0x6f8742, cresta: 0x9a8876, nieve: 0xf2f4f6, rio: 0x3c5a66, grieta: 0x4a4440, roca: 0x6c645d, desconocido: 0xa9ae94 };
+  const LADERA = { pasto: 0xae9a5c, roca: 0x857a70 };
+  const matInvisible = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  COMPARTIDOS.add(matInvisible);
+  let terreno = null, agua = null, lineasHex = null, firmaVistas = '', limites = null;
+  const brumas = []; // sprites de bruma por casilla
+  const texBruma = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })();
+  const ruido = (x, z) => Math.sin(x * 1.7 + z * 0.9) * 0.5 + Math.sin(x * 3.1 - z * 2.3) * 0.3 + Math.sin(x * 7.3 + z * 5.9) * 0.2;
+
+  // Altura y color en un punto: mezcla suave (gaussiana) de las casillas cercanas; fuera del tablero, laderas.
+  function muestra(x, z, vistas, out) {
+    const rf = -z / DY;
+    const r0 = Math.floor(rf);
+    let sw = 0, sh = 0, sr = 0, sg = 0, sb = 0;
+    const tmp = muestra.tmp || (muestra.tmp = new THREE.Color());
+    for (let r = r0 - 1; r <= r0 + 2; r++) {
+      const off = r % 2 ? W / 2 : 0;
+      const c0 = Math.floor((x - off) / W);
+      for (let c = c0 - 1; c <= c0 + 2; c++) {
+        const key = c + ',' + r;
+        const cel = celdas.get(key);
+        if (!cel) continue;
+        const cx = c * W + off, cz = -r * DY;
+        const d2 = (x - cx) ** 2 + (z - cz) ** 2;
+        const w = Math.exp(-d2 / 0.55);
+        if (w < 0.002) continue;
+        const tipo = vistas.has(key) ? cel.terreno : 'desconocido';
+        sw += w; sh += w * ALTO_T[tipo];
+        tmp.setHex(COLOR_T[tipo]); sr += w * tmp.r; sg += w * tmp.g; sb += w * tmp.b;
+      }
+    }
+    // laderas del valle: suben fuera del tablero
+    const dx = Math.max(0, limites.minX - 0.9 - x, x - limites.maxX - 0.9);
+    const dz = Math.max(0, z - limites.maxZ - 0.9, limites.minZ - 0.9 - z);
+    const fuera = Math.hypot(dx, dz);
+    const subida = Math.pow(THREE.MathUtils.smoothstep(fuera, 0, 10), 1.5) * 3.2 + fuera * 0.05;
+    const n = ruido(x * 0.35, z * 0.35);
+    const pesoTablero = Math.min(1, sw * 1.6);
+    let h, col = out;
+    if (sw > 0) { h = sh / sw; col.setRGB(sr / sw, sg / sw, sb / sw); } else { h = 0.24; col.setHex(COLOR_T.desconocido); }
+    const hLadera = 0.24 + subida + n * (0.08 + fuera * 0.025);
+    h = h * pesoTablero + hLadera * (1 - pesoTablero) + n * 0.035 * pesoTablero;
+    // color de ladera: pasto seco que pasa a roca con la altura
+    const cl = tmp.setHex(LADERA.pasto).lerp(muestra.roca || (muestra.roca = new THREE.Color(LADERA.roca)), THREE.MathUtils.smoothstep(subida, 1.4, 3.6));
+    col.lerp(cl, 1 - pesoTablero);
+    // variación sutil para que no se vea plano
+    col.multiplyScalar(0.94 + n * 0.06);
+    return h;
+  }
+
+  function construirTerreno() {
+    for (const o of [terreno, agua, lineasHex]) if (o) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
+    for (const b of brumas) { scene.remove(b); b.material.dispose(); }
+    brumas.length = 0; firmaVistas = '';
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const c of celdas.values()) { minX = Math.min(minX, c.centro.x); maxX = Math.max(maxX, c.centro.x); minZ = Math.min(minZ, c.centro.z); maxZ = Math.max(maxZ, c.centro.z); }
+    limites = { minX, maxX, minZ, maxZ };
+    const x0 = minX - 11, x1 = maxX + 11, z0 = minZ - 16, z1 = maxZ + 12;
+    const paso = [0.5, 0.42, 0.34][calidad];
+    const sx = Math.ceil((x1 - x0) / paso), sz = Math.ceil((z1 - z0) / paso);
+    const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0, sx, sz);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3));
+    terreno = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); // laderas suaves, como en Alfinia
+    terreno.receiveShadow = true;
+    scene.add(terreno);
+    // agua: un plano ondulado bajo el nivel del suelo; solo asoma donde el terreno baja (los ríos)
+    const ga = new THREE.PlaneGeometry(maxX - minX + 3, maxZ - minZ + 3, Math.ceil((maxX - minX + 3) / 0.3), Math.ceil((maxZ - minZ + 3) / 0.3));
+    ga.rotateX(-Math.PI / 2); ga.translate((minX + maxX) / 2, 0.02, (minZ + maxZ) / 2);
+    ga.userData.y0 = Float32Array.from({ length: ga.attributes.position.count }, (_, i) => ga.attributes.position.getY(i));
+    agua = new THREE.Mesh(ga, new THREE.MeshStandardMaterial({ color: 0x4a9ccc, roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.88 }));
+    scene.add(agua);
+    // bruma: tres velos suaves por casilla
+    for (const [key, c] of celdas) {
+      for (let i = 0; i < 3; i++) {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBruma, transparent: true, depthWrite: false, opacity: 0.4, color: 0xe6ebee }));
+        const a = i * 2.1 + c.centro.x;
+        s.userData = { key, fase: c.centro.x * 1.3 + c.centro.z * 0.7 + i, x0: c.centro.x + Math.cos(a) * 0.35, z0: c.centro.z + Math.sin(a) * 0.35, y0: 0.32 + i * 0.14 };
+        s.scale.set(2.7 - i * 0.35, 0.95 - i * 0.15, 1); // velos bajos y anchos, no bolas
+        s.position.set(s.userData.x0, s.userData.y0, s.userData.z0);
+        s.renderOrder = 4;
+        scene.add(s); brumas.push(s);
+      }
+    }
+  }
+
+  // Recalcula alturas y colores según lo que ya viste; reubica decoración, bruma y la altura de cada casilla.
+  function actualizarTerreno(vistas) {
+    const firma = [...vistas].sort().join('|');
+    if (firma === firmaVistas) return;
+    firmaVistas = firma;
+    const p = terreno.geometry.attributes.position, col = terreno.geometry.attributes.color, c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const h = muestra(p.getX(i), p.getZ(i), vistas, c);
+      p.setY(i, h); col.setXYZ(i, c.r, c.g, c.b);
+    }
+    p.needsUpdate = true; col.needsUpdate = true;
+    terreno.geometry.computeVertexNormals();
+    terreno.geometry.computeBoundingSphere();
+    for (const [key, cel] of celdas) {
+      const h = muestra(cel.centro.x, cel.centro.z, vistas, c);
+      cel.alto = cel.terreno === 'rio' && vistas.has(key) ? 0.06 : h; // en el río, las marcas flotan sobre el agua
+      cel.deco.position.y = h - (ALTURA[cel.terreno] ?? 0.2);
+    }
+    for (const b of brumas) b.visible = !vistas.has(b.userData.key);
+    construirLineas(vistas);
+  }
+
+  // Hexágonos como línea tenue (solo se muestran al planificar la ruta).
+  function construirLineas(vistas) {
+    if (lineasHex) { scene.remove(lineasHex); lineasHex.geometry.dispose(); lineasHex.material.dispose(); }
+    const pts = [];
+    for (const [key, cel] of celdas) {
+      if (!vistas.has(key)) continue;
+      const y = cel.alto + 0.05;
+      for (let i = 0; i < 6; i++) {
+        const a1 = Math.PI / 6 + (i * Math.PI) / 3, a2 = Math.PI / 6 + ((i + 1) * Math.PI) / 3;
+        pts.push(cel.centro.x + Math.cos(a1) * R * 0.98, y, cel.centro.z + Math.sin(a1) * R * 0.98, cel.centro.x + Math.cos(a2) * R * 0.98, y, cel.centro.z + Math.sin(a2) * R * 0.98);
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    lineasHex = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false }));
+    lineasHex.visible = false;
+    scene.add(lineasHex);
+  }
+
+  // Color de la bruma y reflejo del agua según el momento del día.
+  function pintarAgua(M) {
+    if (!agua) return;
+    const cielo = new THREE.Color(M.horizonte).lerp(new THREE.Color(M.cenit), 0.35);
+    const noche = momento?.startsWith('noche'), tarde = momento?.startsWith('atardecer');
+    agua.material.color.set(noche ? 0x12304a : tarde ? 0x2a4a66 : 0x2f7fae).lerp(cielo, noche ? 0.15 : 0.28); // agua oscura que refleja el cielo, nunca barro
+    agua.material.emissive = agua.material.emissive || new THREE.Color();
+    agua.material.emissive.copy(cielo).multiplyScalar(noche ? 0.06 : 0.14);
+    const tono = new THREE.Color(M.horizonte).lerp(new THREE.Color(0xffffff), momento?.startsWith('noche') ? 0.15 : 0.55);
+    for (const b of brumas) b.material.color.copy(tono);
+  }
+
+  function animarTerreno(t) {
+    if (agua) {
+      const p = agua.geometry.attributes.position, y0 = agua.geometry.userData.y0;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, y0[i] + Math.sin(x * 2.2 + t * 1.6) * 0.025 + Math.sin(z * 2.9 - t * 1.2) * 0.02); }
+      p.needsUpdate = true;
+      agua.geometry.computeVertexNormals();
+    }
+    for (const b of brumas) {
+      if (!b.visible) continue;
+      const u = b.userData;
+      b.position.set(u.x0 + Math.sin(t * 0.25 + u.fase) * 0.18, u.y0 + Math.sin(t * 0.5 + u.fase) * 0.05, u.z0 + Math.cos(t * 0.2 + u.fase) * 0.12);
+      b.material.opacity = 0.36 + Math.sin(t * 0.6 + u.fase) * 0.08;
+    }
   }
 
   // ── montañista ──
@@ -364,7 +527,11 @@ export function crearEscena({ onCelda }) {
     }
     centro.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
     construirHorizonte(pal);
-    if (estilo === 'cordillera') { construirCordillera(); momento = null; }
+    if (estilo === 'cordillera') {
+      // el terreno continuo reemplaza los prismas: las casillas quedan invisibles pero siguen recibiendo los toques
+      for (const cel of celdas.values()) { cel.base.material = matInvisible; cel.niebla.material = matInvisible; for (const n of cel.nubes) n.visible = false; }
+      construirTerreno(); construirCordillera(); momento = null;
+    }
     ajustarCamara();
   }
 
@@ -415,6 +582,7 @@ export function crearEscena({ onCelda }) {
   function luz(d) {
     if (estilo === 'cordillera') return luzCordillera(d);
     if (cieloMesh.parent) scene.remove(cieloMesh, disco, cordillera);
+    for (const o of [terreno, agua, lineasHex, ...brumas]) if (o) o.visible = false;
     horizonte.visible = true; renderer.toneMappingExposure = 1;
     const pal = PALETA[d.bioma] || PALETA.precordillera;
     const h = d.hora;
@@ -525,10 +693,11 @@ export function crearEscena({ onCelda }) {
     for (const [key, cel] of celdas) {
       const visto = vistas.has(key);
       cel.base.visible = visto; cel.deco.visible = visto; cel.niebla.visible = !visto;
-      for (const n of cel.nubes) n.visible = !visto;
+      for (const n of cel.nubes) n.visible = !visto && estilo !== 'cordillera';
     }
+    if (estilo === 'cordillera' && terreno) { actualizarTerreno(vistas); lineasHex.visible = ruta.length > 0 || !!d.seleccion; }
     limpiar(marcas);
-    const alturaDe = key => (vistas.has(key) ? celdas.get(key)?.alto ?? 0.2 : 0.14);
+    const alturaDe = key => (estilo === 'cordillera' ? celdas.get(key)?.alto ?? 0.24 : vistas.has(key) ? celdas.get(key)?.alto ?? 0.2 : 0.14);
     const ponerEn = (obj, key, extra = 0) => { const c = celdas.get(key); if (!c) return; obj.position.set(c.centro.x, alturaDe(key) + extra, c.centro.z); marcas.add(obj); };
     // sendero conocido
     for (const key of conocidas) if (vistas.has(key)) { const m = new THREE.Mesh(geoAnillo, matConocida); ponerEn(m, key, 0.02); }
@@ -644,6 +813,7 @@ export function crearEscena({ onCelda }) {
       if (relampago <= 0 && Math.random() < 0.004) relampago = 1;
       if (relampago > 0) { hemi.intensity = 0.7 + relampago * 2; relampago -= 0.08; if (relampago <= 0) hemi.intensity = 0.7; }
     }
+    if (estilo === 'cordillera') animarTerreno(t);
     if (estrellas && estilo === 'cordillera') estrellas.material.opacity = 0.75 + Math.sin(t * 0.9) * 0.15;
     renderer.render(scene, camara);
     medir(ahora);
