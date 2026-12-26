@@ -2,7 +2,7 @@
 const VERSION = 'travesia-v1.2.0';
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/logic.js', './js/datos.js', './js/db.js', './js/expedicion.js', './js/contenido.js', './js/retos.js', './js/montana.js', './js/cartas.js', './js/observatorio.js', './fonts/fuentes.css', './fonts/Antonio-500.woff2', './fonts/Antonio-700.woff2', './fonts/IBMPlexSansCondensed-400.woff2', './fonts/IBMPlexSansCondensed-600.woff2', './fonts/ShareTechMono-400.woff2', './js/escena3d.js', './js/vendor/three.module.min.js',
+  './js/app.js', './js/logic.js', './js/datos.js', './js/db.js', './js/expedicion.js', './js/contenido.js', './js/retos.js', './js/montana.js', './js/cartas.js', './js/observatorio.js', './fonts/fuentes.css', './fonts/Antonio-500.woff2', './fonts/Antonio-700.woff2', './fonts/IBMPlexSansCondensed-400.woff2', './fonts/IBMPlexSansCondensed-600.woff2', './fonts/ShareTechMono-400.woff2', './js/escena3d.js', './js/vendor/three.module.min.js', './assets/flora/flora.json', './assets/flora/flora.bin', './assets/flora/Hojas_Mascara.png', './assets/flora/Leaves_NormalTree_C.png', './assets/flora/Leaves.png', './assets/flora/Grass.png', './assets/flora/Rocks_Diffuse.png', './assets/flora/PathRocks_Diffuse.png', './assets/flora/Flowers.png',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
 ];
 

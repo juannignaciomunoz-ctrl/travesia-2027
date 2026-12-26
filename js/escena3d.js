@@ -75,7 +75,7 @@ export function crearEscena({ onCelda }) {
   // cordillera encendida al atardecer, noche azul) y bruma por capas: lo lejano se aclara hacia el horizonte.
   const MOMENTOS = {
     dia:       { cenit: 0x2f78c8, horizonte: 0xc9e0ee, sol: 0xfff0d8, solI: 2.6, elev: 36, hemiCielo: 0xdcecff, hemiSuelo: 0x7d6b4f, hemiI: 0.85, suelo: 0x8c9658, roca: 0x5e5a5a, nieve: 0xffffff, disco: 0xfff6d8, az: 2.4, brumaCerca: 26, amb: 0.55, dif: 0.6 },
-    atardecer: { cenit: 0x3a2f5c, horizonte: 0xff8a3a, sol: 0xff9a4a, solI: 3.2, elev: 9, hemiCielo: 0x8c7ea6, hemiSuelo: 0x3a2a34, hemiI: 0.6, suelo: 0x5f5a36, roca: 0x3a2c34, nieve: 0xffb98a, disco: 0xffc06a, az: -2.3, brumaCerca: 30, amb: 0.22, dif: 1.25 },
+    atardecer: { cenit: 0x3a2f5c, horizonte: 0xff8a3a, sol: 0xff9a4a, solI: 3.2, elev: 9, hemiCielo: 0x9c8eb2, hemiSuelo: 0x4a3640, hemiI: 0.82, suelo: 0x5f5a36, roca: 0x3a2c34, nieve: 0xffb98a, disco: 0xffc06a, az: -2.3, brumaCerca: 30, amb: 0.22, dif: 1.25 },
     noche:     { cenit: 0x02060f, horizonte: 0x1a2a46, sol: 0xaec2ff, solI: 0.95, elev: 40, hemiCielo: 0x6f88c8, hemiSuelo: 0x1a2232, hemiI: 0.9, suelo: 0x2f3c3c, roca: 0x3a4252, nieve: 0xc2d0ea, disco: 0xeef2ff, az: -0.6, brumaCerca: 26, amb: 0.32, dif: 0.45 },
     tormenta:  { cenit: 0x2c343d, horizonte: 0x76808a, sol: 0xc9d2dc, solI: 0.85, elev: 50, hemiCielo: 0xaab4be, hemiSuelo: 0x3b3f3a, hemiI: 0.85, suelo: 0x5a6548, roca: 0x5a5d60, nieve: 0xd6dde3, disco: 0xd9e0e6, az: 2.4, brumaCerca: 14, amb: 0.55, dif: 0.25 },
   };
@@ -200,6 +200,7 @@ export function crearEscena({ onCelda }) {
     if (momento !== nombre + d.clima) { momento = nombre + d.clima; pintarCielo(M); pintarCordillera(M); pintarAgua(M); }
     scene.background = null;
     if (!cieloMesh.parent) scene.add(cieloMesh, disco, cordillera);
+    for (const o of [terreno, agua, flora]) if (o) o.visible = true;
     horizonte.visible = false;
     const bruma = new THREE.Color(M.horizonte);
     scene.fog = d.clima === 'niebla' ? new THREE.Fog(bruma, 6, 26) : new THREE.Fog(bruma, M.brumaCerca, nombre === 'tormenta' ? 44 : 80);
@@ -268,7 +269,7 @@ export function crearEscena({ onCelda }) {
   function muestra(x, z, vistas, out) {
     const rf = -z / DY;
     const r0 = Math.floor(rf);
-    let sw = 0, sh = 0, sr = 0, sg = 0, sb = 0;
+    let sw = 0, sh = 0, sr = 0, sg = 0, sb = 0, sDes = 0;
     const tmp = muestra.tmp || (muestra.tmp = new THREE.Color());
     for (let r = r0 - 1; r <= r0 + 2; r++) {
       const off = r % 2 ? W / 2 : 0;
@@ -282,7 +283,7 @@ export function crearEscena({ onCelda }) {
         const w = Math.exp(-d2 / 0.55);
         if (w < 0.002) continue;
         const tipo = vistas.has(key) ? cel.terreno : 'desconocido';
-        sw += w; sh += w * ALTO_T[tipo];
+        sw += w; sh += w * ALTO_T[tipo]; if (tipo === 'desconocido') sDes += w;
         tmp.setHex(COLOR_T[tipo]); sr += w * tmp.r; sg += w * tmp.g; sb += w * tmp.b;
       }
     }
@@ -296,7 +297,7 @@ export function crearEscena({ onCelda }) {
     let h, col = out;
     if (sw > 0) { h = sh / sw; col.setRGB(sr / sw, sg / sw, sb / sw); } else { h = 0.24; col.setHex(COLOR_T.desconocido); }
     const hLadera = 0.24 + subida + n * (0.08 + fuera * 0.025);
-    h = h * pesoTablero + hLadera * (1 - pesoTablero) + n * 0.035 * pesoTablero;
+    h = h * pesoTablero + hLadera * (1 - pesoTablero) + n * 0.035 * pesoTablero + (sw > 0 ? n * 0.22 * (sDes / sw) * pesoTablero : 0);
     // color de ladera: pasto seco que pasa a roca con la altura
     const cl = tmp.setHex(LADERA.pasto).lerp(muestra.roca || (muestra.roca = new THREE.Color(LADERA.roca)), THREE.MathUtils.smoothstep(subida, 1.4, 3.6));
     col.lerp(cl, 1 - pesoTablero);
@@ -331,10 +332,13 @@ export function crearEscena({ onCelda }) {
     // bruma: tres velos suaves por casilla
     for (const [key, c] of celdas) {
       for (let i = 0; i < 3; i++) {
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBruma, transparent: true, depthWrite: false, opacity: 0.4, color: 0xe6ebee }));
-        const a = i * 2.1 + c.centro.x;
-        s.userData = { key, fase: c.centro.x * 1.3 + c.centro.z * 0.7 + i, x0: c.centro.x + Math.cos(a) * 0.35, z0: c.centro.z + Math.sin(a) * 0.35, y0: 0.32 + i * 0.14 };
-        s.scale.set(2.7 - i * 0.35, 0.95 - i * 0.15, 1); // velos bajos y anchos, no bolas
+        // i = 0: velo bajo y ancho pegado al suelo; i = 1, 2: lomos de niebla con volumen (base gris, cima clara)
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: i ? texPuffs[(i + Math.round(c.centro.x * 3 + c.centro.z)) % 3 + (((i + Math.round(c.centro.x * 3 + c.centro.z)) % 3) < 0 ? 3 : 0)] : texBruma, transparent: true, depthWrite: false, opacity: 0.5, color: 0xe6ebee }));
+        const a = i * 2.1 + c.centro.x + c.centro.z;
+        const off = i ? 0.42 : 0.1;
+        const varia = ((Math.round(c.centro.x * 7 + c.centro.z * 13) % 9) + 9) % 9 / 8; // 0..1, distinto en cada casilla
+        s.userData = { key, fase: c.centro.x * 1.3 + c.centro.z * 0.7 + i, x0: c.centro.x + Math.cos(a) * off, z0: c.centro.z + Math.sin(a) * off, y0: i ? 0.45 + varia * 0.55 + (i - 1) * 0.25 : 0.18, op: i === 1 ? 0.5 : i === 2 ? 0.22 + varia * 0.18 : 0.26 };
+        if (i) s.scale.set(2.1 + varia * 0.9, 1.55 + varia * 0.6, 1); else s.scale.set(3.2, 0.6, 1);
         s.position.set(s.userData.x0, s.userData.y0, s.userData.z0);
         s.renderOrder = 4;
         scene.add(s); brumas.push(s);
@@ -362,6 +366,7 @@ export function crearEscena({ onCelda }) {
     }
     for (const b of brumas) b.visible = !vistas.has(b.userData.key);
     construirLineas(vistas);
+    if (variantes.length) repartirFlora(vistas);
   }
 
   // Hexágonos como línea tenue (solo se muestran al planificar la ruta).
@@ -390,7 +395,7 @@ export function crearEscena({ onCelda }) {
     agua.material.color.set(noche ? 0x12304a : tarde ? 0x2a4a66 : 0x2f7fae).lerp(cielo, noche ? 0.15 : 0.28); // agua oscura que refleja el cielo, nunca barro
     agua.material.emissive = agua.material.emissive || new THREE.Color();
     agua.material.emissive.copy(cielo).multiplyScalar(noche ? 0.06 : 0.14);
-    const tono = new THREE.Color(M.horizonte).lerp(new THREE.Color(0xffffff), momento?.startsWith('noche') ? 0.15 : 0.55);
+    const tono = new THREE.Color(M.horizonte).lerp(new THREE.Color(0xffffff), momento?.startsWith('noche') ? 0.1 : 0.32); // bruma del color del aire, no blanco puro
     for (const b of brumas) b.material.color.copy(tono);
   }
 
@@ -405,9 +410,274 @@ export function crearEscena({ onCelda }) {
       if (!b.visible) continue;
       const u = b.userData;
       b.position.set(u.x0 + Math.sin(t * 0.25 + u.fase) * 0.18, u.y0 + Math.sin(t * 0.5 + u.fase) * 0.05, u.z0 + Math.cos(t * 0.2 + u.fase) * 0.12);
-      b.material.opacity = 0.36 + Math.sin(t * 0.6 + u.fase) * 0.08;
+      b.material.opacity = u.op + Math.sin(t * 0.6 + u.fase) * 0.06;
     }
   }
+
+  // ══════════ Fase 3: flora nativa, domo y bruma con volumen (DISENO_JUEGO.md §32.3) ══════════
+  // Árboles propios con la silueta de las fotos (quillay, litre, espino; 3 variantes cada uno) y hojas
+  // con texturas del kit CC0 de Quaternius. Arbustos, pasto y rocas del kit. Todo con InstancedMesh.
+  const cargador = new THREE.TextureLoader();
+  const texturas = {};
+  const tex = nombre => texturas[nombre] || (texturas[nombre] = (() => { const t = cargador.load('assets/flora/' + nombre, () => pedirCuadro()); t.colorSpace = THREE.SRGBColorSpace; return t; })());
+  const matHoja = (color, nombre = 'Hojas_Mascara.png') => new THREE.MeshLambertMaterial({ color, map: tex(nombre), alphaTest: 0.45, side: THREE.DoubleSide });
+  const matTroncoNativo = new THREE.MeshLambertMaterial({ color: 0x6e5038, flatShading: true });
+  const matTroncoClaro = new THREE.MeshLambertMaterial({ color: 0x8a6a4e, flatShading: true });
+
+  // Une varias geometrías (sin índice) en una sola, conservando posición, normal y uv.
+  function unir(geos) {
+    const partes = geos.map(g => (g.index ? g.toNonIndexed() : g));
+    const total = partes.reduce((s, g) => s + g.attributes.position.count, 0);
+    const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2);
+    let o = 0;
+    for (const g of partes) {
+      pos.set(g.attributes.position.array, o * 3);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      nor.set(g.attributes.normal.array, o * 3);
+      if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2);
+      o += g.attributes.position.count;
+    }
+    const r = new THREE.BufferGeometry();
+    r.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    r.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    r.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return r;
+  }
+  // Rama o tronco: cilindro de base a punta.
+  function rama(a, b, r0, r1) {
+    const largo = a.distanceTo(b);
+    const g = new THREE.CylinderGeometry(r1, r0, largo, 5, 1);
+    g.translate(0, largo / 2, 0);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    g.applyQuaternion(q); g.translate(a.x, a.y, a.z);
+    return g;
+  }
+  // Mata de hojas: tres planos cruzados con la textura de hojas (volumen barato).
+  function mata(c, tam, aplanar = 1) {
+    const gs = [];
+    for (let i = 0; i < 3; i++) {
+      const p = new THREE.PlaneGeometry(tam, tam * aplanar);
+      p.rotateY((i * Math.PI) / 3);
+      if (i === 2) { p.rotateX(Math.PI / 2); }
+      p.translate(c.x, c.y, c.z);
+      gs.push(p);
+    }
+    return gs;
+  }
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  function generadorAzar(s) { return () => ((s = (s * 9301 + 49297) % 233280) / 233280); }
+
+  // Quillay: tronco grueso y nudoso, ramas abiertas hacia arriba, copa alta, irregular y con huecos.
+  function quillay(semilla) {
+    const az = generadorAzar(semilla), tr = [], ho = [];
+    const base = V(0, 0, 0), cruz = V((az() - 0.5) * 0.12, 0.55, (az() - 0.5) * 0.12);
+    tr.push(rama(base, cruz, 0.13, 0.1));
+    const nR = 4 + Math.floor(az() * 2);
+    for (let i = 0; i < nR; i++) {
+      const a = (i / nR) * Math.PI * 2 + az() * 0.6, abre = 0.35 + az() * 0.35;
+      const punta = V(Math.cos(a) * abre, 1.2 + az() * 0.7, Math.sin(a) * abre);
+      tr.push(rama(cruz, punta, 0.07, 0.03));
+      for (let k = 0; k < 2; k++) ho.push(...mata(punta.clone().add(V((az() - 0.5) * 0.35, (az() - 0.2) * 0.3, (az() - 0.5) * 0.35)), 0.75 + az() * 0.35));
+    }
+    ho.push(...mata(V(0, 1.75 + az() * 0.3, 0), 0.9));
+    return { tronco: unir(tr), hojas: unir(ho), alto: 2.3 };
+  }
+  // Litre: copa redonda, densa y compacta, casi un arbusto gigante.
+  function litre(semilla) {
+    const az = generadorAzar(semilla), tr = [], ho = [];
+    tr.push(rama(V(0, 0, 0), V(0, 0.35, 0), 0.08, 0.06));
+    const n = 11 + Math.floor(az() * 4);
+    for (let i = 0; i < n; i++) {
+      const t = az() * Math.PI * 2, f = Math.acos(1 - az() * 1.2); // casquete
+      const r = 0.55 + az() * 0.15;
+      ho.push(...mata(V(Math.sin(f) * Math.cos(t) * r, 0.65 + Math.cos(f) * r * 0.75, Math.sin(f) * Math.sin(t) * r), 0.6 + az() * 0.2));
+    }
+    return { tronco: unir(tr), hojas: unir(ho), alto: 1.45 };
+  }
+  // Espino: varios troncos finos desde la base y copa ancha y plana, como paraguas.
+  function espino(semilla) {
+    const az = generadorAzar(semilla), tr = [], ho = [];
+    const nT = 3 + Math.floor(az() * 2);
+    for (let i = 0; i < nT; i++) {
+      const a = (i / nT) * Math.PI * 2 + az() * 0.5;
+      const medio = V(Math.cos(a) * 0.12, 0.45, Math.sin(a) * 0.12), punta = V(Math.cos(a) * (0.45 + az() * 0.25), 0.95 + az() * 0.12, Math.sin(a) * (0.45 + az() * 0.25));
+      tr.push(rama(V(0, 0, 0), medio, 0.045, 0.035), rama(medio, punta, 0.035, 0.015));
+    }
+    const n = 9 + Math.floor(az() * 4);
+    for (let i = 0; i < n; i++) {
+      const a = az() * Math.PI * 2, r = Math.sqrt(az()) * 0.75;
+      ho.push(...mata(V(Math.cos(a) * r, 1.02 + az() * 0.12, Math.sin(a) * r), 0.55 + az() * 0.2, 0.5));
+    }
+    return { tronco: unir(tr), hojas: unir(ho), alto: 1.2 };
+  }
+
+  const ESPECIES = {
+    quillay: { gen: quillay, hoja: 0x86935e, tronco: matTroncoNativo, textura: 'Leaves_NormalTree_C.png' },
+    litre: { gen: litre, hoja: 0x4d703c, tronco: matTroncoNativo, textura: 'Hojas_Mascara.png' },
+    espino: { gen: espino, hoja: 0x8c9a46, tronco: matTroncoClaro, textura: 'Hojas_Mascara.png' },
+  };
+  const flora = new THREE.Group();
+  const variantes = []; // { especie, tronco: InstancedMesh, hojas: InstancedMesh }
+  const MAX_ARBOLES = 160;
+  function crearVariantes() {
+    for (const [nombre, e] of Object.entries(ESPECIES)) for (let v = 0; v < 3; v++) {
+      const g = e.gen(97 + v * 131 + nombre.length * 17);
+      const color = nombre === 'espino' && v === 2 ? 0xd9a520 : e.hoja; // un espino florecido, como en la foto
+      const t = new THREE.InstancedMesh(g.tronco, e.tronco, MAX_ARBOLES), h = new THREE.InstancedMesh(g.hojas, matHoja(color, e.textura), MAX_ARBOLES);
+      t.castShadow = h.castShadow = true; t.receiveShadow = h.receiveShadow = true;
+      t.count = h.count = 0; t.frustumCulled = h.frustumCulled = false;
+      flora.add(t, h);
+      variantes.push({ especie: nombre, tronco: t, hojas: h });
+    }
+  }
+
+  // Modelos del kit (arbustos, pasto, rocas) desde assets/flora/flora.bin
+  const kit = {}; let kitListo = false;
+  const MAT_KIT = { Leaves_TwistedTree: () => matHoja(0x6f8650), Leaves_NormalTree: () => matHoja(0xffffff, 'Leaves_NormalTree_C.png'), Flowers: () => new THREE.MeshLambertMaterial({ map: tex('Flowers.png'), alphaTest: 0.4, side: THREE.DoubleSide }), Grass: () => new THREE.MeshLambertMaterial({ map: tex('Grass.png'), alphaTest: 0.4, side: THREE.DoubleSide, color: 0xc9c28a }), Rocks: () => new THREE.MeshLambertMaterial({ map: tex('Rocks_Diffuse.png'), color: 0xe0d6c8 }), PathRocks: () => new THREE.MeshLambertMaterial({ map: tex('PathRocks_Diffuse.png') }), Leaves: () => matHoja(0x5d7a3c, 'Leaves.png') };
+  const MAX_KIT = { Bush_Common: 140, Bush_Common_Flowers: 40, Grass_Common_Short: 600, Grass_Wispy_Short: 260, Rock_Medium_1: 80, Rock_Medium_2: 80, Rock_Medium_3: 50, Pebble_Round_1: 120, Pebble_Round_3: 120, Fern_1: 60, Plant_1: 60 };
+  const ALTO_KIT = { Bush_Common: 0.42, Bush_Common_Flowers: 0.4, Grass_Common_Short: 0.16, Grass_Wispy_Short: 0.2, Rock_Medium_1: 0.32, Rock_Medium_2: 0.36, Rock_Medium_3: 0.42, Pebble_Round_1: 0.07, Pebble_Round_3: 0.06, Fern_1: 0.22, Plant_1: 0.2 };
+  async function cargarKit() {
+    try {
+      const [j, b] = await Promise.all([fetch('assets/flora/flora.json').then(r => r.json()), fetch('assets/flora/flora.bin').then(r => r.arrayBuffer())]);
+      const arr = d => (d.t === 'f32' ? new Float32Array(b, d.o, d.n) : d.t === 'u32' ? new Uint32Array(b, d.o, d.n) : new Uint16Array(b, d.o, d.n));
+      for (const [nombre, prims] of Object.entries(j.modelos)) {
+        const mallas = [];
+        let caja = new THREE.Box3();
+        for (const p of prims) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(arr(p.pos), 3));
+          g.setAttribute('normal', new THREE.BufferAttribute(arr(p.nor), 3));
+          if (p.uv) g.setAttribute('uv', new THREE.BufferAttribute(arr(p.uv), 2));
+          g.setIndex(new THREE.BufferAttribute(arr(p.idx), 1));
+          g.computeBoundingBox(); caja.union(g.boundingBox);
+          mallas.push({ g, mat: (MAT_KIT[p.mat] || MAT_KIT.Rocks)() });
+        }
+        const esc = (ALTO_KIT[nombre] || 0.3) / Math.max(0.001, caja.max.y - caja.min.y);
+        kit[nombre] = mallas.map(({ g, mat }) => {
+          g.translate(0, -caja.min.y, 0); g.scale(esc, esc, esc);
+          const m = new THREE.InstancedMesh(g, mat, MAX_KIT[nombre] || 50);
+          m.count = 0; m.castShadow = !nombre.startsWith('Grass') && !nombre.startsWith('Pebble'); m.receiveShadow = true; m.frustumCulled = false;
+          flora.add(m); return m;
+        });
+      }
+      kitListo = true; firmaVistas = ''; // fuerza a repartir la flora con el kit ya cargado
+      if (datos) actualizar(datos);
+    } catch (err) { console.warn('Flora del kit no disponible', err); }
+  }
+
+  // Reparte la flora según lo descubierto: bosque nativo en las casillas de bosque, matorral y pasto
+  // en el resto, rocas en crestas y rocas, y laderas pobladas fuera del tablero.
+  function repartirFlora(vistas) {
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
+    const cuentas = new Map();
+    const poner = (malla, x, z, escala, giro = R() * 6.28, hundir = 0.02) => {
+      const n = cuentas.get(malla) || 0;
+      if (n >= malla.instanceMatrix.count) return;
+      const y = muestra(x, z, vistas, col) - hundir;
+      q.setFromAxisAngle(V(0, 1, 0), giro); s.set(escala, escala * (0.85 + R() * 0.3), escala); p.set(x, y, z);
+      m4.compose(p, q, s); malla.setMatrixAt(n, m4); cuentas.set(malla, n + 1);
+    };
+    const ponerKit = (nombre, x, z, escala, hundir) => { for (const m of kit[nombre] || []) poner(m, x, z, escala, undefined, hundir); };
+    const arbol = (especie, x, z, escala) => {
+      const opciones = variantes.filter(v => v.especie === especie);
+      const v = opciones[Math.floor(R() * opciones.length)];
+      const giro = R() * 6.28;
+      poner(v.tronco, x, z, escala, giro, 0.05); poner(v.hojas, x, z, escala, giro, 0.05);
+    };
+    let semilla = 12345;
+    const R = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647); // azar fijo: la flora no salta entre redibujos
+    {
+      for (const [key, cel] of celdas) {
+        if (!vistas.has(key)) continue;
+        const { x, z } = cel.centro, t = cel.terreno;
+        const al = () => [x + (R() - 0.5) * 1.5, z + (R() - 0.5) * 1.3];
+        if (t === 'pedrero') { // bosque esclerófilo: mezcla de las tres especies
+          const n = 3 + Math.floor(R() * 2);
+          for (let i = 0; i < n; i++) { const [ax, az] = al(); arbol(['litre', 'quillay', 'espino', 'litre'][i % 4], ax, az, 0.62 + R() * 0.22); }
+          for (let i = 0; i < 2; i++) { const [ax, az] = al(); ponerKit('Bush_Common', ax, az, 1); }
+          for (let i = 0; i < 4; i++) { const [ax, az] = al(); ponerKit('Grass_Wispy_Short', ax, az, 1); }
+        } else if (t === 'senda') {
+          for (let i = 0; i < 3; i++) { const a = R() * 6.28, r = 0.55 + R() * 0.3; ponerKit(i ? 'Grass_Common_Short' : 'Pebble_Round_1', x + Math.cos(a) * r, z + Math.sin(a) * r, 1); }
+          if (R() < 0.35) { const a = R() * 6.28; ponerKit('Bush_Common', x + Math.cos(a) * 0.75, z + Math.sin(a) * 0.75, 0.8); }
+        } else if (t === 'cresta' || t === 'roca') {
+          for (let i = 0; i < (t === 'roca' ? 4 : 3); i++) { const [ax, az] = al(); ponerKit(['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'][i % 3], ax, az, t === 'roca' ? 1.5 + R() : 0.8 + R() * 0.5, 0.06); }
+          for (let i = 0; i < 3; i++) { const [ax, az] = al(); ponerKit('Pebble_Round_3', ax, az, 1.3); }
+        } else if (t === 'rio') {
+          for (let i = 0; i < 3; i++) { const [ax, az] = al(); ponerKit('Pebble_Round_1', ax, az, 1.6, 0.02); }
+        } else if (t === 'nieve') {
+          if (R() < 0.5) { const [ax, az] = al(); ponerKit('Rock_Medium_2', ax, az, 0.8, 0.08); }
+        }
+      }
+      // laderas del valle: matorral, árboles sueltos y rocas (densidad que baja con la altura)
+      const L = limites;
+      for (let i = 0; i < 520; i++) {
+        const x = L.minX - 10 + R() * (L.maxX - L.minX + 20), z = L.minZ - 14 + R() * (L.maxZ - L.minZ + 24);
+        const dx = Math.max(0, L.minX - 1 - x, x - L.maxX - 1), dz = Math.max(0, z - L.maxZ - 1, L.minZ - 1 - z);
+        const fuera = Math.hypot(dx, dz);
+        if (fuera < 0.4) continue;
+        const r = R();
+        if (fuera > 7.5 && r < 0.22) { ponerKit('Rock_Medium_' + (1 + (i % 3)), x, z, 1 + R() * 1.2, 0.12); continue; }
+        if (fuera > 7.5) { if (r < 0.5) ponerKit('Grass_Wispy_Short', x, z, 1.4); continue; }
+        if (r < 0.2 && fuera < 6) arbol(['espino', 'quillay', 'litre', 'espino'][i % 4], x, z, 0.58 + R() * 0.25);
+        else if (r < 0.38) ponerKit('Bush_Common', x, z, 0.8 + R() * 0.5);
+        else if (r < 0.55) ponerKit('Bush_Common_Flowers', x, z, 0.9);
+        else if (r < 0.62) ponerKit('Rock_Medium_' + (1 + (i % 3)), x, z, 0.7 + R(), 0.06);
+        else ponerKit(r < 0.85 ? 'Grass_Common_Short' : 'Grass_Wispy_Short', x, z, 1.2);
+      }
+    }
+    for (const m of flora.children) { m.count = cuentas.get(m) || 0; m.instanceMatrix.needsUpdate = true; }
+  }
+
+  // Domo geodésico como el de la foto: paneles grises con triángulos amarillos y naranjos, base de piedras.
+  const geoDomo = (() => {
+    const ico = new THREE.IcosahedronGeometry(0.46, 1).toNonIndexed();
+    const p = ico.attributes.position, pos = [], cols = [];
+    const gris = new THREE.Color(0x8e9497), amarillo = new THREE.Color(0xe3ac3c), naranjo = new THREE.Color(0xd2772e);
+    for (let f = 0; f < p.count; f += 3) {
+      const cy = (p.getY(f) + p.getY(f + 1) + p.getY(f + 2)) / 3;
+      if (cy < -0.02) continue; // media esfera
+      const h = (f * 7919) % 11;
+      const c = h === 0 || h === 5 ? amarillo : h === 3 ? naranjo : gris;
+      for (let k = 0; k < 3; k++) { pos.push(p.getX(f + k), Math.max(0, p.getY(f + k)) * 0.95, p.getZ(f + k)); cols.push(c.r, c.g, c.b); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    g.computeVertexNormals();
+    return g;
+  })();
+  const matDomo = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  COMPARTIDOS.add(geoDomo); COMPARTIDOS.add(matDomo);
+  function domo(activo) {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.54, 0.08, 10), mat(0x7a5f45)); base.position.y = 0.04;
+    const d = new THREE.Mesh(geoDomo, matDomo); d.position.y = 0.07; d.castShadow = true; d.receiveShadow = true;
+    const puerta = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.04), mat(0x6b7174)); puerta.position.set(0, 0.2, 0.42); puerta.rotation.x = -0.15;
+    g.add(base, d, puerta);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; const r = new THREE.Mesh(geoRoca, matRoca); r.scale.setScalar(0.28 + (i % 3) * 0.08); r.position.set(Math.cos(a) * 0.56, 0.03, Math.sin(a) * 0.56); r.rotation.set(i, i * 2, 0); g.add(r); }
+    const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 4), mat(0xdddddd)); asta.position.set(0.32, 0.55, -0.2);
+    const bandera = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.12), new THREE.MeshLambertMaterial({ color: activo ? 0x2f8a63 : 0xd0452e, side: THREE.DoubleSide })); bandera.position.set(0.42, 0.74, -0.2); bandera.userData.ondea = true;
+    g.add(asta, bandera);
+    g.scale.setScalar(1.15);
+    return g;
+  }
+
+  // Bruma con volumen: textura de nubecillas con base más gris (como lomos de niebla iluminados desde arriba).
+  const texPuffs = [0, 1, 2].map(v => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); const az = generadorAzar(31 + v * 77);
+    for (let i = 0; i < 16; i++) {
+      const x = 50 + az() * 156, y = 110 + az() * 90 - (Math.abs(x - 128) < 50 ? az() * 50 : 0), r = 28 + az() * 46;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    g.globalCompositeOperation = 'source-atop';
+    const sombra = g.createLinearGradient(0, 60, 0, 230);
+    sombra.addColorStop(0, 'rgba(255,255,255,0)'); sombra.addColorStop(0.45, 'rgba(160,172,184,0.45)'); sombra.addColorStop(1, 'rgba(70,82,96,0.85)');
+    g.fillStyle = sombra; g.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(c);
+  });
 
   // ── montañista ──
   const yo = new THREE.Group();
@@ -531,6 +801,9 @@ export function crearEscena({ onCelda }) {
       // el terreno continuo reemplaza los prismas: las casillas quedan invisibles pero siguen recibiendo los toques
       for (const cel of celdas.values()) { cel.base.material = matInvisible; cel.niebla.material = matInvisible; for (const n of cel.nubes) n.visible = false; }
       construirTerreno(); construirCordillera(); momento = null;
+      if (!variantes.length) crearVariantes();
+      if (!flora.parent) scene.add(flora);
+      if (!cargarKit.iniciado) { cargarKit.iniciado = true; cargarKit(); }
     }
     ajustarCamara();
   }
@@ -582,7 +855,7 @@ export function crearEscena({ onCelda }) {
   function luz(d) {
     if (estilo === 'cordillera') return luzCordillera(d);
     if (cieloMesh.parent) scene.remove(cieloMesh, disco, cordillera);
-    for (const o of [terreno, agua, lineasHex, ...brumas]) if (o) o.visible = false;
+    for (const o of [terreno, agua, lineasHex, flora, ...brumas]) if (o) o.visible = false;
     horizonte.visible = true; renderer.toneMappingExposure = 1;
     const pal = PALETA[d.bioma] || PALETA.precordillera;
     const h = d.hora;
@@ -692,7 +965,7 @@ export function crearEscena({ onCelda }) {
     const vistas = new Set(d.vistas), conocidas = new Set(d.conocidas), ruta = d.ruta || [];
     for (const [key, cel] of celdas) {
       const visto = vistas.has(key);
-      cel.base.visible = visto; cel.deco.visible = visto; cel.niebla.visible = !visto;
+      cel.base.visible = visto; cel.deco.visible = visto && (estilo !== 'cordillera' || cel.terreno === 'grieta'); cel.niebla.visible = !visto;
       for (const n of cel.nubes) n.visible = !visto && estilo !== 'cordillera';
     }
     if (estilo === 'cordillera' && terreno) { actualizarTerreno(vistas); lineasHex.visible = ruta.length > 0 || !!d.seleccion; }
@@ -709,10 +982,12 @@ export function crearEscena({ onCelda }) {
     // refugios, meta, inicio y fragmentos
     for (const key of d.refugios) {
       if (!vistas.has(key) && !d.brujula) continue;
-      const g = new THREE.Group();
-      const casa = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 0.45), mat(0x8b5a2b)); casa.position.y = 0.19; casa.castShadow = true;
-      const techo = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.32, 4), mat(d.activos.includes(key) ? 0x2f8a63 : 0xb03a2e)); techo.position.y = 0.54; techo.rotation.y = Math.PI / 4; techo.castShadow = true;
-      g.add(casa, techo);
+      const g = estilo === 'cordillera' ? domo(d.activos.includes(key)) : new THREE.Group();
+      if (estilo !== 'cordillera') {
+        const casa = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 0.45), mat(0x8b5a2b)); casa.position.y = 0.19; casa.castShadow = true;
+        const techo = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.32, 4), mat(d.activos.includes(key) ? 0x2f8a63 : 0xb03a2e)); techo.position.y = 0.54; techo.rotation.y = Math.PI / 4; techo.castShadow = true;
+        g.add(casa, techo);
+      }
       if (!vistas.has(key)) g.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.45; } });
       ponerEn(g, key);
     }
