@@ -5,6 +5,7 @@ import * as DB from './db.js';
 import * as X from './expedicion.js';
 import * as C from './contenido.js';
 import * as RT from './retos.js';
+import * as M from './montana.js';
 
 const PLAN_EXTRA = Object.fromEntries(C.PLANES_EXTRA.map(p => [p.id, p]));
 const planDe = id => D.PLAN_POR_ID[id] || PLAN_EXTRA[id];
@@ -290,7 +291,13 @@ async function avanzar() {
     if (X.TERRENOS[terrDest].expuesta) x.dia.expuestas++;
     if (!x.conocidas.includes(dest)) x.conocidas.push(dest);
     revelar(dest);
-    fragmento = recogerFragmento(dest) || fragmento;
+    const frag = recogerFragmento(dest);
+    fragmento = frag || fragmento;
+    {
+      const usa = terrDest === 'rio' && eq.cuerda ? '➰' : terrDest === 'grieta' && eq.piolet ? '⛏️' : terrDest === 'nieve' && eq.piolet ? '⛏️' : terrDest === 'pedrero' && eq.bastones ? '🥢' : null;
+      if (usa) setTimeout(() => efectoVisual(dest, usa), 120);
+      if (frag) setTimeout(() => efectoVisual(dest, '✨'), 200);
+    }
     if (crit) {
       // agua: se rellena al pisar o pasar junto a un río
       if (terrDest === 'rio' || X.vecinos(...X.dek(dest)).some(p => t.celdas[X.k(...p)] === 'rio')) {
@@ -317,6 +324,7 @@ async function avanzar() {
     }
     render();
     await esperar(240);
+    if (refugios.has(dest) && !x.refugiosActivos.includes(dest)) setTimeout(() => efectoVisual(dest, 'estallido'), 150);
     if (refugios.has(dest)) {
       if (crit && x.refugiosActivos.includes(dest) && x.fuerzas <= 4) darInsignia('supisteVolver');
       if (crit) { x.fuerzas = 10; x.pasosJornada = 0; }
@@ -348,6 +356,13 @@ function retoActual() {
 
 // ── gráficos 3D (carga bajo demanda; si no hay WebGL, queda el tablero 2D) ──
 let escena3d = null, cargando3d = null, sin3d = false;
+function efectoVisual(key, emoji) {
+  if (reducirMovimiento()) return;
+  if (usar3D() && escena3d) { escena3d.efecto(key, emoji); return; }
+  const s = document.createElement('span');
+  s.className = 'flotante'; s.textContent = emoji === 'estallido' ? '✨' : emoji;
+  document.body.appendChild(s); setTimeout(() => s.remove(), 1400);
+}
 const usar3D = () => !sin3d && (E.perfil.graficos || '3d') === '3d';
 function datos3D() {
   const x = exp();
@@ -361,6 +376,7 @@ function datos3D() {
     fragmentos: t.fragmentos.filter(f => !x.fragmentosRecogidos.includes(`${x.tramo}:${f}`)),
     pos: x.pos, ruta: ui.ruta || [], seleccion: ui.seleccion, clima: cl.tipo, riesgo, brujula: !!equipoActivo().brujula,
     hora: new Date().getHours() + new Date().getMinutes() / 60,
+    vivac: x.vivacArmado?.pos === x.pos ? x.pos : null,
   };
 }
 async function montar3D() {
@@ -686,7 +702,7 @@ function vistaSendero() {
 }
 
 // ───────────────────────── hoja de registro ─────────────────────────
-const FICHAS_ORDEN = ['fuerza', 'caminata', 'salida', 'aldea', 'duolingo', 'curso', 'postulacion', 'linkedin', 'conversacion', 'articulo', 'circuitoO', 'peldano', 'pausa'];
+const FICHAS_ORDEN = ['fuerza', 'caminata', 'salida', 'aldea', 'duolingo', 'curso', 'postulacion', 'linkedin', 'conversacion', 'articulo', 'circuitoO', 'peldano', 'orden', 'pausa'];
 const cursoVigente = f => (E.cursos || []).some(c => f >= c.inicio && f <= c.fin);
 
 function bloquesAmanezco(d) {
@@ -907,38 +923,165 @@ function vistaAtlas() {
   return vistaPlanes(cab);
 }
 
+const COLOR_BLOQUE = { 'P1-B1': '#8e5a3c', 'P1-B2': '#3f6b8a', 'P1-B3': '#7a3f5c', 'P1-B4': '#3f7a5a', 'P1-B5': '#8a6d2f',
+  'P2-B1': '#5a4a8a', 'P2-B2': '#8a3f3f', 'P2-B3': '#3f7a7a', 'P2-B4': '#6d7a3f', 'P2-B5': '#4a5a6d',
+  'P3-B1': '#7a5a3f', 'P3-B2': '#3f6d5a', 'P3-B3': '#5a6d8a' };
+
+function ensayo(n) {
+  const hecho = E.ensayos?.[n];
+  const tit = n === 1 ? 'Tu ensayo: libertad, voluntad y destino' : 'Tu ensayo: poder, territorio y comunidad';
+  return `<button class="volumen-propio ${hecho ? 'hecho' : ''}" data-a="ensayoHecho" data-n="${n}">
+    <span class="vol-ic">${hecho ? '📕' : '📖'}</span><span><strong>${tit}</strong><small>${hecho ? `Escrito el ${esc(fmtDia(hecho))}. Un libro tuyo en tu biblioteca.` : 'El volumen que escribes tú al final del plan. Tócalo cuando lo termines.'}</small></span></button>`;
+}
+
 function vistaPlanes(cab) {
-  const plan = n => Object.entries(BLOQUES_TODOS).filter(([bid]) => bid.startsWith(`P${n}-`)).map(([bid, b]) => {
-    const aldeas = PLANES_TODOS.filter(p => p.bloque === bid);
+  const todos = PLANES_TODOS.filter(p => p.plan <= 3);
+  const principales = todos.filter(p => p.plan <= 2);
+  const leidos = principales.filter(p => E.aldeas[p.id]).length;
+  // hilo dorado: el camino recorrido en orden por los dos planes
+  const hilo = `<div class="hilo" role="img" aria-label="Llevas ${leidos} de ${principales.length} semanas de tus dos planes">${principales.map(p => `<span class="hilo-p ${E.aldeas[p.id] ? 'on' : ''} ${E.perfil.aldeaActual === p.id ? 'aqui' : ''}"></span>`).join('')}</div>`;
+  const estante = n => Object.entries(BLOQUES_TODOS).filter(([bid]) => bid.startsWith(`P${n}-`)).map(([bid, b]) => {
+    const aldeas = todos.filter(p => p.bloque === bid);
     const hechas = aldeas.filter(p => E.aldeas[p.id]).length;
-    return `<section class="constelacion">
+    return `<section class="estante">
       <div class="tarjeta-cab"><h3>${esc(b.nombre)}</h3><span class="suave">${hechas}/${aldeas.length}</span></div>
       <p class="pregunta">${esc(b.pregunta)}</p>
-      <div class="estrellas">${aldeas.map(p => {
+      <div class="repisa">${aldeas.map((p, i) => {
+        const leido = !!E.aldeas[p.id];
         const enCurso = E.perfil.aldeaActual === p.id;
-        return `<button class="estrella ${E.aldeas[p.id] ? 'vista' : ''} ${enCurso ? 'en-curso' : ''}" data-a="verAldea" data-id="${p.id}" aria-label="Semana ${p.semana}: ${esc(p.tema)}">${p.semana}</button>`;
+        const alto = 92 + ((p.semana * 37) % 5) * 7;
+        return `<button class="libro ${leido ? 'leido' : ''} ${enCurso ? 'en-curso' : ''}" style="--c:${COLOR_BLOQUE[bid] || '#666'};height:${alto}px" data-a="verAldea" data-id="${p.id}" aria-label="Semana ${p.semana}: ${esc(p.tema)}${leido ? ', leído' : ''}">
+          <span class="lomo-num">${p.semana}</span><span class="lomo-txt">${esc(p.tema)}</span></button>`;
       }).join('')}</div>
+      <div class="tabla-estante"></div>
     </section>`;
   }).join('');
   return `
   <main class="pantalla con-nav atlas">
     ${cab}
-    <div class="tarjeta-cab"><h2>✨ Atlas</h2>${botonAyuda('atlas')}</div>
+    <div class="tarjeta-cab"><h2>📚 Tu biblioteca</h2>${botonAyuda('atlas')}</div>
+    <section class="tarjeta biblio-cab"><p><strong>${leidos} de ${principales.length}</strong> semanas recorridas en tus dos planes (libros, películas o salidas: es un menú, no una lista de deudas). Cada punto dorado es una semana: tu camino.</p>${hilo}</section>
     ${tarjetaEstaSemana(false, true)}
     <h2>Libertad, voluntad y destino</h2>
-    ${plan(1)}
+    ${estante(1)}
+    ${ensayo(1)}
     <h2>Poder, territorio y comunidad</h2>
-    ${plan(2)}
+    ${estante(2)}
+    ${ensayo(2)}
     <h2>🏔️ Torres del Paine <span class="suave">a tu ritmo</span></h2>
-    ${plan(3)}
-
+    ${estante(3)}
   </main>`;
 }
+
+// ───────────────────────── Cerros, bitácora objetiva y pieza (§29) ─────────────────────────
+const fmtH = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+const fmtDec = n => String(Math.round(n * 10) / 10).replace('.', ',');
+const numCampo = id => { const v = parseFloat((document.getElementById(id)?.value || '').replace(',', '.')); return Number.isFinite(v) ? v : null; };
+const cerroPorId = id => C.CERROS.find(c => c.id === id);
+const previosCerro = () => { const max = Math.max(0, ...C.CERROS.filter(c => c.hecho).map(c => c.nivel)); return Array.from({ length: Math.max(0, max - 1) }, (_, i) => i + 1); };
+const nivelCerro = () => M.nivelActual(E.salidas, C.CERROS, previosCerro(), hoy());
+const cerroHecho = c => !!c.hecho || E.salidas.some(s => s.cerroId === c.id);
+const aprox = (c, k) => ((c.aprox || []).includes(k) ? '≈' : '');
+const datosCerro = c => `${aprox(c, 'km')}${fmtDec(c.km)} km · +${aprox(c, 'desnivel')}${fmtNum(c.desnivel)} m · cumbre ${aprox(c, 'altitud')}${fmtNum(c.altitud)} m${c.dias ? ` · ${c.dias} días` : ''}`;
+
+function chips(k, opciones, actual, multi = false) {
+  return `<div class="chips">${opciones.map(([v, t]) => {
+    const on = multi ? (actual || []).includes(String(v)) : actual != null && String(actual) === String(v);
+    return `<button class="chip ${on ? 'activo' : ''}" data-a="${multi ? 'pickMulti' : 'pick'}" data-k="${k}" data-v="${v}">${multi ? (on ? '✅ ' : '⬜ ') : ''}${t}</button>`;
+  }).join('')}</div>`;
+}
+
+function fichaCerro(c) {
+  const fp = M.factorPersonal(E.salidas);
+  const h = M.horasEstimadas(c, fp);
+  return `<div class="cerro-ficha">
+    <p><strong>${esc(c.nombre)}</strong> · ${esc(c.lugar)}<br><span class="suave">${datosCerro(c)} · ${esc(C.TECNICA[c.tecnica])}</span></p>
+    <p>🚌 ${esc(c.acceso)}</p>
+    <p>💧 ${typeof c.agua === 'number' ? `Lleva al menos ${fmtDec(c.agua)} L (estimación; con calor, más).` : `Agua: ${esc(c.agua)}.`}</p>
+    <p>📅 ${esc(c.epoca)}</p>
+    <p>⏱️ En movimiento, con ${fp ? `tu ritmo (${fmtDec(fp)} × Naismith)` : 'un ritmo inicial de 1,5 × Naismith'}: <strong>${fmtH(h)}</strong>${c.dias ? ' por día' : ''}, más descansos.${c.horas ? ` La fuente dice ${esc(c.horas)} h.` : ''}</p>
+    ${c.nota ? `<p class="aviso-suave">${esc(c.nota)}</p>` : ''}
+    <p class="suave"><a href="${esc(c.fuente)}" target="_blank" rel="noopener">Fuente</a> · ≈ = cifra estimada · confirma horarios antes de ir.</p>
+  </div>`;
+}
+
+function listaPrep(titulo, items) {
+  const medibles = items.filter(i => i.ok !== null);
+  return `<section class="tarjeta"><div class="tarjeta-cab"><h3>${titulo}</h3><span class="suave">${medibles.filter(i => i.ok).length}/${medibles.length}</span></div>
+    <ul class="checklist">${items.map(i => `<li class="${i.ok ? 'ok' : ''}"><span>${i.ok ? '✅' : i.ok === null ? '🧭' : '⬜'}</span><div>${esc(i.texto)}<small>${esc(i.actual)}</small></div></li>`).join('')}</ul></section>`;
+}
+
+function vistaMontana() {
+  const n = nivelCerro();
+  const rec = M.recomendado(E.salidas, C.CERROS, previosCerro(), hoy());
+  const p = M.perfil(E.salidas);
+  const prep = M.preparacion(E.salidas, C.CERROS, { hoy: hoy(), cursoInvernal: !!E.montana?.cursoInvernal?.hecho, pesoO: E.montana.pesoO });
+  const pend = E.salidas.filter(s => !s.recuperacion && s.fecha < hoy());
+  const niveles = [...new Set(C.CERROS.map(c => c.nivel))];
+  return `<main class="pantalla con-nav">${cabeceraPagina('Cerros y preparación')}
+    <section class="tarjeta destacada"><h3>⛰️ Nivel ${n} · ${C.NIVELES_CERRO[n]}</h3>
+      <p class="suave">Subes de nivel con 2 salidas buenas de tu nivel en los últimos 6 meses: esfuerzo ≤ 7, sin molestia moderada y bien al día siguiente. La velocidad no cuenta.</p>
+      ${rec ? `<p class="etiqueta">Próxima salida recomendada</p>${fichaCerro(rec)}<button class="btn primario ancho" data-a="abrirSheet" data-tipo="salidaPreparar" data-clave="${rec.id}">🧭 Preparar esta salida</button>` : ''}
+    </section>
+    ${pend.length ? `<section class="tarjeta"><h3>🌅 ¿Cómo amaneciste después?</h3><p class="suave">Un dato observable: cómo estabas a las 24 horas.</p>
+      ${pend.map(s => `<p><strong>${esc(cerroPorId(s.cerroId)?.nombre || (s.cerroId === 'carga' ? 'Caminata con mochila' : 'Salida'))}</strong> · ${esc(fmtDia(s.fecha))}</p>
+      <div class="chips">${[['lista', '💪 Listo para caminar'], ['rigidez', '🙂 Rigidez leve'], ['limitante', '🤕 Molestia que limita']].map(([v, t]) => `<button class="chip" data-a="recuperacion" data-id="${s.id}" data-v="${v}">${t}</button>`).join('')}</div>`).join('')}</section>` : ''}
+    <section class="tarjeta"><h3>📏 Tus datos (máximos)</h3>
+      <div class="cifras">
+        <div><strong>${fmtNum(p.desnivel)} m</strong><small>desnivel en una salida</small></div>
+        <div><strong>${fmtDec(p.km)} km</strong><small>distancia</small></div>
+        <div><strong>${fmtNum(p.altitud)} m</strong><small>altitud</small></div>
+        <div><strong>${fmtDec(p.mochila)} kg</strong><small>mochila</small></div>
+        <div><strong>${p.dias}</strong><small>días seguidos</small></div>
+        <div><strong>${p.factor ? fmtDec(p.factor) + '×' : '—'}</strong><small>tu ritmo / Naismith</small></div>
+      </div>
+      <p class="suave">Tu ritmo sirve para planificar horarios, no para competir: 1× es el tiempo teórico de Naismith (5 km por hora + 1 hora cada 600 m de subida), sin descansos.</p>
+    </section>
+    <h2>¿Estoy listo? <span class="suave">solo con hechos</span></h2>
+    ${listaPrep('🧗 Cerro La Cruz', prep.laCruz)}
+    ${listaPrep('🏔️ Sierra de Ramón integral', prep.sierra)}
+    ${listaPrep('🏕️ Circuito O', prep.circuitoO)}
+    <section class="tarjeta"><label class="etiqueta" for="pesoO">Peso de tu mochila del Circuito O (kg)</label>
+      <p class="suave">Parte con 12 (estimación con carpa y comida). Cuando la pesques en una balanza, pon el peso real.</p>
+      <div class="fila2"><input class="campo" id="pesoO" type="number" inputmode="decimal" step="0.5" value="${E.montana.pesoO}"><button class="btn" data-a="guardarPesoO">Guardar</button></div></section>
+    <h2>Escalera de cerros <span class="suave">transporte público</span></h2>
+    ${niveles.map(nv => `<section class="tarjeta ${nv > n + 1 ? 'apagada' : ''}"><h3>Nivel ${nv} · ${C.NIVELES_CERRO[nv]}</h3>
+      ${C.CERROS.filter(c => c.nivel === nv).map(c => `<details class="cerro"><summary>${cerroHecho(c) ? '✅' : nv <= n ? '⛰️' : '🔒'} ${esc(c.nombre)} <span class="suave">${datosCerro(c)}</span></summary>${fichaCerro(c)}
+        <button class="btn ancho" data-a="abrirSheet" data-tipo="salidaPreparar" data-clave="${c.id}">🧭 Preparar</button></details>`).join('')}</section>`).join('')}
+    <h2>Bitácora de salidas</h2>
+    ${E.salidas.length ? [...E.salidas].reverse().map(s => { const c = cerroPorId(s.cerroId); const f = M.factor(s); return `<details class="tarjeta"><summary>${esc(fmtDia(s.fecha))} · ${esc(c?.nombre || (s.cerroId === 'carga' ? '🎒 Caminata con mochila' : s.nombre || 'Salida'))}</summary>
+      <p>${fmtDec(s.km || 0)} km · +${fmtNum(s.desnivel || 0)} m · ${fmtNum(s.altitud || 0)} m · ${s.dias || 1} día(s) · mochila ${fmtDec(s.mochilaKg || 0)} kg</p>
+      <p>⏱️ ${s.minMov ? fmtH(s.minMov / 60) + ' en movimiento · ' : ''}${s.minTotal ? fmtH(s.minTotal / 60) + ' en total' : ''}${f ? ` · ritmo ${fmtDec(f)}×` : ''}</p>
+      <p>💧 ${s.aguaL ? fmtDec(s.aguaL) + ' L, ' : ''}${esc({ sobro: 'sobró', justo: 'justo', falto: 'faltó' }[s.aguaAlcanzo] || '')} · clima ${esc(s.clima || '—')} · esfuerzo ${s.esfuerzo ?? '—'}/10 · molestia ${esc(s.molestia || '—')} · a las 24 h: ${esc(s.recuperacion || 'pendiente')}</p>
+      ${s.funciono ? `<p><strong>Funcionó:</strong> ${esc(s.funciono)}</p>` : ''}${s.cambiaria ? `<p><strong>Cambiaría:</strong> ${esc(s.cambiaria)}</p>` : ''}${s.kitNota ? `<p><strong>Faltó o sobró:</strong> ${esc(s.kitNota)}</p>` : ''}
+      <button class="enlace" data-a="borrarSalida" data-id="${s.id}">Borrar esta salida</button></details>`; }).join('') : '<p class="suave">Todavía no hay salidas anotadas. Toca ⛰️ Cerro en el registro al volver.</p>'}
+  </main>`;
+}
+
+// Campamento base: la pieza
+const ESTADOS_ZONA = { caos: '🌪️ Caos', transitable: '🚶 Transitable', ordenada: '✨ Ordenada' };
+function faseActualPieza() {
+  const pz = E.pieza;
+  if (pz.aterrizajes.length < C.MISIONES_ORDEN.aterrizajes.length && !pz.saltarAterrizajes) return 'aterrizajes';
+  if (pz.zonas.cama === 'caos') return 'rescate';
+  if (C.ZONAS_PIEZA.some(z => (pz.zonas[z.id] || 'caos') === 'caos')) return 'zonas';
+  return 'mantencion';
+}
+function misionSugerida(fase) {
+  const lista = C.MISIONES_ORDEN[fase] || C.MISIONES_ORDEN.zonas;
+  return lista[(E.pieza.misiones || 0) % lista.length];
+}
+const MOMENTOS_PIEZA = {
+  llegar: 'Al llegar: deja la mochila y la ropa de calle en el gancho de la puerta, antes de sentarte.',
+  noche: 'Al cambiarte de noche: lo sucio al canasto junto a la cama, lo que sirve al gancho. Nunca a la cama.',
+  buscar: 'Al buscar qué ponerte: lo que descartas vuelve a la caja abierta, no a la cama.',
+  ropaLimpia: 'Cuando llega ropa limpia: a la caja abierta sin doblar, el mismo día.',
+};
 
 // ───────────────────────── Mochila ─────────────────────────
 function vistaMochila() {
   const items = [
-    ['equipo', '🎒', 'Equipo'], ['logros', '🏆', 'Logros'], ['escaleras', '🧗', 'Escaleras'], ['siEntonces', '🔁', 'Si-entonces'],
+    ['montana', '⛰️', 'Cerros y preparación'], ['equipo', '🎒', 'Equipo'], ['logros', '🏆', 'Logros'], ['escaleras', '🧗', 'Escaleras'], ['siEntonces', '🔁', 'Si-entonces'],
     ['bitacora', '📓', 'Bitácora y oficio'], ['explorar', '🔎', 'Explorar caminos'], ['linkedin', '💼', 'LinkedIn'], ['cursos', '🎓', 'Cursos'],
     ['reparaciones', '🩹', 'Reparar'], ['recuerdos', '🧭', 'Recuerdos'], ['respaldo', '💾', 'Respaldo'],
     ['ajustes', '⚙️', 'Ajustes'], ['teoria', '🔬', 'Por qué funciona'],
@@ -1235,6 +1378,96 @@ function vistaSheet() {
       <label class="etiqueta" for="nivelIngles">Si cambió, anota tu nivel (opcional)</label>
       <input class="campo" id="nivelIngles" type="number" step="0.1" inputmode="decimal" placeholder="${fmtNivel(nivelIngles())}">
       <button class="btn primario ancho" data-a="guardarDuolingo">Practiqué hoy · +2 ✦</button>`;
+  } else if (s.tipo === 'salida') {
+    const rec = M.recomendado(E.salidas, C.CERROS, previosCerro(), hoy());
+    const plan = E.montana.plan;
+    cuerpo = `<h3>⛰️ Salida a cerro</h3>
+      <div class="pila">
+        <button class="btn ancho izq con-sub" data-a="abrirSheet" data-tipo="salidaPreparar" data-clave="${plan?.cerroId || rec?.id || ''}">🧭 Voy a salir: preparar<small>chequeo antes de partir · 20 segundos</small></button>
+        <button class="btn ancho izq con-sub ${plan ? 'activo' : ''}" data-a="abrirSheet" data-tipo="salidaAnotar" data-clave="${plan?.cerroId || ''}">📓 Volví: anotar la salida<small>datos medibles · 1 minuto · +2 ✦</small></button>
+        <button class="btn ancho izq con-sub" data-a="abrirSheet" data-tipo="salidaAnotar" data-clave="carga">🎒 Caminata con mochila<small>entreno de carga (sábado): cuenta como caminata larga</small></button>
+      </div>
+      ${rec ? `<p class="suave">Nivel ${nivelCerro()} · ${C.NIVELES_CERRO[nivelCerro()]}. Recomendado: <strong>${esc(rec.nombre)}</strong>.</p>` : ''}
+      <button class="enlace" data-a="irPagina" data-p="montana">Ver escalera y si estoy listo para La Cruz, la Sierra o el O →</button>`;
+  } else if (s.tipo === 'salidaPreparar') {
+    s.cerro ||= s.clave || M.recomendado(E.salidas, C.CERROS, previosCerro(), hoy())?.id;
+    const c = cerroPorId(s.cerro);
+    const n = nivelCerro();
+    const chk = s.chk || [];
+    const listos = C.CHEQUEO_SALIDA.every((_, i) => chk.includes(String(i)));
+    cuerpo = `<h3>🧭 Preparar salida</h3>
+      <p class="etiqueta">Cerro</p>
+      <div class="chips">${C.CERROS.filter(x => x.nivel <= n + 1).map(x => `<button class="chip ${x.id === s.cerro ? 'activo' : ''}" data-a="sheetSet" data-k="cerro" data-v="${x.id}">${x.nivel > n ? '🔸 ' : ''}${esc(x.nombre)}</button>`).join('')}</div>
+      ${c && c.nivel > n ? '<p class="aviso-suave">🔸 Es del nivel siguiente: puedes ir, pero tu escalera aún no lo respalda.</p>' : ''}
+      ${c ? fichaCerro(c) : ''}
+      <p class="etiqueta">Chequeo antes de partir</p>
+      ${chips('chk', C.CHEQUEO_SALIDA.map((t, i) => [i, t]), chk, true)}
+      <p class="etiqueta">Kit</p>
+      ${chips('kit', Object.entries(C.KITS).map(([k, v]) => [k, v.nombre]), s.kit || (c?.dias ? 'pernocte' : c?.nivel >= 3 ? 'largo' : 'ligero'))}
+      <p class="suave">${esc(C.KITS[s.kit || (c?.dias ? 'pernocte' : c?.nivel >= 3 ? 'largo' : 'ligero')].items.join(' · '))}</p>
+      ${listos ? '' : '<p class="aviso-suave">Si algo del chequeo no se puede cumplir, hoy no es el día de esta ruta. Elegir una más corta también es criterio.</p>'}
+      <button class="btn primario ancho" data-a="guardarPlanSalida" ${listos && c ? '' : 'disabled'}>Listo para salir</button>`;
+  } else if (s.tipo === 'salidaAnotar') {
+    const carga = s.clave === 'carga';
+    s.cerro ??= carga ? 'carga' : (s.clave || null);
+    const c = cerroPorId(s.cerro);
+    const n = nivelCerro();
+    const val = (k, d = '') => (c && !carga ? c[k] ?? d : d);
+    cuerpo = `<h3>${carga ? '🎒 Caminata con mochila' : '📓 Anotar salida'}</h3>
+      <p class="suave">Solo hechos que se pueden medir. Lo obligatorio es el esfuerzo; el resto, lo que sepas.</p>
+      ${carga ? '' : `<p class="etiqueta">Cerro</p><div class="chips">${C.CERROS.filter(x => x.nivel <= n + 1 || x.id === s.cerro).map(x => `<button class="chip ${x.id === s.cerro ? 'activo' : ''}" data-a="elegirCerroAnotar" data-v="${x.id}">${esc(x.nombre)}</button>`).join('')}<button class="chip ${s.cerro === 'otro' ? 'activo' : ''}" data-a="elegirCerroAnotar" data-v="otro">Otro</button></div>`}
+      <div class="fila3">
+        <label class="mini">km<input class="campo" id="sKm" inputmode="decimal" value="${val('km')}"></label>
+        <label class="mini">desnivel + (m)<input class="campo" id="sDesnivel" inputmode="numeric" value="${val('desnivel', carga ? 0 : '')}"></label>
+        <label class="mini">altitud máx. (m)<input class="campo" id="sAltitud" inputmode="numeric" value="${val('altitud')}"></label>
+      </div>
+      <div class="fila2">
+        <label class="mini">horas en movimiento<input class="campo" id="sMov" inputmode="decimal" placeholder="ej. 3,5"></label>
+        <label class="mini">horas en total<input class="campo" id="sTotal" inputmode="decimal" placeholder="con descansos"></label>
+      </div>
+      ${carga ? '' : `<p class="etiqueta">Días</p>${chips('dias', [[1, '1'], [2, '2'], [3, '3'], [4, '4+']], s.dias ?? (c?.dias || 1))}`}
+      <p class="etiqueta">Mochila (kg)</p>${chips('mochila', [[3, '≈3'], [5, '5'], [8, '8'], [10, '10'], [12, '12'], [14, '14'], [16, '16+']], s.mochila)}
+      <p class="etiqueta">Agua llevada y si alcanzó</p>${chips('aguaL', [[1, '1 L'], [1.5, '1,5'], [2, '2'], [3, '3'], [4, '4'], [5, '5+']], s.aguaL)}
+      ${chips('aguaAlcanzo', [['sobro', 'Sobró'], ['justo', 'Justo'], ['falto', 'Faltó']], s.aguaAlcanzo)}
+      <p class="etiqueta">Clima</p>${chips('clima', [['despejado', '☀️'], ['nubes', '⛅'], ['viento', '💨'], ['lluvia', '🌧️'], ['nieve', '❄️'], ['calor', '🥵']], s.clima)}
+      ${carga ? '' : `<p class="etiqueta">Lo más técnico que pisaste</p>${chips('tecnica', Object.entries(C.TECNICA), s.tecnica ?? c?.tecnica)}`}
+      <p class="etiqueta">Esfuerzo (Borg 0-10) <span class="suave">ideal: 30 min después de terminar</span></p>
+      ${chips('esfuerzo', Array.from({ length: 11 }, (_, i) => [i, String(i)]), s.esfuerzo)}
+      <p class="suave borg">0 nada · 3 moderado · 5 duro · 7 muy duro · 10 máximo</p>
+      <p class="etiqueta">Molestias</p>${chips('molestia', [['ninguna', 'Ninguna'], ['leve', 'Leve'], ['moderada', 'Moderada']], s.molestia)}
+      ${carga ? '' : `<p class="etiqueta">Cómo fuiste</p>${chips('solo', [['solo', 'Solo'], ['acompanado', 'Acompañado'], ['club', 'Con el club']], s.solo)}${chips('extras', [['gps', '🧭 Navegué con GPS sin señal']], s.extras, true)}`}
+      <details class="notas"><summary>Notas (opcional, en casa)</summary>
+        <label class="mini">Qué funcionó<input class="campo" id="sFunciono"></label>
+        <label class="mini">Qué cambiaría<input class="campo" id="sCambiaria"></label>
+        <label class="mini">Qué faltó o sobró del kit<input class="campo" id="sKit"></label>
+      </details>
+      <button class="btn primario ancho" data-a="guardarSalida" ${s.esfuerzo != null ? '' : 'disabled'}>Guardar · +${carga ? L.ACCIONES.caminata.destellos : L.ACCIONES.salida.destellos} ✦</button>`;
+  } else if (s.tipo === 'orden') {
+    const pz = E.pieza;
+    const fase = faseActualPieza();
+    const iFase = C.FASES_PIEZA.findIndex(f => f.id === fase);
+    const corriendo = ui.timerOrden && ui.timerOrden > Date.now();
+    const terminado = ui.timerOrden && ui.timerOrden <= Date.now();
+    cuerpo = `<h3>🧺 Campamento base: tu pieza</h3>
+      <div class="fases">${C.FASES_PIEZA.map((f, i) => `<span class="fase ${i < iFase ? 'hecha' : i === iFase ? 'actual' : ''}">${i + 1}. ${esc(f.nombre)}</span>`).join('')}</div>
+      <p class="suave">${esc(C.FASES_PIEZA[iFase].meta)}</p>
+      ${fase === 'aterrizajes' ? `<p class="etiqueta">Antes de ordenar, que cada cosa tenga dónde caer</p>
+        <div class="pila">${C.MISIONES_ORDEN.aterrizajes.map((t, i) => `<button class="btn ancho izq ${pz.aterrizajes.includes(i) ? 'activo' : ''}" data-a="aterrizaje" data-i="${i}">${pz.aterrizajes.includes(i) ? '✅' : '⬜'} ${esc(t)}</button>`).join('')}</div>
+        <button class="enlace" data-a="saltarAterrizajes">Ya los tengo: saltar este paso</button>` : ''}
+      <p class="etiqueta">Zonas <span class="suave">toca para cambiar su estado</span></p>
+      <div class="zonas">${C.ZONAS_PIEZA.map(z => `<button class="zona z-${pz.zonas[z.id] || 'caos'}" data-a="zonaPieza" data-id="${z.id}"><span>${z.icono}</span><strong>${esc(z.nombre)}</strong><small>${ESTADOS_ZONA[pz.zonas[z.id] || 'caos']}</small></button>`).join('')}</div>
+      <section class="mision">
+        <p class="etiqueta">Misión de 10 minutos</p>
+        <p class="mision-txt">${esc(misionSugerida(fase === 'aterrizajes' ? 'rescate' : fase))}</p>
+        ${corriendo ? `<p class="reloj" id="relojOrden">10:00</p><button class="btn ancho" data-a="terminarOrden">Paro aquí (cuenta igual)</button>`
+          : terminado ? `<p class="reloj">¡Tiempo!</p><p class="suave">Puedes parar aquí. Si quieres seguir, sigue: ya ganaste.</p><button class="btn primario ancho" data-a="terminarOrden">Registrar misión · +2 ✦</button>`
+          : `<button class="btn primario ancho" data-a="iniciarOrden" ${L.puedeAgregar(diaDe(fechaRegistro()), 'orden') ? '' : 'disabled'}>▶ Empezar 10 minutos</button>`}
+        <p class="suave"><strong>Regla anti-30 %:</strong> no saques de un mueble más de lo que alcanzas a guardar en estos 10 minutos. Recorre siempre en este orden: ${C.ORDEN_RECORRIDO.map(esc).join(' → ')}.</p>
+      </section>
+      <p class="etiqueta">¿En qué momento cae la ropa a la cama?</p>
+      ${chips('momento', [['llegar', 'Al llegar'], ['noche', 'Al cambiarme de noche'], ['buscar', 'Al buscar qué ponerme'], ['ropaLimpia', 'Cuando llega ropa limpia']], pz.momento)}
+      ${pz.momento ? `<p class="si-entonces-sug">🔁 ${esc(MOMENTOS_PIEZA[pz.momento])}</p><button class="btn ancho" data-a="siEntoncesPieza">Guardarlo como si-entonces</button>` : ''}
+      <p class="suave">Si después de varios intentos sigue costando igual, vale la pena conversarlo en terapia: a veces tiene que ver con funciones ejecutivas. Es una sugerencia, no un diagnóstico.</p>`;
   } else if (s.tipo === 'circuitoO') {
     cuerpo = `<h3>🏕️ Circuito O · ¿qué hiciste?</h3>
       <div class="pila">
@@ -1414,7 +1647,7 @@ function render() {
   if (!E.meta.configurado) html = vistaOnboarding() + vistaSheet();
   else if (ui.reentrada) html = vistaReentrada() + vistaSheet();
   else {
-    const paginas = { bitacora: vistaBitacora, explorar: vistaExplorar, equipo: vistaEquipo, linkedin: vistaLinkedin, cursos: vistaCursos, ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
+    const paginas = { montana: vistaMontana, bitacora: vistaBitacora, explorar: vistaExplorar, equipo: vistaEquipo, linkedin: vistaLinkedin, cursos: vistaCursos, ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
     const tabs = { sendero: vistaSendero, semana: vistaSemanaTab, atlas: vistaAtlas, mochila: vistaMochila };
     html = (ui.pagina ? paginas[ui.pagina]() : tabs[ui.tab]()) + nav() + vistaSheet();
   }
@@ -1679,7 +1912,7 @@ const A = {
   abrirSheet: d => {
     const conTope = { peldano: 'peldano', ahorroO: 'ahorroO', linkedin: 'linkedin', circuitoO: 'pasoO', duolingo: 'duolingo' }[d.tipo];
     if (conTope && !L.puedeAgregar(diaDe(fechaRegistro()), conTope)) return;
-    const vieneDeRegistro = ['registro', 'circuitoO'].includes(ui.sheet?.tipo);
+    const vieneDeRegistro = ['registro', 'circuitoO', 'salida'].includes(ui.sheet?.tipo);
     ui.sheet = { tipo: d.tipo, desde: d.desde, clave: d.clave, escalera: ui.ultimaEscalera || 'club', volverRegistro: vieneDeRegistro };
     render();
   },
@@ -1689,6 +1922,97 @@ const A = {
     if (!volver && ui.tab === 'sendero' && !ui.pagina && !ui.reentrada && E.meta.configurado) { alVolverAlMapa(); return; }
     render();
   },
+  // §29: chips que no redibujan (para no perder lo escrito en los campos), salvo en hojas sin campos.
+  ensayoHecho: d => {
+    const n = d.n; const hecho = E.ensayos?.[n];
+    if (hecho && !confirm('¿Desmarcar este ensayo?')) return;
+    cambiar(() => { E.ensayos ||= {}; E.ensayos[n] = hecho ? null : hoy(); });
+    if (!hecho) toast('📕 Tu ensayo quedó en la biblioteca.');
+  },
+  pick: (d, el) => {
+    const s = ui.sheet; if (!s) return;
+    if (s.tipo === 'orden' && d.k === 'momento') { cambiar(() => { E.pieza.momento = d.v; }); return; }
+    s[d.k] = d.v;
+    if (s.tipo === 'salidaPreparar') { render(); return; }
+    el.parentElement.querySelectorAll('.chip').forEach(b => b.classList.toggle('activo', b === el));
+    if (d.k === 'esfuerzo') { const b = document.querySelector('[data-a="guardarSalida"]'); if (b) b.disabled = false; }
+  },
+  pickMulti: (d, el) => {
+    const s = ui.sheet; if (!s) return;
+    const arr = (s[d.k] ||= []);
+    const i = arr.indexOf(d.v);
+    if (i >= 0) arr.splice(i, 1); else arr.push(d.v);
+    if (s.tipo === 'salidaPreparar') { render(); return; }
+    el.classList.toggle('activo', i < 0);
+    el.textContent = (i < 0 ? '✅ ' : '⬜ ') + el.textContent.replace(/^(✅|⬜) /, '');
+  },
+  elegirCerroAnotar: (d, el) => {
+    const s = ui.sheet; s.cerro = d.v;
+    el.parentElement.querySelectorAll('.chip').forEach(b => b.classList.toggle('activo', b === el));
+    const c = cerroPorId(d.v);
+    if (c) {
+      for (const [id, k] of [['sKm', 'km'], ['sDesnivel', 'desnivel'], ['sAltitud', 'altitud']]) { const inp = document.getElementById(id); if (inp) inp.value = String(c[k]).replace('.', ','); }
+      s.tecnica = c.tecnica; s.dias = c.dias || 1;
+      for (const [k, v] of [['tecnica', c.tecnica], ['dias', c.dias || 1]]) document.querySelectorAll(`[data-a="pick"][data-k="${k}"]`).forEach(b => b.classList.toggle('activo', b.dataset.v === String(v)));
+    }
+  },
+  guardarPlanSalida: () => {
+    const s = ui.sheet;
+    cambiar(() => { E.montana.plan = { cerroId: s.cerro, kit: s.kit || null, fecha: hoy() }; ui.sheet = null; });
+    toast('🧭 Buena salida. Al volver, toca ⛰️ Cerro › Volví para anotarla.');
+  },
+  guardarSalida: () => {
+    const s = ui.sheet;
+    const carga = s.cerro === 'carga';
+    const c = cerroPorId(s.cerro);
+    const f = fechaRegistro();
+    const val = id => document.getElementById(id)?.value.trim() || '';
+    const mov = numCampo('sMov'), tot = numCampo('sTotal');
+    const reg = {
+      id: L.uuid(), fecha: f, cerroId: s.cerro === 'otro' ? null : s.cerro, nivel: c?.nivel ?? null,
+      km: numCampo('sKm') || 0, desnivel: numCampo('sDesnivel') || 0, altitud: numCampo('sAltitud') || 0,
+      dias: carga ? 1 : Number(s.dias ?? (c?.dias || 1)), minMov: mov ? Math.round(mov * 60) : null, minTotal: tot ? Math.round(tot * 60) : null,
+      mochilaKg: s.mochila != null ? Number(s.mochila) : null, aguaL: s.aguaL != null ? Number(s.aguaL) : null, aguaAlcanzo: s.aguaAlcanzo || null,
+      clima: s.clima || null, tecnica: carga ? null : (s.tecnica || c?.tecnica || null), esfuerzo: Number(s.esfuerzo), molestia: s.molestia || 'ninguna',
+      solo: s.solo || null, gps: (s.extras || []).includes('gps'), recuperacion: null,
+      funciono: val('sFunciono'), cambiaria: val('sCambiaria'), kitNota: val('sKit'), kit: E.montana.plan?.kit || null,
+    };
+    const tipo = carga ? 'caminata' : 'salida';
+    const antes = nivelCerro();
+    cambiar(() => {
+      E.salidas.push(reg);
+      if (L.puedeAgregar(diaDe(f), tipo)) diaMut(f).acciones.push({ id: L.uuid(), tipo });
+      if (!carga) E.montana.plan = null;
+      ui.sheet = { tipo: 'registro' };
+    });
+    const despues = nivelCerro();
+    toast(despues > antes ? `⛰️ ¡Subiste al nivel ${despues} de la escalera: ${C.NIVELES_CERRO[despues]}!` : `${carga ? '🎒' : '⛰️'} Anotado · mañana cuéntame cómo amaneciste (Mochila › Cerros).`);
+  },
+  recuperacion: d => cambiar(() => { const s = E.salidas.find(x => x.id === d.id); if (s) s.recuperacion = d.v; }),
+  borrarSalida: d => { if (!confirm('¿Borrar esta salida de la bitácora?')) return; cambiar(() => { E.salidas = E.salidas.filter(x => x.id !== d.id); }); },
+  guardarPesoO: () => { const v = numCampo('pesoO'); if (v && v > 0) { cambiar(() => { E.montana.pesoO = v; }); toast('🎒 Peso guardado.'); } },
+  aterrizaje: d => cambiar(() => { const i = Number(d.i); const a = E.pieza.aterrizajes; const j = a.indexOf(i); if (j >= 0) a.splice(j, 1); else a.push(i); }),
+  saltarAterrizajes: () => cambiar(() => { E.pieza.saltarAterrizajes = true; }),
+  zonaPieza: d => cambiar(() => { const orden = ['caos', 'transitable', 'ordenada']; const z = E.pieza.zonas; z[d.id] = orden[(orden.indexOf(z[d.id] || 'caos') + 1) % 3]; }),
+  iniciarOrden: () => {
+    ui.timerOrden = Date.now() + 10 * 60 * 1000;
+    clearInterval(ui.relojOrden);
+    ui.relojOrden = setInterval(() => {
+      const r = ui.timerOrden - Date.now();
+      const el = document.getElementById('relojOrden');
+      if (r <= 0) { clearInterval(ui.relojOrden); navigator.vibrate?.([200, 100, 200]); if (ui.sheet?.tipo === 'orden') render(); return; }
+      if (el) el.textContent = `${Math.floor(r / 60000)}:${String(Math.floor(r / 1000) % 60).padStart(2, '0')}`;
+    }, 500);
+    render();
+  },
+  terminarOrden: () => {
+    const f = fechaRegistro();
+    clearInterval(ui.relojOrden); ui.timerOrden = null;
+    if (!L.puedeAgregar(diaDe(f), 'orden')) { render(); return; }
+    cambiar(() => { diaMut(f).acciones.push({ id: L.uuid(), tipo: 'orden' }); E.pieza.misiones = (E.pieza.misiones || 0) + 1; });
+    toast('🧺 Misión de orden · +2 ✦. Si una zona cambió de estado, márcala.');
+  },
+  siEntoncesPieza: () => { ui.prefillEntonces = MOMENTOS_PIEZA[E.pieza.momento] || ''; ui.sheet = null; ui.tab = 'mochila'; ui.pagina = 'siEntonces'; render(); },
   sheetSet: d => { ui.sheet[d.k] = d.v; render(); },
   guardarPeldano: () => {
     const s = ui.sheet;
@@ -1804,6 +2128,7 @@ const A = {
     const lista = [...C.PREGUNTAS_PENSAR, ...(E.preguntasPropias || [])];
     const lineas = [`# Reflexiones de Travesía 2027`, '', `Exportado el ${hoy()}.`, '', '## Pensar', ''];
     for (const r of E.reflexiones || []) { const p = lista.find(x => x.id === r.preguntaId); lineas.push(`### ${r.fecha} · ${p?.tema || ''}`, '', `**Pregunta:** ${p?.texto || ''}`, '', r.texto, ''); }
+    if (E.salidas.length) { lineas.push('## Salidas a cerro (datos)', '', '| Fecha | Ruta | km | +m | Altitud | Días | Mochila kg | Horas mov/total | Esfuerzo | Molestia | 24 h |', '|---|---|---|---|---|---|---|---|---|---|---|'); for (const s of E.salidas) lineas.push(`| ${s.fecha} | ${cerroPorId(s.cerroId)?.nombre || (s.cerroId === 'carga' ? 'Caminata con mochila' : 'Otra')} | ${s.km} | ${s.desnivel} | ${s.altitud} | ${s.dias} | ${s.mochilaKg ?? ''} | ${s.minMov ? (s.minMov / 60).toFixed(1) : ''}/${s.minTotal ? (s.minTotal / 60).toFixed(1) : ''} | ${s.esfuerzo} | ${s.molestia} | ${s.recuperacion || ''} |`); lineas.push(''); }
     if ((exp().bitacora || []).length) { lineas.push('## Bitácora de criterio', ''); for (const b of exp().bitacora) lineas.push(`### ${b.fecha} · ${b.motivo}`, '', `- Vi: ${b.vi}`, `- Decidí: ${b.decidi}`, `- Salió bien: ${b.bien}`, `- Haría distinto: ${b.distinto}`, ''); }
     for (const r of exp().retosHechos || []) lineas.push(`- Reto del tramo ${r.tramo} (${r.fecha}): ${r.nota}`);
     if (ui.incluirMirarme) {
@@ -1885,6 +2210,11 @@ async function migrar() {
   if (!E.expedicion.pos) E.expedicion.pos = E.expedicion.refugio || X.k(...X.INICIO);
   for (const [k, v] of Object.entries({ fuerzas: 10, agua: 0, comida: 0, pasosJornada: 0, bitacora: [], insignias: [], descansoHasta: null, ultimaActividad: null, vivacArmado: null, dia: null })) if (E.expedicion[k] === undefined) E.expedicion[k] = v;
   E.expedicion.ultimoRefugio ||= X.k(...X.INICIO);
+  E.salidas ||= [];
+  E.montana ||= { cursoInvernal: { hecho: false, fecha: null } };
+  E.montana.pesoO ||= 12;
+  E.montana.plan ??= null;
+  E.pieza ||= { aterrizajes: [], zonas: {}, momento: null, misiones: 0, saltarAterrizajes: false };
   E.ingles ||= { inicial: 104.5, fechaInicial: '2026-12-25', historial: [] };
   E.linkedin ||= { pasos: D.LINKEDIN_PASOS.map(texto => ({ id: L.uuid(), texto, hecho: false, fecha: null })) };
   for (const c of E.cursos || []) c.modulos ||= Array.from({ length: c.id === 'curso-marco-logico' ? 13 : 0 }, (_, i) => ({ id: L.uuid(), titulo: `Semana ${i + 1}`, hecho: false, fecha: null }));

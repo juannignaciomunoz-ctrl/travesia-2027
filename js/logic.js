@@ -144,7 +144,7 @@ export const ESTADOS_DIM = {
 export const ACCIONES = {
   fuerza:       { nombre: 'Fuerza', dim: 'deporte', destellos: 2, grupo: 'fuerza', tope: 1, fisica: true },
   caminata:     { nombre: 'Caminata larga', dim: 'deporte', destellos: 3, grupo: 'caminata', tope: 1, fisica: true },
-  salida:       { nombre: 'Salida a cerro', dim: 'montana', destellos: 2, grupo: 'salida', tope: 1, fisica: true },
+  salida:       { nombre: 'Salida a cerro', dim: 'montana', destellos: 2, grupo: 'salida', tope: 1, fisica: true, subflujo: true },
   linkedin:     { nombre: 'Paso de LinkedIn', dim: 'trabajo', destellos: 2, grupo: 'linkedin', tope: 2, subflujo: true },
   reflexion:    { nombre: 'Pregunta difícil', dim: 'estudio', destellos: 2, grupo: 'reflexion', tope: 1 },
   introspeccion:{ nombre: 'Introspección', dim: 'social', destellos: 2, grupo: 'introspeccion', tope: 1 },
@@ -159,6 +159,7 @@ export const ACCIONES = {
   ahorroO:      { nombre: 'Ahorro O', dim: 'circuitoO', destellos: 1, grupo: 'O', tope: 3, subflujo: true },
   peldano:      { nombre: 'Peldaño', dim: 'social', destellos: 3, grupo: 'peldano', tope: 2, subflujo: true },
   pausa:        { nombre: 'Pausa elegida', dim: null, destellos: 1, grupo: 'pausa', tope: 1 },
+  orden:        { nombre: 'Misión de orden (10 min)', dim: null, destellos: 2, grupo: 'orden', tope: 2, subflujo: true },
 };
 
 export const TOPE_FISICO_DIARIO = 5;

@@ -1127,3 +1127,156 @@ Juan pidió un nivel gráfico mayor, tomando como referencia un clip de un juego
   - las casillas con riesgo de golpe laten en rojo.
 - **Controles:** tocar una casilla traza la ruta (con números flotantes), arrastrar con un dedo gira la vista y pellizcar acerca o aleja.
 - **Rendimiento:** densidad de píxeles limitada a 1,75 y animación detenida cuando la pestaña no se ve. Se liberan las geometrías y los materiales al redibujar.
+
+## 29. Orden de la pieza, escalera de cerros con bitácora objetiva, animaciones y biblioteca (25-12-2026)
+
+### 29.1 Campamento base: ordenar la pieza (pedido de Juan)
+- **Situación:** la pieza está completamente ordenada una vez al año, con intentos cada 3 a 5 meses que llegan al 30 %. Hoy hay ropa en la cama, el suelo y los alrededores, y una pila en el escritorio. La última vez fue en diciembre de 2025.
+- **Evidencia que guía el diseño:**
+  - la procrastinación crece con lo aversiva que se siente la tarea (Steel, 2007), así que hay que achicar y acotar las tareas;
+  - la activación conductual usa tareas graduadas y concretas (Martell, Dimidjian y Herman-Dunn, 2010);
+  - los planes si-entonces (Gollwitzer y Sheeran, 2006) sirven para la mantención;
+  - el desorden en el hogar se asocia con peor bienestar (Roster, Ferrari y Jurkat, 2016) y, en un estudio, con un patrón de cortisol menos saludable en mujeres que describían su casa como desordenada (Saxbe y Repetti, 2010). Son asociaciones, no causas.
+  - Hipótesis de diseño: el compromiso "todo o nada" (ordenar todo de una vez) explica los intentos que quedan en el 30 %.
+- **Fases** (no se pasa de fase por fecha, sino por estado):
+  1. **Rescate:** la cama queda libre para dormir (prioridad: sueño), la ropa sucia va al canasto y la basura y los platos salen.
+  2. **Zonas:** se recupera una zona por misión (cama, suelo, silla o ropa "a medio uso", escritorio, clóset). Cada zona tiene 3 estados: caos, transitable u ordenada.
+  3. **Sistema** (bajar la fricción): canasto de ropa sucia a la vista, un lugar fijo para la ropa "a medio uso", una caja de entrada para el escritorio y una bolsa para donar la ropa que no se usa.
+  4. **Mantención:**
+     - reset de 5 minutos al acostarse, con un si-entonces sugerido: "Si me voy a acostar, entonces dejo la ropa de hoy en su lugar";
+     - 20 minutos una vez por semana.
+- **Misiones de 10 minutos con temporizador** en la app: termina al sonar, aunque no esté todo listo. Se puede seguir si dan ganas. La ficha 🧺 **Orden** da +2 ✦ (máximo 2 al día) y abre la misión.
+- Se agrega el área **Orden** a los retos de campamento (misiones: 1, 2, 2, 3).
+- **Si es crónico y se repite pese a todo,** conviene llevarlo a terapia: la desorganización crónica puede tener que ver con funciones ejecutivas. Es una sugerencia, no un diagnóstico.
+
+### 29.2 Escalera de cerros de Santiago (transporte público, accesos legales)
+Datos verificados el 25-12-2026. Horarios, tarifas y aperturas cambian: la app dice "confirma antes de ir".
+
+| Nivel | Cerro y ruta | Datos | Acceso en transporte público | Fuente |
+|---|---|---|---|---|
+| 1 | Parque Mahuida · Loma Pelada | 3 km, hasta 1.005 m | Metro Fernando Castillo Velasco + micro D02 o colectivo · $1.000 | k1.cl / parquemahuida.cl |
+| 1 | Parque Mahuida · La Antena | 3,4 km ida y vuelta, hasta 1.100 m | igual | igual |
+| 1 | Aguas de Ramón · Los Peumos | 6,5 km, +270 m | Metro Plaza Egaña + D15 · $3.450 · último ingreso 14:00 | k1.cl / Asociación Parque Cordillera |
+| 2 | Parque Mahuida · Quebrada Guayacán | 5 km, hasta 1.400 m | Metro Fernando Castillo Velasco + D02 | k1.cl |
+| 2 | Cerro El Carbón (Parquemet) | 8 km ida y vuelta, +683 m, 1.365 m, 4 a 4,5 h | Parquemet | parquemet.cl |
+| 3 | Aguas de Ramón · Salto de Apoquindo | 17,5 km ida y vuelta, +814 m, hasta 1.646 m · ingreso hasta las 10:00 | Metro Plaza Egaña + D15 | k1.cl |
+| 3 | Alto del Naranjo | +836 m, 1.856 m | Metro Los Dominicos + C02 o 421 | Asociación Parque Cordillera / Wikiexplora |
+| 3 | Parque Mahuida · Morro La Reina | 1.870 m, dificultad alta, 4 a 5 h ida y vuelta | Metro Fernando Castillo Velasco + D02 | k1.cl |
+| 4 | Cerro La Cruz desde Parque Mahuida | +1.700 m, 2.552 m, unas 5 h de subida, tramo de rocas expuesto (gateo) | igual | Andeshandbook / parquemahuida.cl |
+| 4 | Cerro Provincia | +1.738 m, 17,5 km, 8 a 9 h, 2.750 m (confirma si Puente Ñilhue está abierto) | Metro Los Dominicos + C02 | palnorteysur.cl / Wikiexplora |
+| 5 | Sierra de Ramón integral | 34 km, 3 jornadas, +4.260 m, sendero poco marcado | Entrada por Puente Ñilhue y salida por Las Vizcachas | Andeshandbook |
+
+- El Cerro Manquehue queda fuera: según Andeshandbook, el transporte público lo deja a 2,75 km del inicio y "no es una opción muy recomendable".
+
+### 29.3 Bitácora de salida estandarizada (hechos medibles)
+- Al registrar 🏔️ Cerro se abre un formulario. Elegir el cerro de la escalera rellena la distancia, el desnivel y la altitud, que se pueden editar.
+- **Campos:**
+  - fecha, ruta y si fuiste solo o acompañado;
+  - hoja de ruta enviada (sí o no), duración total (h:min), distancia (km), desnivel positivo (m) y altitud máxima (m);
+  - peso de la mochila (kg), agua llevada y sobrante (L) y comida;
+  - clima (despejado, nubes, viento, lluvia o nieve) y temperatura aproximada;
+  - **esfuerzo percibido al final, escala de Borg CR10 (0-10)**;
+  - molestias (ninguna, leve o moderada, y dónde) y semáforo de la mano;
+  - tramo más difícil (sendero claro, pedrero, gateo con manos o expuesto);
+  - equipo llevado (checklist) y dos campos de texto: qué funcionó y qué cambiaría.
+- **Cálculos objetivos:**
+  - tiempo de Naismith = km / 5 + desnivel / 600 (en horas, sin descansos);
+  - **factor personal** = duración real ÷ Naismith (más bajo es más rápido; incluye descansos, así que se compara contigo mismo);
+  - máximos personales: desnivel en un día, km en un día, mochila, altitud y días seguidos.
+- **Perfil objetivo frente a las metas** (son criterios propios, derivados de los datos de cada ruta; no son una norma externa):
+  - **Subir de nivel en la escalera:** al menos 1 ruta del nivel actual con esfuerzo ≤ 6, sin molestias moderadas y con factor ≤ 1,6.
+  - **Cerro La Cruz:** haber hecho el nivel 3, más un día de ≥ 800 m de desnivel con esfuerzo ≤ 6 y experiencia en pedrero o gateo.
+  - **Sierra de Ramón integral:**
+    - ≥ 1 día con ≥ 1.700 m de desnivel (La Cruz o Provincia) con esfuerzo ≤ 7;
+    - ≥ 1 salida de 2 días con mochila de pernocte (≥ 10 kg);
+    - el curso invernal, si es en invierno (METAS).
+  - **Circuito O:**
+    - ≥ 2 días seguidos caminando con mochila ≥ 10 kg (Las Torres recomienda unos 10 kg y no más del 20 % del peso corporal);
+    - 1 día de ≥ 20 km o ≥ 800 m de desnivel (las etapas largas del O son de 15 a 24 km y de 700 a 850 m);
+    - esfuerzo ≤ 6 y sin molestias moderadas.
+- La app muestra "**Próximo paso recomendado:** X" y, para cada meta, "te falta: … (tu máximo: …)".
+
+### 29.4 Animaciones
+- **Vivac armado:** una carpa y una fogata (luz cálida y chispas) en tu casilla. De noche brilla.
+- **Uso de equipo:** un ícono flotante sale del montañista al usar la cuerda en un río, el piolet en una grieta o nieve, y los bastones en el bosque.
+- **Refugio y cumbre:** un estallido de partículas al llegar.
+
+### 29.5 Atlas como biblioteca
+- Cada bloque es un **estante** y cada semana, un **libro**, con su lomo y título:
+  - los libros leídos se ven en color y con un brillo cálido;
+  - el libro en curso lleva una cinta;
+  - los pendientes, en tono apagado.
+- Un **hilo dorado** une los libros leídos en orden: tu camino.
+- En la cabecera, "Tu biblioteca: X de 46 libros". Tocar un libro abre la aldea.
+
+### 29.6 Correcciones tras la revisión de Gemini (25-12-2026)
+Esta sección reemplaza lo que contradiga a §29.1–29.5.
+
+- **Pieza:**
+  - Se quita Saxbe y Repetti (2010) como guía, porque el hallazgo fue solo en mujeres con familia.
+  - Roster et al. (2016) queda solo como contexto.
+  - Steel (2007) se usa también por la expectativa de éxito: se agregan victorias visibles y la regla anti-30 %.
+  - Martell et al. (2010) es una extrapolación desde la depresión. Se agrega un micro análisis funcional: "¿en qué momento cae la ropa a la cama?".
+  - El si-entonces se ancla al momento de sacarse la ropa, con un destino concreto (canasto o gancho), no a la hora de acostarse.
+  - Se agrega la **Fase 0, preparar aterrizajes** (basurero, canasto abierto, gancho y caja abierta), antes de ordenar.
+  - Se agrega la regla anti-30 %: no sacar de un mueble más de lo que se alcanza a guardar en 10 minutos, y recorrer siempre en el mismo orden (basura → loza → ropa sucia → ropa que sirve → resto).
+  - "Orden" no entra a los retos obligatorios: es una ficha propia y opcional.
+- **Escalera:**
+  - El Cerro Provincia ahora va por San Carlos de Apoquindo (Wikiexplora: 21,8 km, +1.829 m, buses 421, C02 o C02c).
+  - El Alto del Naranjo ahora va por Aguas de Ramón (D15).
+  - Puente Ñilhue queda sin transporte público directo.
+  - Se pasa a 7 niveles:
+    1. Iniciación;
+    2. Moderado;
+    3. Exigente, unos 800 m;
+    4. Largo, Morro La Reina con ≈ 1.040 m;
+    5. Alta montaña cercana;
+    6. Primera noche en altura, el Provincia con noche en el domo;
+    7. Travesía.
+  - Eje técnico separado: T1 a T4.
+  - El Carbón queda como hecho (21-11-2026).
+  - Cada cerro muestra agua mínima (estimación), época y chequeo antes de partir:
+    - pronóstico;
+    - hoja de ruta con hora de aviso;
+    - hora límite para dar la vuelta;
+    - agua;
+    - frontal y abrigo;
+    - parque abierto.
+  - Las cifras sin fuente se marcan con ≈.
+- **Criterios:**
+  - El factor personal deja de ser filtro: solo sirve para planificar y usa el tiempo en movimiento.
+  - Para subir de nivel se necesitan 2 salidas buenas del nivel en los últimos 6 meses: Borg ≤ 7, sin molestia moderada y sin recuperación limitante a las 24 h.
+  - Para La Cruz:
+    - nivel 4 superado;
+    - experiencia T2 o más;
+    - primera vez acompañado y sin nieve, que se decide ese día.
+  - Para la Sierra:
+    - un día ≥ 1.700 m;
+    - 2 días con noche sobre 2.000 m y ≥ 1.000 m de desnivel;
+    - mochila ≥ 13 kg;
+    - GPS sin señal probado;
+    - curso invernal si hay nieve.
+  - Para el O:
+    - 3 días seguidos con la mochila real (12 kg por defecto, editable con el peso de la balanza);
+    - un día de ≥ 18 km **y** ≥ 700 m con esa mochila;
+    - equipo probado con lluvia o viento.
+  - Los umbrales de 12 a 13 kg son estimaciones propias, no normas.
+- **Bitácora:**
+  - Se divide en tres partes: preparar (antes de salir), núcleo en chips de 1 minuto (el esfuerzo es lo único obligatorio) y notas plegables.
+  - La recuperación a las 24 h se pide al día siguiente.
+  - Borg se anota idealmente 30 minutos después de terminar.
+  - El semáforo de la mano sale.
+  - Se agrega "caminata con mochila" como entreno de carga: cuenta para la mochila máxima, no para la escalera.
+- **Animaciones:**
+  - Se quita la fogata (prohibida en parques): queda una carpa con linterna adentro y una olla.
+  - Con movimiento reducido no hay efectos.
+  - En 2D, el ícono flota sobre la pantalla.
+- **Biblioteca:**
+  - Cuenta "semanas recorridas", no "libros".
+  - Se agrega un volumen propio por cada ensayo.
+  - Conexiones e hilos de "cambié de opinión" quedan para la etapa 3 (cuaderno).
+
+**PUNTOS A REVISAR POR JUAN:**
+- una entrada y salida legales para la Sierra de Ramón integral (Puente Ñilhue sin micro, posible paso por predios en Las Vizcachas);
+- Parque Natural Quebrada de Macul como opción cerca de su casa (Gemini lo sugiere; no se verificó);
+- la micro exacta al acceso La Pirámide para El Carbón.

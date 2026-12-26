@@ -252,7 +252,8 @@ export const FRAGMENTO_POR_ID = Object.fromEntries(Object.values(FRAGMENTOS).fla
 export const FICHAS = {
   fuerza: { icono: '🏋️', corto: 'Fuerza', sub: 'sesión BodBot' },
   caminata: { icono: '🥾', corto: 'Caminata', sub: 'larga, con mochila' },
-  salida: { icono: '⛰️', corto: 'Cerro', sub: 'salida a la montaña' },
+  salida: { icono: '⛰️', corto: 'Cerro', sub: 'preparar o anotar salida' },
+  orden: { icono: '🧺', corto: 'Orden', sub: 'misión de 10 min' },
   linkedin: { icono: '💼', corto: 'LinkedIn', sub: 'un paso del perfil' },
   aldea: { icono: '📖', corto: 'Lectura', sub: 'texto u obra del plan' },
   curso: { icono: '🎓', corto: 'Curso', sub: 'avancé un módulo' },

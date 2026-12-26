@@ -181,3 +181,55 @@ export const EXPLORAR = {
 
 export const linkLinkedin = q => `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(q)}&location=Chile`;
 export const linkCoursera = q => `https://www.coursera.org/search?query=${encodeURIComponent(q)}`;
+
+// ───────────────────────── Escalera de cerros de Santiago ─────────────────────────
+// Solo accesos legales con transporte público. Verificado el 25-12-2026; horarios, tarifas y aperturas cambian.
+// fisico F1-F7 (desnivel y duración) y tecnica T1-T4 son ejes separados (§29.6).
+// aprox: true = cifra estimada, no publicada por la fuente.
+const K1 = 'https://k1.cl/blogs/blog/donde-correr-en-santiago';
+const VERANO = 'Todo el año. En verano parte temprano: calor fuerte después de mediodía.';
+const SIN_NIEVE = 'Primavera a otoño. Con nieve o hielo, no (hasta el curso invernal).';
+export const CERROS = [
+  { id: 'mahuida-loma', nivel: 1, nombre: 'Loma Pelada', lugar: 'Parque Mahuida (La Reina)', km: 3, desnivel: 150, altitud: 1005, tecnica: 'sendero', aprox: ['desnivel'], acceso: 'Metro Fernando Castillo Velasco + micro D02 o colectivo. Entrada $1.000. Abre 8:00 a 19:00.', agua: 1, epoca: VERANO, fuente: K1 },
+  { id: 'mahuida-antena', nivel: 1, nombre: 'La Antena', lugar: 'Parque Mahuida', km: 3.4, desnivel: 250, altitud: 1100, tecnica: 'sendero', aprox: ['desnivel'], acceso: 'Metro Fernando Castillo Velasco + D02.', agua: 1, epoca: VERANO, fuente: K1 },
+  { id: 'ramon-peumos', nivel: 1, nombre: 'Los Peumos', lugar: 'Parque Aguas de Ramón', km: 6.5, desnivel: 270, altitud: 1100, tecnica: 'sendero', aprox: ['altitud'], acceso: 'Metro Plaza Egaña + micro D15 (paradero PD178). Entrada $3.450 en línea. Último ingreso a senderos 14:00.', agua: 1.5, epoca: VERANO, fuente: K1 },
+  { id: 'mahuida-guayacan', nivel: 2, nombre: 'Quebrada Guayacán', lugar: 'Parque Mahuida', km: 5, desnivel: 550, altitud: 1400, tecnica: 'sendero', aprox: ['desnivel'], acceso: 'Metro Fernando Castillo Velasco + D02.', agua: 1.5, epoca: VERANO, fuente: K1 },
+  { id: 'carbon', nivel: 2, nombre: 'Cerro El Carbón', lugar: 'Parquemet', km: 8, desnivel: 683, altitud: 1365, tecnica: 'sendero', acceso: 'Parquemet, acceso Bosque Santiago o rotonda La Pirámide (revisa la micro en la app de Red).', agua: 2, epoca: VERANO, horas: '4 a 4,5', fuente: 'https://parquemet.cl/lugares/sendero-cerro-el-carbon', hecho: '2026-11-21' },
+  { id: 'salto-apoquindo', nivel: 3, nombre: 'Salto de Apoquindo', lugar: 'Parque Aguas de Ramón', km: 17.5, desnivel: 814, altitud: 1646, tecnica: 'pedrero', acceso: 'Metro Plaza Egaña + D15. A este sendero se entra solo hasta las 10:00. Calzado con agarre obligatorio.', agua: 2.5, epoca: VERANO, fuente: K1 },
+  { id: 'alto-naranjo', nivel: 3, nombre: 'Alto del Naranjo', lugar: 'Desde Aguas de Ramón', km: 12, desnivel: 836, altitud: 1856, tecnica: 'sendero', aprox: ['km'], acceso: 'Metro Plaza Egaña + D15 hasta Aguas de Ramón (último ingreso 14:00; ve temprano).', agua: 2.5, epoca: VERANO, fuente: 'https://asociacionparquecordillera.cl/red-de-parques/parque-natural-puente-nilhue', nota: 'Sin agua en la ruta.' },
+  { id: 'morro-reina', nivel: 4, nombre: 'Morro La Reina', lugar: 'Parque Mahuida', km: 9, desnivel: 1040, altitud: 1870, tecnica: 'pedrero', aprox: ['km', 'desnivel'], acceso: 'Metro Fernando Castillo Velasco + D02.', agua: 2.5, epoca: VERANO, horas: '4 a 5', fuente: K1, nota: 'El parque la marca como dificultad alta.' },
+  { id: 'la-cruz', nivel: 5, nombre: 'Cerro La Cruz', lugar: 'Desde Parque Mahuida', km: 12, desnivel: 1700, altitud: 2552, tecnica: 'expuesto', aprox: ['km'], acceso: 'Metro Fernando Castillo Velasco + D02.', agua: 3, epoca: SIN_NIEVE, horas: 'unas 5 de subida (más la bajada)', fuente: 'https://www.andeshandbook.org/montanismo/ruta/148/normal_desde_parque_mahuida', nota: 'Tramo de rocas expuesto de unos 450 m con gateo. La primera vez, mejor acompañado o con el club.' },
+  { id: 'provincia', nivel: 5, nombre: 'Cerro Provincia', lugar: 'Por San Carlos de Apoquindo', km: 21.8, desnivel: 1829, altitud: 2736, tecnica: 'pedrero', acceso: 'Metro Los Dominicos + bus 421, C02 o C02c hasta el estadio (unos 600 m más a pie).', agua: 3.5, epoca: SIN_NIEVE, fuente: 'https://www.wikiexplora.com/Cerro_Provincia_por_San_Carlos_de_Apoquindo', nota: 'Técnicamente fácil, pero largo y sin agua.' },
+  { id: 'provincia-domo', nivel: 6, nombre: 'Provincia con noche en el domo', lugar: 'Por San Carlos de Apoquindo', km: 21.8, desnivel: 1829, altitud: 2736, tecnica: 'pedrero', dias: 2, acceso: 'Igual que el Provincia. Para acampar en el domo hay que subir antes de las 13:00 en verano o de las 12:00 en invierno.', agua: 5, epoca: SIN_NIEVE, fuente: 'https://asociacionparquecordillera.cl/red-de-parques/parque-natural-puente-nilhue', nota: 'Tu primera noche en altura con mochila de pernocte. Confirma reglas de acampar antes de ir.' },
+  { id: 'sierra-integral', nivel: 7, nombre: 'Sierra de Ramón integral', lugar: 'Puente Ñilhue → Las Vizcachas', km: 34, desnivel: 4260, altitud: 3253, tecnica: 'expuesto', dias: 3, acceso: 'PUNTO A REVISAR: Puente Ñilhue no tiene micro directa y la salida por Las Vizcachas puede cruzar predios privados. Confirma una entrada y salida legales antes de planificar.', agua: 'mucha: no hay agua en la arista', epoca: 'Primavera (tu meta). Invernal solo después del curso.', fuente: 'https://www.andeshandbook.org/senderismo/ruta/534/travesia_integral_de_la_sierra_de_ramon', nota: 'Sendero poco marcado: navegación con GPS sin señal.' },
+];
+export const NIVELES_CERRO = ['', 'Iniciación', 'Moderado', 'Exigente', 'Largo', 'Alta montaña cercana', 'Primera noche en altura', 'Travesía'];
+export const TECNICA = { sendero: 'T1 · Sendero claro', pedrero: 'T2 · Pedrero o pendiente fuerte', gateo: 'T3 · Gateo con manos', expuesto: 'T4 · Tramo expuesto' };
+export const CHEQUEO_SALIDA = ['Revisé el pronóstico de montaña (viento y lluvia o nieve)', 'Envié mi hoja de ruta con hora de aviso a alguien', 'Sé mi hora límite para dar la vuelta', 'Llevo el agua mínima de la ruta', 'Llevo frontal, capa y abrigo aunque esté despejado', 'Revisé que el parque esté abierto y su último ingreso'];
+export const KITS = {
+  ligero: { nombre: 'Día ligero', items: ['Agua', 'Comida', 'Cortaviento', 'Gorro y protector solar', 'Celular cargado'] },
+  largo: { nombre: 'Día largo', items: ['Agua', 'Comida', 'Capa de lluvia', 'Abrigo', 'Gorro y protector solar', 'Frontal', 'Botiquín', 'Bastones', 'Mapa o GPS sin señal', 'Silbato'] },
+  pernocte: { nombre: 'Pernocte', items: ['Todo lo del día largo', 'Carpa', 'Saco y colchoneta', 'Cocinilla y gas', 'Comida de la noche', 'Capa térmica extra'] },
+};
+
+// ───────────────────────── Campamento base: ordenar la pieza ─────────────────────────
+export const ZONAS_PIEZA = [
+  { id: 'cama', nombre: 'Cama', icono: '🛏️', por: 'Primero: dormir bien es la base de todo lo demás.' },
+  { id: 'suelo', nombre: 'Suelo', icono: '🟫', por: 'Poder caminar sin pisar cosas.' },
+  { id: 'medio-uso', nombre: 'Ropa a medio uso', icono: '🪑', por: 'Un solo lugar para lo que ya usaste pero no está sucio.' },
+  { id: 'escritorio', nombre: 'Escritorio', icono: '🗂️', por: 'Un espacio para estudiar y escribir.' },
+  { id: 'closet', nombre: 'Clóset', icono: '👕', por: 'Encontrar qué ponerte sin buscar.' },
+];
+export const MISIONES_ORDEN = {
+  aterrizajes: ['Pon un basurero o bolsa de basura a la vista', 'Pon un canasto abierto (sin tapa) para la ropa sucia junto a la cama', 'Elige un gancho, perchero o silla para la ropa que sirve otra vez', 'Pon una caja abierta para guardar sin doblar (poleras, ropa interior)'],
+  rescate: ['Saca toda la ropa de la cama y déjala en una sola pila en el suelo', 'Junta la ropa sucia en una bolsa o canasto', 'Saca basura, envases y platos de la pieza', 'Deja la cama lista para dormir (sábanas y almohada en su lugar)'],
+  zonas: ['Recupera un metro cuadrado del suelo', 'Dobla o cuelga 10 prendas limpias', 'Despeja una esquina del escritorio', 'Separa 5 prendas que no usas para donar', 'Ordena un cajón o una repisa del clóset'],
+  mantencion: ['Reset de 5 minutos: lo de hoy a su lugar', 'Repaso semanal de 20 minutos: suelo, escritorio y ropa'],
+};
+export const ORDEN_RECORRIDO = ['Basura', 'Loza y envases', 'Ropa sucia al canasto', 'Ropa que sirve otra vez al gancho', 'El resto a su zona'];
+export const FASES_PIEZA = [
+  { id: 'aterrizajes', nombre: 'Preparar aterrizajes', meta: 'Que cada cosa tenga dónde caer antes de ordenar.' },
+  { id: 'rescate', nombre: 'Rescatar la cama', meta: 'Dormir en una cama libre.' },
+  { id: 'zonas', nombre: 'Recuperar zonas', meta: 'Una zona a la vez, sin vaciar muebles.' },
+  { id: 'mantencion', nombre: 'Mantener', meta: 'Lo de hoy a su lugar al sacártelo; 20 min a la semana.' },
+];

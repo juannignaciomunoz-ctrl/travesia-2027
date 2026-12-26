@@ -65,6 +65,8 @@ export function crearEscena({ onCelda }) {
   const clima = new THREE.Group(); scene.add(clima);
   let celdas = new Map(); // key → { terreno, base, deco, niebla, nubes[], centro }
   let firmaTablero = '';
+  let fogata = null;
+  const efectos = [];
   let datos = null;
   let centro = new THREE.Vector3();
 
@@ -355,6 +357,22 @@ export function crearEscena({ onCelda }) {
       const f = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffa500, emissiveIntensity: 0.6, flatShading: true }));
       f.userData.gira = true; ponerEn(f, key, 0.55);
     }
+    // vivac armado: carpa con linterna encendida adentro (sin fogata: en Chile están prohibidas en parques)
+    fogata = null;
+    if (d.vivac && celdas.get(d.vivac)) {
+      const g = new THREE.Group();
+      const carpa = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.42, 4), mat(0x3f8f5f)); carpa.position.set(-0.5, 0.21, 0.28); carpa.rotation.y = Math.PI / 4; carpa.castShadow = true;
+      const brillo = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.36, 4), new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.35 }));
+      brillo.position.copy(carpa.position); brillo.position.y = 0.19; brillo.rotation.y = Math.PI / 4;
+      const llama = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+      llama.position.set(-0.5, 0.14, 0.42);
+      const olla = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.09, 8), mat(0x8a8f96)); olla.position.set(0.12, 0.05, 0.25);
+      const luzFogata = new THREE.PointLight(0xffb45a, 1.2, 3.5, 2); luzFogata.position.set(-0.5, 0.4, 0.28);
+      g.add(carpa, brillo, llama, olla, luzFogata);
+      g.scale.setScalar(1.3);
+      ponerEn(g, d.vivac);
+      fogata = { llama, luz: luzFogata };
+    }
     // montañista
     const pc = celdas.get(d.pos);
     if (pc) {
@@ -404,6 +422,14 @@ export function crearEscena({ onCelda }) {
       }
       p.needsUpdate = true;
     }
+    // efectos flotantes
+    for (let i = efectos.length - 1; i >= 0; i--) {
+      const e = efectos[i]; e.t += 1 / 60;
+      if (e.tipo === 'icono') { e.obj.position.y += 0.012; e.obj.material.opacity = Math.max(0, 1 - e.t / 1.4); }
+      else { const p = e.obj.geometry.attributes.position; for (let j = 0; j < p.count; j++) { p.setXYZ(j, p.getX(j) + e.vel[j][0], p.getY(j) + e.vel[j][1] - e.t * 0.02, p.getZ(j) + e.vel[j][2]); } p.needsUpdate = true; e.obj.material.opacity = Math.max(0, 1 - e.t / 1.3); }
+      if (e.t > 1.4) { scene.remove(e.obj); e.obj.geometry?.dispose?.(); e.obj.material.map?.dispose(); e.obj.material.dispose(); efectos.splice(i, 1); }
+    }
+    if (fogata) { fogata.luz.intensity = 1.1 + Math.sin(t * 2.2) * 0.15; }
     // relámpagos con tormenta
     if (datos?.clima === 'tormenta') {
       if (relampago <= 0 && Math.random() < 0.004) relampago = 1;
@@ -411,6 +437,25 @@ export function crearEscena({ onCelda }) {
     }
     renderer.render(scene, camara);
     requestAnimationFrame(cuadro);
+  }
+
+  function efecto(key, emoji) {
+    const c = celdas.get(key); if (!c) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (emoji === 'estallido') {
+      const n = 40, pos = new Float32Array(n * 3), vel = [];
+      for (let i = 0; i < n; i++) { pos[i * 3] = c.centro.x; pos[i * 3 + 1] = c.alto + 0.4; pos[i * 3 + 2] = c.centro.z; vel.push([(Math.random() - 0.5) * 0.08, 0.04 + Math.random() * 0.06, (Math.random() - 0.5) * 0.08]); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const p = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffd34d, size: 0.14, transparent: true, opacity: 1 }));
+      scene.add(p); efectos.push({ tipo: 'estallido', obj: p, vel, t: 0 });
+    } else {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+      const g = cv.getContext('2d'); g.font = '72px system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emoji, 48, 54);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true }));
+      sp.scale.set(0.7, 0.7, 1); sp.position.set(c.centro.x, c.alto + 1.1, c.centro.z); sp.renderOrder = 20;
+      scene.add(sp); efectos.push({ tipo: 'icono', obj: sp, t: 0 });
+    }
+    pedirCuadro();
   }
 
   function montar(contenedor) {
@@ -427,5 +472,5 @@ export function crearEscena({ onCelda }) {
   window.addEventListener('resize', () => { if (canvas.isConnected) montar(canvas.parentElement); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pedirCuadro(); });
 
-  return { canvas, montar, actualizar };
+  return { canvas, montar, actualizar, efecto };
 }
