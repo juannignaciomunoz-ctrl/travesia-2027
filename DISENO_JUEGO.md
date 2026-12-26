@@ -1452,3 +1452,25 @@ Esta sección reemplaza lo que contradiga a §29.1–29.5.
   - refugios como domo geodésico;
   - quillay, litre y espino en vez de pinos;
   - densidad de flora.
+
+### 32.3 Fase 3: flora nativa, domo y bruma con volumen (rama `visual-fase3`)
+- **Árboles propios con la silueta de las fotos.** Los del kit tienen entre 3.000 y 9.600 triángulos, demasiado para un celular; los propios tienen unos 100 a 200. Hay 3 variantes de cada especie:
+  - quillay: tronco grueso, ramas abiertas y copa alta, irregular y verde grisácea;
+  - litre: copa redonda, densa y oscura;
+  - espino: varios troncos finos y copa plana como paraguas, color oliva. Una variante está florecida en amarillo.
+  - Las hojas usan texturas del kit CC0 de Quaternius (Stylized Nature MegaKit): planos cruzados con recorte alfa.
+- **Del kit, lo liviano:** arbustos, pasto, rocas, piedras, helecho y planta.
+  - `tools/hornear-flora.mjs` los convierte a un formato compacto propio (`assets/flora/flora.bin`, 254 KB).
+  - Las texturas se redujeron a 256–512 px.
+  - En total pesa unos 0,8 MB y se guarda en caché para funcionar sin conexión. La licencia CC0 está en `assets/flora/`.
+- **Dibujo con InstancedMesh:** hasta 160 árboles por variante y cientos de matas y pastos.
+  - El bosque nativo ocupa las casillas de bosque.
+  - Hay matas y piedras junto al sendero, y rocas en las crestas.
+  - Las laderas tienen matorral y árboles sueltos.
+  - Usa azar fijo, así la flora no salta entre redibujos. Nada aparece bajo la bruma.
+- **Refugio:** domo geodésico como el de la foto. Paneles grises con triángulos amarillos y naranjos, base de madera y piedras, puerta y bandera (verde si ya llegaste).
+- **Bruma rehecha** tras el comentario de Juan ("se ve falsa, como piso blanco plano"):
+  - cada casilla desconocida tiene un velo bajo tenue y dos lomos de nubecillas con cima clara y base gris (volumen);
+  - alturas y tamaños varían por casilla, con opacidad baja y acumulativa;
+  - el color es el del aire según la hora, no blanco puro;
+  - el terreno desconocido ondula bajo la bruma.
