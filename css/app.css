@@ -767,3 +767,4 @@ body.sin-efectos *, body.sin-efectos *::before { animation: none !important; tra
 :root[data-tema="expediente-claro"] .libro { color: #4a443b; }
 :root[data-tema="expediente-claro"] .libro.leido { color: #fff8ec; }
 :root[data-tema="expediente-claro"] .aviso-suave { background: var(--aviso); }
+.sendero { padding-bottom: calc(var(--nav-alto) + 175px + env(safe-area-inset-bottom)); }

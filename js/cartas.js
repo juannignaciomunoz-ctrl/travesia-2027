@@ -52,7 +52,7 @@ export function actualizar(cartas, dias) {
   let n = 0;
   for (const c of cartas) {
     if (c.estado !== 'mano') continue;
-    const marca = cumplida(c, dias, usadas);
+    const marca = cumplida(c, dias, new Set([...usadas, ...(c.previas || [])]));
     if (marca) { c.estado = 'lista'; c.cumplidaCon = marca; usadas.add(marca); n++; }
   }
   return n;

@@ -274,6 +274,7 @@ export function crearEscena({ onCelda }) {
 
   const punteros = new Map();
   let arrastre = null, distPellizco = 0;
+  canvas.style.touchAction = 'pan-y'; // deslizar vertical baja la página; horizontal gira la cámara
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
     punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -289,8 +290,8 @@ export function crearEscena({ onCelda }) {
       distPellizco = dd; if (arrastre) arrastre.movio = true; ajustarCamara(); return;
     }
     if (arrastre) {
-      const dx = e.clientX - arrastre.x;
-      if (Math.abs(dx) > 8) arrastre.movio = true;
+      const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) arrastre.movio = true;
       if (arrastre.movio) { azimut = THREE.MathUtils.clamp(arrastre.az - dx * 0.006, -0.7, 0.7); ajustarCamara(); }
     }
   });

@@ -26,3 +26,11 @@ test('cartas: mano máxima y actualizar', () => {
   assert.equal(K.activas(cs).length, 0);
   assert.equal(K.enMano(cs).length, 1);
 });
+
+test('cartas: no cuentan lo registrado antes de descubrirlas ese mismo día', () => {
+  const c = { ...K.crearCarta({ id: 'z', hexId: 'z', dim: 'deporte', fecha: '2026-12-26' }), previas: ['f1'] };
+  const dias = { '2026-12-26': { acciones: [{ id: 'f1', tipo: 'fuerza' }] } };
+  assert.equal(K.actualizar([c], dias), 0);
+  dias['2026-12-26'].acciones.push({ id: 'f2', tipo: 'caminata' });
+  assert.equal(K.actualizar([c], dias), 1);
+});

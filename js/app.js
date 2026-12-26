@@ -75,6 +75,7 @@ function tarjetaEstaSemana(enHoja = false, soloEstudio = false) {
       ${filaCurso(curso, proximoCurso)}
       ${filaLibre(3, '🏔️', 'Torres del Paine')}${filaIngles()}
       ${soloEstudio ? '' : filaLinkedin()}
+      ${soloEstudio ? '' : filaAyer()}${soloEstudio ? '' : E.siEntonces.filter(s => s.activo).map(s => `<li><span class="ayuda-ic">🔁</span><div><strong>Si ${esc(s.si)}</strong><p>entonces ${esc(s.entonces)}</p></div></li>`).join('')}
       ${soloEstudio ? '' : `<li><span class="ayuda-ic">🧭</span><div><strong>Foco · ${esc(foco.nombre.toLowerCase())}</strong><p>💼 ${esc(foco.trabajo)}</p><p>⛰️ ${esc(foco.montana)}</p><p>🤝 ${esc(foco.gente)}</p></div></li>`}
     </ul></section>`;
 }
@@ -83,12 +84,17 @@ function filaLibre(plan, ic, nombre) {
   const p = C.PLANES_EXTRA.find(x => x.plan === plan && !E.aldeas[x.id]);
   return p ? `<li><span class="ayuda-ic">${ic}</span><div><strong>${esc(nombre)} · semana ${p.semana}: ${esc(p.tema)}</strong><p>${esc(p.obra)}</p><button class="btn chico-btn" data-a="verAldea" data-id="${p.id}">Ver</button></div></li>` : '';
 }
+function filaAyer() {
+  const m = diaDe(L.sumarDias(hoy(), -1)).manana || {};
+  const t = [m.importante ? '⭐ Hoy es un día importante: lo marcaste ayer. Que lo demás espere.' : '', m.cerro ? '⛰️ Hoy hay cerro: prepara la salida en ⛰️ Cerro › Voy a salir.' : ''].filter(Boolean);
+  return t.map(s => `<li><span class="ayuda-ic">${s.slice(0, 2)}</span><div><p>${esc(s.slice(2).trim())}</p></div></li>`).join('');
+}
 const nivelIngles = () => { const h = E.ingles?.historial || []; return h.length ? h[h.length - 1].nivel : (E.ingles?.inicial ?? 104.5); };
 const fmtNivel = n => n.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 function ritmoIngles() {
   const h = [{ fecha: E.ingles.fechaInicial, nivel: E.ingles.inicial }, ...E.ingles.historial];
-  if (h.length < 2) return ' · a tu ritmo (+0,1 cada 2 días) llegarías a ' + fmtNivel(nivelIngles() + 1.5) + ' en un mes.';
-  const dias = Math.max(1, L.diasEntre(h[0].fecha, h[h.length - 1].fecha));
+  const dias = h.length >= 2 ? L.diasEntre(h[0].fecha, h[h.length - 1].fecha) : 0;
+  if (dias < 14) return ' · a tu ritmo habitual (+0,1 cada 2 días) llegarías a ' + fmtNivel(nivelIngles() + 1.5) + ' en un mes.';
   const porDia = (h[h.length - 1].nivel - h[0].nivel) / dias;
   return porDia > 0 ? ` · a tu ritmo llegarías a ${fmtNivel(nivelIngles() + porDia * 30)} en un mes.` : '';
 }
@@ -150,7 +156,7 @@ function asegurarTablero() {
   return x.tablero;
 }
 
-const energiaDisp = () => X.energiaDisponible(L.destellosTotales(E), exp().gastado) + (exp().energiaRegalo || 0);
+const energiaDisp = () => X.energiaDisponible(L.destellosTotales(E) + (exp().energiaRegalo || 0), exp().gastado);
 const pesoMochila = () => (exp().agua || 0) + (exp().comida || 0);
 const equipoPropio = () => Object.entries(X.progresoEquipo(E)).filter(([, v]) => v.tiene).map(([id]) => id);
 const equipoActivo = () => Object.fromEntries(equipoPropio().map(id => [id, true]));
@@ -158,6 +164,11 @@ const climaHoy = () => X.clima(exp().tramo, hoy());
 const primerPasoHoy = () => exp().primerPasoFecha !== hoy();
 
 function manoCartas() {
+  const pendR = (exp().recuerdosPendientes || []).filter(t => !E.mapa.campamentos.some(c => c.tramo === t));
+  const recuerdo = pendR.length ? `<button class="btn ancho" data-a="abrirCampamento" data-t="${pendR[0]}">⛺ Elige tu recuerdo del campamento ${pendR[0]}</button>` : '';
+  return recuerdo + manoCartasSolo();
+}
+function manoCartasSolo() {
   const cs = K.enMano(exp().cartas || []);
   if (!cs.length && !K.archivadas(exp().cartas || []).length) return '';
   return `<div class="mano-cartas" aria-label="Tus cartas">${cs.map(c => { const b = K.BENEFICIOS[c.beneficio]; return `<button class="carta-mini d-${c.dim} ${c.estado}" data-a="abrirSheet" data-tipo="carta" data-clave="${c.id}"><span class="cm-ic">${D.ICONO_DIM[c.dim] || '✨'}</span><span class="cm-txt">${c.estado === 'lista' ? `Usar ${b.icono}` : 'Misión'}</span></button>`; }).join('')}<span class="mano-ayuda">${cs.some(c => c.estado === 'lista') ? 'Tienes cartas listas: tócalas para usarlas.' : 'Cartas: se cumplen con lo que haces en la vida real.'}${K.archivadas(exp().cartas || []).length ? ` <button class="enlace" data-a="irMochila" data-p="recuerdos">Archivo (${K.archivadas(exp().cartas).length})</button>` : ''}</span></div>`;
@@ -165,7 +176,7 @@ function manoCartas() {
 
 function refugiosDelTramo() {
   const t = exp().tablero;
-  return new Set([...t.refugios.map(p => X.k(...p)), X.k(...X.META)]);
+  return new Set([X.k(...X.INICIO), ...t.refugios.map(p => X.k(...p)), X.k(...X.META)]);
 }
 
 function revelar(key) {
@@ -239,7 +250,7 @@ function recogerFragmento(key) {
   const hexId = `x${x.tramo}-${key}`;
   E.mapa.hexRevelados.push({ hexId, tramo: x.tramo, dim, fragmentoId, fecha: hoy(), origen: 'expedicion' });
   x.cartas ||= [];
-  x.cartas.push(K.crearCarta({ id: L.uuid(), hexId, dim, fecha: hoy(), estado: K.hayEspacio(x.cartas) ? 'mano' : 'archivo' }));
+  x.cartas.push({ ...K.crearCarta({ id: L.uuid(), hexId, dim, fecha: hoy(), estado: K.hayEspacio(x.cartas) ? 'mano' : 'archivo' }), previas: diaDe(hoy()).acciones.map(y => y.id) });
   return hexId;
 }
 
@@ -255,6 +266,7 @@ function resumenTramo(desde, hasta) {
 function completarTramo() {
   const x = exp();
   x.tramosHechos.push({ tramo: x.tramo, desde: x.inicioTramoFecha, hasta: hoy() });
+  (x.recuerdosPendientes ||= []).push(x.tramo);
   ui.ruta = [];
   ui.sheet = { tipo: 'tramoCompleto', tramo: x.tramo, cumbre: x.tablero.cumbre, resumen: resumenTramo(x.inicioTramoFecha, hoy()) };
 }
@@ -334,6 +346,7 @@ async function avanzar() {
     render();
     await esperar(240);
     if (refugios.has(dest) && !x.refugiosActivos.includes(dest)) setTimeout(() => efectoVisual(dest, 'estallido'), 150);
+    const fuerzasLlegada = x.fuerzas;
     if (refugios.has(dest)) {
       if (crit && x.refugiosActivos.includes(dest) && x.fuerzas <= 4) darInsignia('supisteVolver');
       if (crit) { x.fuerzas = 10; x.pasosJornada = 0; }
@@ -342,7 +355,7 @@ async function avanzar() {
     if (refugios.has(dest) && !x.refugiosActivos.includes(dest)) {
       x.refugiosActivos.push(dest);
       if (dest === X.k(...X.META)) {
-        if (crit && x.fuerzas >= 7 && pesoMochila() >= 1) darInsignia('cumbreLimpia');
+        if (crit && fuerzasLlegada >= 7 && pesoMochila() >= 1) darInsignia('cumbreLimpia');
         completarTramo(); ui.animando = false; await guardar(); render(); return;
       }
       toast(crit ? '🏠 ¡Refugio! Recuperas fuerzas y puedes abastecerte.' : '🏠 ¡Refugio alcanzado! Vas bien encaminado.');
@@ -357,10 +370,11 @@ async function avanzar() {
 
 function retoActual() {
   const x = exp();
-  const ctx = { linkedinPendientes: (E.linkedin?.pasos || []).filter(p => !p.hecho).length, cursoVigente: cursoVigente(hoy()) };
+  if (x.retoBase?.tramo !== x.tramo) x.retoBase = { tramo: x.tramo, trimestre: L.trimestre(x.inicioTramoFecha || hoy()), ctx: { linkedinPendientes: (E.linkedin?.pasos || []).filter(p => !p.hecho).length, cursoVigente: cursoVigente(x.inicioTramoFecha || hoy()) } };
+  const ctx = x.retoBase.ctx;
   const cambio = x.retoCambio?.tramo === x.tramo ? x.retoCambio : null;
   const pausa = x.retoPausa === x.tramo;
-  return { ...RT.estadoReto(E, { tramo: x.tramo, trimestre: L.trimestre(hoy()), desde: x.inicioTramoFecha, ctx, cambio, pausa }), ctx, cambio, pausa };
+  return { ...RT.estadoReto(E, { tramo: x.tramo, trimestre: x.retoBase.trimestre, desde: x.inicioTramoFecha, ctx, cambio, pausa }), ctx, cambio, pausa };
 }
 
 // ── gráficos 3D (carga bajo demanda; si no hay WebGL, queda el tablero 2D) ──
@@ -487,7 +501,7 @@ function vistaOnboarding() {
       <h2>Así se juega</h2>
       <ol class="reglas">
         <li>Toca <strong>＋</strong> y marca lo que hiciste.</li>
-        <li>Cada 3 <strong>✦ destellos</strong> forman una luz que despeja una casilla del mapa.</li>
+        <li>Cada <strong>✦</strong> que ganas es <strong>⚡ para caminar</strong> por el Sendero.</li>
         <li>El domingo o el lunes cierras la semana y <strong>subes metros</strong>.</li>
         <li>Nada se pierde. Descansar también cuenta.</li>
       </ol>
@@ -1567,7 +1581,7 @@ function vistaSheet() {
         ${c ? `<p class="carta-et">MISIÓN EN LA VIDA REAL</p><p class="carta-mision">${esc(m.texto)}</p>
         <p class="carta-et">AL CUMPLIRLA</p><p class="carta-mision">${b.icono} ${esc(b.nombre)} <span class="suave">· ${esc(b.texto)}</span></p>` : ''}
       </div>
-      <p class="suave">${!c ? '' : c.estado === 'mano' ? 'Quedó activa, bajo el mapa. Se cumple sola cuando registres con ＋ algo que calce; después la usas cuando quieras. Nada vence.' : `Ya tienes ${K.MANO_MAX} cartas activas, así que esta se guardó en tu archivo (Mochila › Cartas). Actívala cuando quieras.`}</p>
+      <p class="suave">${!c ? '' : c.estado !== 'archivo' ? 'Quedó activa, bajo el mapa. Se cumple sola cuando registres con ＋ algo que calce; después la usas cuando quieras. Nada vence.' : `Ya tienes ${K.MANO_MAX} cartas activas, así que esta se guardó en tu archivo (Mochila › Cartas). Actívala cuando quieras.`}</p>
       <button class="btn primario ancho" data-a="cerrarSheet">Seguir</button>`;
   } else if (s.tipo === 'niebla') {
     const dim = L.pistaHex(s.id);
@@ -1727,7 +1741,12 @@ function render() {
   }
   const y = window.scrollY;
   const sheetY = document.querySelector('.sheet')?.scrollTop || 0;
+  const borradores = {};
+  raiz.querySelectorAll('textarea[id], input[id]:not([type=file]):not([type=checkbox]):not([type=radio])').forEach(el => { if (el.value && el.value !== el.defaultValue) borradores[el.id] = el.value; });
+  const foco = document.activeElement?.id;
   raiz.innerHTML = html;
+  for (const [id, v] of Object.entries(borradores)) { const el = document.getElementById(id); if (el && (!el.value || el.value === el.defaultValue)) el.value = v; }
+  if (foco && borradores[foco]) document.getElementById(foco)?.focus();
   const sheet = document.querySelector('.sheet');
   if (sheet) sheet.scrollTop = sheetY;
   if (document.getElementById('lienzo3d')) montar3D();
@@ -1875,8 +1894,11 @@ const A = {
   toggleLibre: d => {
     const f = hoy();
     cambiar(() => {
-      if (E.aldeas[d.id]) delete E.aldeas[d.id];
-      else {
+      if (E.aldeas[d.id]) {
+        const fv = E.aldeas[d.id].fecha;
+        delete E.aldeas[d.id];
+        if (fv && E.dias[fv]) E.dias[fv].acciones = E.dias[fv].acciones.filter(x => !(x.tipo === 'aldea' && x.datos?.aldea === d.id));
+      } else {
         E.aldeas[d.id] = { estado: 'visitada', fecha: f, posicionMetros: 0, cuaderno: null, criticos: [] };
         if (E.perfil.aldeaActual === d.id) { const sig = L.siguienteAldea(d.id); if (sig) E.perfil.aldeaActual = sig; }
         if (L.puedeAgregar(diaDe(f), 'aldea')) diaMut(f).acciones.push({ id: L.uuid(), tipo: 'aldea', datos: { aldea: d.id } });
@@ -1970,17 +1992,20 @@ const A = {
     const f = fechaRegistro();
     if (!L.puedeAgregar(diaDe(f), d.tipo)) return;
     const a = { id: L.uuid(), tipo: d.tipo };
+    let nuevaAldea = null;
     const registrar = () => {
+      if (!L.puedeAgregar(diaDe(f), d.tipo)) return;
       if (d.tipo === 'aldea' && E.perfil.aldeaActual) {
         a.datos = { aldea: E.perfil.aldeaActual };
         const prev = E.aldeas[E.perfil.aldeaActual];
+        if (!prev) nuevaAldea = E.perfil.aldeaActual;
         if (!prev || prev.estado === 'previa') E.aldeas[E.perfil.aldeaActual] = { estado: 'visitada', fecha: f, posicionMetros: L.progreso(E).metrosGanados, cuaderno: null, criticos: [] };
       }
       diaMut(f).acciones.push(a);
     };
     if (!reducirMovimiento()) el?.classList.add('pulso');
     setTimeout(() => cambiar(registrar), reducirMovimiento() ? 0 : 260);
-    toast(`${D.FICHAS[d.tipo].icono} ${L.ACCIONES[d.tipo].nombre} · +${L.ACCIONES[d.tipo].destellos} ✦`, () => cambiar(() => { const dia = diaMut(f); dia.acciones = dia.acciones.filter(x => x.id !== a.id); }));
+    toast(`${D.FICHAS[d.tipo].icono} ${L.ACCIONES[d.tipo].nombre} · +${L.ACCIONES[d.tipo].destellos} ✦`, () => cambiar(() => { const dia = diaMut(f); dia.acciones = dia.acciones.filter(x => x.id !== a.id); if (nuevaAldea) delete E.aldeas[nuevaAldea]; }));
   },
   quitar: d => cambiar(() => { const dia = diaMut(fechaRegistro()); dia.acciones = dia.acciones.filter(a => a.id !== d.id); }),
 
@@ -2005,7 +2030,7 @@ const A = {
     if (!hecho) toast('📕 Tu ensayo quedó en la biblioteca.');
   },
   archivarCarta: d => { cambiar(() => { const c = exp().cartas.find(y => y.id === d.id); if (c && c.estado === 'mano') c.estado = 'archivo'; ui.sheet = null; }); toast('🗂️ Guardada en tu archivo (Mochila › Cartas).'); },
-  activarCarta: d => { if (!K.hayEspacio(exp().cartas)) return; cambiar(() => { const c = exp().cartas.find(y => y.id === d.id); if (c && c.estado === 'archivo') { c.estado = 'mano'; c.activa = hoy(); } ui.sheet = null; }); toast('✨ Carta activa: se cumple con lo que registres desde hoy.'); },
+  activarCarta: d => { if (!K.hayEspacio(exp().cartas)) return; cambiar(() => { const c = exp().cartas.find(y => y.id === d.id); if (c && c.estado === 'archivo') { c.estado = 'mano'; c.activa = hoy(); c.previas = diaDe(hoy()).acciones.map(y => y.id); } ui.sheet = null; }); toast('✨ Carta activa: se cumple con lo que registres desde hoy.'); },
   irMochila: d => { ui.tab = 'mochila'; ui.pagina = d.p; ui.sheet = null; window.scrollTo(0, 0); render(); },
   usarCarta: d => {
     const x = exp();
@@ -2082,7 +2107,13 @@ const A = {
     toast(despues > antes ? `⛰️ ¡Subiste al nivel ${despues} de la escalera: ${C.NIVELES_CERRO[despues]}!` : `${carga ? '🎒' : '⛰️'} Anotado · mañana cuéntame cómo amaneciste (Mochila › Cerros).`);
   },
   recuperacion: d => cambiar(() => { const s = E.salidas.find(x => x.id === d.id); if (s) s.recuperacion = d.v; }),
-  borrarSalida: d => { if (!confirm('¿Borrar esta salida de la bitácora?')) return; cambiar(() => { E.salidas = E.salidas.filter(x => x.id !== d.id); }); },
+  borrarSalida: d => { if (!confirm('¿Borrar esta salida de la bitácora?')) return; cambiar(() => {
+      const s = E.salidas.find(x => x.id === d.id);
+      E.salidas = E.salidas.filter(x => x.id !== d.id);
+      const dia = s && E.dias[s.fecha];
+      const tipo = s?.cerroId === 'carga' ? 'caminata' : 'salida';
+      if (dia && !E.salidas.some(x => x.fecha === s.fecha && (x.cerroId === 'carga') === (tipo === 'caminata'))) { const i = dia.acciones.findIndex(x => x.tipo === tipo); if (i >= 0) dia.acciones.splice(i, 1); }
+    }); },
   guardarPesoO: () => { const v = numCampo('pesoO'); if (v && v > 0) { cambiar(() => { E.montana.pesoO = v; }); toast('🎒 Peso guardado.'); } },
   aterrizaje: d => cambiar(() => { const i = Number(d.i); const a = E.pieza.aterrizajes; const j = a.indexOf(i); if (j >= 0) a.splice(j, 1); else a.push(i); }),
   saltarAterrizajes: () => cambiar(() => { E.pieza.saltarAterrizajes = true; }),
@@ -2145,7 +2176,7 @@ const A = {
   fijarAldea: d => cambiar(() => { E.perfil.aldeaActual = d.id; ui.sheet = null; }),
   abrirCampamento: d => { ui.sheet = { tipo: 'campamento', tramo: Number(d.t) }; render(); },
   elegirRecuerdo: d => {
-    cambiar(() => { E.mapa.campamentos.push({ tramo: Number(d.t), fecha: hoy(), recuerdo: d.r }); ui.sheet = Number(d.t) === exp().tramo ? (retoActual().cumplido ? { tipo: 'cruzar' } : { tipo: 'reto' }) : null; ui.centrar = true; });
+    cambiar(() => { E.mapa.campamentos.push({ tramo: Number(d.t), fecha: hoy(), recuerdo: d.r }); exp().recuerdosPendientes = (exp().recuerdosPendientes || []).filter(t => t !== Number(d.t)); ui.sheet = Number(d.t) === exp().tramo ? (retoActual().cumplido ? { tipo: 'cruzar' } : { tipo: 'reto' }) : null; ui.centrar = true; });
     toast(`${L.RECUERDOS.find(r => r.id === d.r).icono} Guardado en tu mochila.`);
   },
   verTarjeta: d => cambiar(() => { E.meta.tarjetasVistas = { ...(E.meta.tarjetasVistas || {}), [`${hoy()}:${d.t}`]: true }; }),
@@ -2176,7 +2207,8 @@ const A = {
     const idSem = semanaActualId();
     const x = exp();
     let mirador = false;
-    if (!x.miradoresUsados.includes(idSem)) {
+    const semVacia = !Object.entries(E.dias).some(([f, dd]) => L.semanaISO(f).id === idSem && (dd.acciones || []).length);
+    if (!x.miradoresUsados.includes(idSem) && !semVacia && idSem <= L.semanaISO(hoy()).id) {
       asegurarTablero();
       x.vistas = Object.keys(x.tablero.celdas);
       x.miradoresUsados.push(idSem);
@@ -2338,5 +2370,7 @@ async function iniciar() {
 }
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && E) render(); });
+// Al salir de la app se guarda lo escrito en los campos que se guardan solos (data-campo).
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') document.activeElement?.dispatchEvent?.(new Event('change', { bubbles: true })); });
 
 iniciar();
