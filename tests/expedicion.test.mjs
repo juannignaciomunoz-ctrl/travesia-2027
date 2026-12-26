@@ -32,7 +32,8 @@ test('generación: determinista y siempre jugable sin equipo, tramos 1 a 24', ()
       const r = X.ruta(a, p, q, {});
       assert.ok(isFinite(r.costo) && r.costo <= 12, `tramo ${t}: segmento ${p}→${q} cuesta ${r.costo}`);
     }
-    assert.equal(a.fragmentos.length, 3);
+    assert.equal(a.fragmentos.length, 4);
+    assert.equal(a.refugios.length, 3);
     if (t === 1) assert.ok(!Object.values(a.celdas).some(x => ['rio', 'grieta', 'nieve', 'cresta'].includes(x)));
   }
 });

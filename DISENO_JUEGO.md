@@ -1346,3 +1346,59 @@ Esta sección reemplaza lo que contradiga a §29.1–29.5.
   - Cambiar la tipografía de lectura a una no condensada: los textos de la app son cortos, y el subconjunto latino cubre áéíóúñ¿¡.
   - Quitar la cinta: es parte del nivel de diseño pedido; queda apagable.
 - **PUNTO A REVISAR POR JUAN:** una variante clara "topográfica diurna" del Expediente, para leer a pleno sol.
+
+## 31. Simplificación (26-12-2026, tras la revisión de Claude del PC)
+**Problema:**
+- Hay demasiados conceptos: ✦, ⚡, fuerzas, agua, comida, peso, oficio, cartas, retos e insignias.
+- El registro tiene 14 fichas y la Mochila, 14 secciones.
+- Hay dos progresos paralelos: la altitud por cerrar semanas y los tramos del Sendero.
+- Un tramo cuesta 8 a 14 ⚡ y se ganan unos 45 a la semana, así que el agua, el clima y el vivac casi no importan.
+
+### 31.1 Un solo recurso: ⚡
+- ✦ y ⚡ ya valían lo mismo (1 ✦ = 1 ⚡). Se deja de mostrar ✦: las fichas dicen "+2 ⚡".
+
+### 31.2 "Hoy" mínimo
+- **Paso 1:** energía y sueño, igual que ahora.
+- **Paso 2:** "Tus fichas", hasta 5.
+  - Son las que elegiste en el menú de la semana.
+  - Si no elegiste, son las 5 que más usaste en los últimos 14 días. Al principio: fuerza, lectura, Duolingo, caminata y pausa.
+  - El resto queda detrás de "Más fichas".
+- La noche y "Para mañana" quedan plegados bajo "Más".
+
+### 31.3 Un solo progreso: la montaña del Sendero
+- La altitud la da el Sendero: 600 m + 150 m por tramo completado + lo avanzado dentro del tramo.
+- Los hitos reales (San Cristóbal 880 m, El Carbón 1.370 m, La Cruz 2.552 m) y el bioma salen de esa misma altitud.
+- **Cerrar la semana** ya no sube metros. Da ⚡ extra para el Sendero (1 ⚡ cada 10 m que antes sumaba; una semana típica, unos 5 ⚡) y el mirador.
+  - Así cerrar la semana y caminar mueven la misma montaña.
+
+### 31.4 Tramos más largos
+- El tablero pasa de 8 a 12 filas, con 3 refugios.
+- Un tramo cuesta del orden de 18 a 30 ⚡, unos 3 a 4 días de vida real.
+- El agua, la comida, el clima y el vivac pasan a importar.
+- El tramo en curso se regenera una vez al cambiar el tamaño. Se avisa; no se pierde nada más.
+
+### 31.5 Mochila ordenada
+- Las 14 secciones se agrupan en 4 estantes:
+  - **Montaña:** cerros, equipo, bitácora y oficio, cartas y recuerdos.
+  - **Crecer:** explorar, cursos, LinkedIn, escaleras, si-entonces.
+  - **Mi historia:** logros, reparar.
+  - **Sistema:** respaldo, ajustes, por qué funciona.
+
+### 31.6 Hora de acostarse (opcional)
+- En el paso del sueño se agrega "Me acosté: antes de 23 · 23–24 · después de 24", porque la meta de METAS es la regularidad.
+- Es un dato para mirar en Progreso, no un puntaje.
+
+### 31.7 Correcciones tras la revisión de Gemini (26-12-2026)
+- **50 m por tramo,** no 150. Con unos 2 tramos por semana, son unos 100 m semanales: La Cruz (2.552 m) queda hacia el otoño y el Aconcagua sigue siendo el horizonte largo.
+  - La altitud que Juan ya llevaba por cerrar semanas se conserva (metros heredados).
+- **Cerrar la semana da ⚡ fijos:** +6 por revisar las áreas, +2 por el logro y +2 por las preguntas de energía.
+  - Una semana de pausas vale lo mismo que una de avances. No tienta inflar y descansar cuenta igual.
+  - El cierre sigue con sus 9 dimensiones, el logro, la energía y el texto quincenal.
+- **Fichas por defecto:** fuerza, lectura, conversación, ejercicio social y pausa.
+  - Siempre hay 1 espacio reservado para el foco del trimestre (en el T1: postular o conversar).
+- **Costo de un tramo:** entre 16 y 26 ⚡ (validación de generación).
+- Al regenerar el tramo por el cambio de tamaño, se devuelven 10 ⚡.
+- **Hora de acostarse:** 4 franjas neutras, sin juicio.
+- **No aceptado:**
+  - Eliminar agua, comida, fuerzas, oficio, retos e insignias: Juan pidió explícitamente el criterio de montaña y la exigencia creciente. El modo "simple" de Ajustes ya los apaga.
+  - Quitar Duolingo: Juan decidió medir el inglés con Duolingo el 25-12-2026.

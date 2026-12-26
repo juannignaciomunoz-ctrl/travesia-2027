@@ -2,9 +2,9 @@
 // Tablero 6 × 8 en coordenadas odd-r (filas impares desplazadas a la derecha); fila 0 abajo.
 
 export const COLS = 6;
-export const FILAS = 8;
+export const FILAS = 12; // §31.4: tramos más largos
 export const INICIO = [2, 0];
-export const META = [3, 7];
+export const META = [3, 11];
 
 export const TERRENOS = {
   senda:   { nombre: 'Senda', icono: '', expuesta: false },
@@ -121,7 +121,7 @@ export function generarCandidato(tramo, bioma, intento) {
   for (let r = 0; r < FILAS; r++) for (let c = 0; c < COLS; c++) celdas[k(c, r)] = elegir(rnd, w);
   // Río con vado (desde el tramo 2)
   if (tramo >= 2 && rnd() < 0.75) {
-    const fila = [2, 4, 6][Math.floor(rnd() * 3)];
+    const fila = [2, 5, 7, 10][Math.floor(rnd() * 4)];
     const vado = Math.floor(rnd() * COLS);
     for (let c = 0; c < COLS; c++) celdas[k(c, fila)] = c === vado ? 'pedrero' : 'rio';
   }
@@ -130,11 +130,11 @@ export function generarCandidato(tramo, bioma, intento) {
     const n = 2 + Math.floor(rnd() * 3) + (esCumbre(tramo) ? 2 : 0);
     for (let i = 0; i < n; i++) celdas[k(Math.floor(rnd() * COLS), 1 + Math.floor(rnd() * (FILAS - 2)))] = 'grieta';
   }
-  const refugios = [[Math.floor(rnd() * COLS), 3], [Math.floor(rnd() * COLS), 5]];
+  const refugios = [[Math.floor(rnd() * COLS), 3], [Math.floor(rnd() * COLS), 6], [Math.floor(rnd() * COLS), 9]];
   for (const p of [INICIO, META, ...refugios]) celdas[k(...p)] = 'senda';
   const libres = Object.keys(celdas).filter(x => !['roca', 'rio', 'grieta'].includes(celdas[x]) && ![INICIO, META, ...refugios].some(p => k(...p) === x));
   const fragmentos = [];
-  while (fragmentos.length < 3 && libres.length) fragmentos.push(libres.splice(Math.floor(rnd() * libres.length), 1)[0]);
+  while (fragmentos.length < 4 && libres.length) fragmentos.push(libres.splice(Math.floor(rnd() * libres.length), 1)[0]);
   return { tramo, bioma, celdas, refugios, fragmentos, cumbre: esCumbre(tramo), semilla: intento };
 }
 
@@ -149,7 +149,7 @@ export function validar(t) {
     total += sin;
     if (ruta(t, a, b, TODO_EQUIPO).costo <= sin * 0.75) hayAtajo = true;
   }
-  if (total < 12) return false;
+  if (total < 16 || total > 26) return false; // §31.7: costo parejo, sin tramos castigadores
   if (t.tramo >= 3 && !hayAtajo) return false;
   return true;
 }
@@ -162,7 +162,7 @@ export function generarTramo(tramo, bioma = 'precordillera') {
     ultimo = t;
   }
   // Respaldo: abrir una senda recta para garantizar que se pueda jugar.
-  for (let r = 0; r < FILAS; r++) ultimo.celdas[k(r < 4 ? 2 : 3, r)] = 'senda';
+  for (let r = 0; r < FILAS; r++) ultimo.celdas[k(r < 6 ? 2 : 3, r)] = 'senda';
   return ultimo;
 }
 

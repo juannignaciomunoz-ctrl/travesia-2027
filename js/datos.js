@@ -296,10 +296,10 @@ export const LINKEDIN_PASOS = [
 // Ayuda «?» de cada pantalla: qué es, cómo se registra y qué da en el juego.
 export const AYUDA = {
   sendero: { titulo: 'El sendero', items: [
-    ['🧗', 'Tú', 'Subes por la senda cuando cierras la semana. Cada área marcada te da metros.'],
-    ['✦', 'Destellos', 'Lo que registras cada día da destellos. Cada 3 forman una luz que despeja una casilla de niebla.'],
+    ['🧗', 'Tú', 'Subes caminando el Sendero con la ⚡ de tu vida real. Cerrar la semana te da ⚡ extra.'],
+    ['⚡', 'Marcha', 'Lo que registras cada día te da ⚡ para caminar. Cerrar la semana da ⚡ extra.'],
     ['🌫️', 'Niebla', 'El ícono gris es una pista de lo que hay debajo. Tócala para saber más.'],
-    ['⛺', 'Campamento', 'Cada 150 m llegas a uno y eliges un recuerdo para tu mochila.'],
+    ['⛺', 'Campamento', 'Al final de cada tramo (50 m de altura) llegas a uno y eliges un recuerdo para tu mochila.'],
     ['＋', 'Registrar', 'El botón naranja abre lo de hoy: cómo amaneces y qué hiciste.'],
     ['📌', 'Esta semana', 'Lo que toca leer, el ejercicio social y el foco del trimestre.'],
   ] },
@@ -341,7 +341,7 @@ export const AYUDA = {
   pensar: { titulo: 'Pensar', items: [
     ['🧠', 'Qué es', 'Una pregunta difícil al día para afinar tu razonamiento y tu ojo crítico. No hay respuesta correcta: lo que cuenta es pensar con rigor.'],
     ['🔧', 'Método', 'Cada pregunta trae una herramienta de pensamiento (contraejemplo, contrafactual, steelman…). Úsala para responder.'],
-    ['✍️', 'Respuesta', 'Escribe o dicta con el micrófono del teclado. Responder da +2 ✦ una vez al día.'],
+    ['✍️', 'Respuesta', 'Escribe o dicta con el micrófono del teclado. Responder da +2 ⚡ una vez al día.'],
     ['🔁', 'Volver', 'Puedes releer tus respuestas y volver a pensar una pregunta tiempo después: ver cómo cambió tu mirada es parte del ejercicio.'],
   ] },
   mirarme: { titulo: 'Mirarme', items: [

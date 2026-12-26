@@ -227,7 +227,7 @@ export function semanaRegistrada(sem) {
 }
 
 export const ALTITUD_BASE = 600;
-export const METROS_POR_TRAMO = 150;
+export const METROS_POR_TRAMO = 50; // §31.7: ~2 tramos por semana ≈ 100 m; La Cruz hacia el otoño, el Aconcagua como horizonte largo
 
 export const CUMBRES_MAPA = [
   { id: 'san-cristobal', nombre: 'San Cristóbal', altitud: 880 },
@@ -243,17 +243,33 @@ export const BIOMAS = [
   { id: 'estepa', nombre: 'Estepa patagónica', desde: 2250 },
 ];
 
+// Un solo progreso (§31.3): la altitud la da el Sendero. 150 m por tramo completado más lo avanzado
+// dentro del tramo (cada refugio alcanzado es una parte del tramo). Cerrar la semana da ⚡, no metros.
 export function progreso(estado) {
-  const semanas = Object.values(estado.semanas || {});
-  const metrosGanados = semanas.reduce((s, w) => s + metrosSemana(w), 0);
+  const x = estado.expedicion || {};
+  const hechos = (x.tramosHechos || []).length;
+  const partes = (x.refugiosTotales || 3) + 1;
+  const activos = (x.refugiosActivos || []).length;
+  const dentro = Math.min(partes - 1, activos);
+  const metrosGanados = (x.metrosHeredados || 0) + hechos * METROS_POR_TRAMO + Math.round((dentro / partes) * METROS_POR_TRAMO);
   const altitud = ALTITUD_BASE + metrosGanados;
-  const tramo = Math.floor(metrosGanados / METROS_POR_TRAMO) + 1;
+  const tramo = hechos + 1;
   const alCampamento = METROS_POR_TRAMO - (metrosGanados % METROS_POR_TRAMO);
   const bioma = [...BIOMAS].reverse().find(b => metrosGanados >= b.desde);
   const alcanzadas = CUMBRES_MAPA.filter(c => altitud >= c.altitud);
   const proxima = CUMBRES_MAPA.find(c => altitud < c.altitud) || null;
-  const semanasRegistradas = semanas.filter(semanaRegistrada).length;
+  const semanasRegistradas = Object.values(estado.semanas || {}).filter(semanaRegistrada).length;
   return { metrosGanados, altitud, tramo, alCampamento, bioma, alcanzadas, proxima, semanasRegistradas };
+}
+
+// ⚡ por cerrar la semana (§31.7): fija, no depende de si marcaste Avancé o Pausa (no tienta inflar; descansar cuenta igual).
+// +6 por revisar las áreas, +2 por anotar un logro, +2 por responder qué te dio y quitó energía.
+export function energiaSemana(sem) {
+  if (!sem?.cerrada || !semanaRegistrada(sem)) return 0;
+  return 6 + (sem.logro?.trim() ? 2 : 0) + (sem.energiaMas?.texto?.trim() && sem.energiaMenos?.texto?.trim() ? 2 : 0);
+}
+export function energiaCierres(estado) {
+  return Object.values(estado.semanas || {}).reduce((s, w) => s + energiaSemana(w), 0);
 }
 
 // ───────────────────────── Sugerencias del cierre semanal ─────────────────────────

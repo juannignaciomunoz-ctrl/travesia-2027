@@ -66,19 +66,22 @@ test('metros semanales: ejemplo del diseño suma 75', () => {
   assert.equal(L.metrosSemana({ dims: {}, energiaMas: { texto: 'x' } }), 0); // energía cuenta solo con las dos respuestas
 });
 
-test('progreso: 1.240 m ganados → altitud 1.840, tramo 9, dos cumbres', () => {
-  const sem = { dims: Object.fromEntries(L.DIMS.map(d => [d.id, 'avance'])), logro: 'x', energiaMas: { texto: 'a' }, energiaMenos: { texto: 'b' } }; // 105
-  const estado = { semanas: {} };
-  for (let i = 0; i < 11; i++) estado.semanas['w' + i] = sem; // 1155
-  estado.semanas.extra = { dims: { carrera: 'avance', trabajo: 'avance', articulo: 'avance', estudio: 'avance', montana: 'avance', circuitoO: 'avance', deporte: 'avance', sueno: 'avance', social: 'pausa' }, logro: '' }; // 83 → 1238
-  estado.semanas.extra2 = { dims: { carrera: 'algo' } }; // 6 → 1244
+test('progreso único: la altitud la da el Sendero y cerrar la semana da ⚡', () => {
+  const estado = { semanas: {}, expedicion: { tramosHechos: Array.from({ length: 24 }, (_, n) => ({ tramo: n + 1 })), refugiosActivos: ['a', 'b'], refugiosTotales: 3, metrosHeredados: 40 } };
   const p = L.progreso(estado);
-  assert.equal(p.metrosGanados, 1244);
-  assert.equal(p.altitud, 1844);
-  assert.equal(p.tramo, 9);
+  assert.equal(p.metrosGanados, 40 + 24 * 50 + 25);
+  assert.equal(p.altitud, 1865);
+  assert.equal(p.tramo, 25);
   assert.deepEqual(p.alcanzadas.map(c => c.id), ['san-cristobal', 'el-carbon']);
   assert.equal(p.proxima.id, 'la-cruz');
   assert.equal(p.bioma.id, 'valle');
+  const sem = { cerrada: true, dims: Object.fromEntries(L.DIMS.map(d => [d.id, 'avance'])), logro: 'x', energiaMas: { texto: 'a' }, energiaMenos: { texto: 'b' } }; // 105 m
+  assert.equal(L.energiaSemana(sem), 10);
+  assert.equal(L.energiaSemana({ ...sem, cerrada: false }), 0);
+  // una semana de pausas cuenta igual que una de avances (no tienta inflar)
+  assert.equal(L.energiaSemana({ cerrada: true, dims: { carrera: 'pausa' } }), 6);
+  assert.equal(L.energiaSemana({ cerrada: true, dims: { carrera: 'avance' } }), 6);
+  assert.equal(L.energiaCierres({ semanas: { a: sem, b: { cerrada: true, dims: { carrera: 'pausa' } } } }), 16);
 });
 
 test('sugerencias del cierre: nunca sugiere pausa y respeta umbrales', () => {
@@ -117,7 +120,7 @@ test('cierre en texto: formato de METAS §9', () => {
   assert.match(t, /- Deporte: sin marcar, Avancé\. BodBot ×3/);
   assert.match(t, /- Logros: Correo enviado/);
   assert.match(t, /- Me dio energía: Cerro/);
-  assert.match(t, /- Semanas registradas en total y altitud: 1 semana · 625 m/);
+  assert.match(t, /- Semanas registradas en total y altitud: 1 semana · 600 m/);
 });
 
 test('validar respaldo', () => {
@@ -164,8 +167,7 @@ test('fragmentos: primero los no vistos, luego en ciclo', () => {
 
 test('campamentos pendientes y recuerdos', () => {
   const e = L.estadoVacio('2026-12-20');
-  e.semanas.a = { dims: Object.fromEntries(L.DIMS.map(d => [d.id, 'avance'])), logro: 'x', energiaMas: { texto: 'a' }, energiaMenos: { texto: 'b' } };
-  e.semanas.b = { dims: { carrera: 'avance', trabajo: 'avance', articulo: 'avance', estudio: 'avance', montana: 'avance' } }; // 105 + 50 = 155
+  e.expedicion = { tramosHechos: [{ tramo: 1 }], refugiosActivos: [] }; // un tramo del Sendero completado
   assert.deepEqual(L.campamentosPendientes(e), [1]);
   e.mapa.campamentos.push({ tramo: 1, recuerdo: 'brujula' });
   assert.deepEqual(L.campamentosPendientes(e), []);
