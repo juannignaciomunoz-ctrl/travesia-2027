@@ -1438,3 +1438,17 @@ Esta sección reemplaza lo que contradiga a §29.1–29.5.
   - la niebla aún se ve como bolas blancas;
   - el valle es una planicie verde;
   - aparece una franja clara de bruma entre las lomas y el cordón medio, que se resuelve con el terreno continuo.
+
+### 32.2 Fase 2: terreno, agua y bruma (rama `visual-fase2`)
+- **Terreno continuo:** una malla única con sombreado suave, como Alfinia, en vez de prismas hexagonales.
+  - La altura y el color mezclan de forma suave las casillas cercanas: sendero de tierra, pasto con bosque, cresta, nieve, roca y lecho de río.
+  - Fuera del tablero suben laderas de pasto seco que pasan a roca, así el sendero queda en un valle.
+- **Lo que no has descubierto se dibuja como terreno "desconocido",** pálido y bajo la bruma: el terreno nunca revela ríos ni rocas antes de tiempo. La malla se recalcula al descubrir casillas.
+- **Las casillas siguen existiendo,** invisibles, para recibir los toques. Los hexágonos aparecen como línea tenue solo mientras planificas una ruta.
+- **Agua:** un plano ondulado y animado que asoma donde baja el terreno. Su color refleja el cielo según el momento: azul de día, oscuro al atardecer y casi negro de noche. Las marcas de ruta flotan sobre el agua.
+- **Bruma:** tres velos bajos, anchos y semitransparentes por casilla desconocida. Se mueven lento y su color sigue al del horizonte. Se acabaron las "bolas blancas".
+- **Rendimiento:** la resolución del terreno depende de la calidad automática (0,5 / 0,42 / 0,34 m).
+- **Pendiente para la Fase 3:**
+  - refugios como domo geodésico;
+  - quillay, litre y espino en vez de pinos;
+  - densidad de flora.
