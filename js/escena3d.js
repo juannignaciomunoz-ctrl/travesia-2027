@@ -30,12 +30,13 @@ export function crearEscena({ onCelda }) {
   canvas.style.touchAction = 'none';
 
   const scene = new THREE.Scene();
-  const camara = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+  const camara = new THREE.PerspectiveCamera(38, 1, 0.1, 800);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x556644, 1.1);
   const sol = new THREE.DirectionalLight(0xffffff, 2.2);
   sol.castShadow = true;
   sol.shadow.mapSize.set(1024, 1024);
-  Object.assign(sol.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 60 });
+  Object.assign(sol.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 70 });
+  sol.shadow.bias = -0.0005; sol.shadow.normalBias = 0.02;
   scene.add(hemi, sol, sol.target);
 
   // ── geometrías y materiales compartidos ──
@@ -69,6 +70,181 @@ export function crearEscena({ onCelda }) {
   const efectos = [];
   let datos = null;
   let centro = new THREE.Vector3();
+  // ══════════ Escena «Cordillera» (DISENO_JUEGO.md §32, Fase 1: cámara y luz) ══════════
+  // Paleta limitada por momento del día, tomada de las fotos de referencia (valle de montaña de día,
+  // cordillera encendida al atardecer, noche azul) y bruma por capas: lo lejano se aclara hacia el horizonte.
+  const MOMENTOS = {
+    dia:       { cenit: 0x2f78c8, horizonte: 0xc9e0ee, sol: 0xfff0d8, solI: 2.6, elev: 36, hemiCielo: 0xdcecff, hemiSuelo: 0x7d6b4f, hemiI: 0.85, suelo: 0x8c9658, roca: 0x5e5a5a, nieve: 0xffffff, disco: 0xfff6d8, az: 2.4, brumaCerca: 26, amb: 0.55, dif: 0.6 },
+    atardecer: { cenit: 0x3a2f5c, horizonte: 0xff8a3a, sol: 0xff9a4a, solI: 3.2, elev: 9, hemiCielo: 0x8c7ea6, hemiSuelo: 0x3a2a34, hemiI: 0.6, suelo: 0x5f5a36, roca: 0x3a2c34, nieve: 0xffb98a, disco: 0xffc06a, az: -2.3, brumaCerca: 30, amb: 0.22, dif: 1.25 },
+    noche:     { cenit: 0x02060f, horizonte: 0x1a2a46, sol: 0xaec2ff, solI: 0.95, elev: 40, hemiCielo: 0x6f88c8, hemiSuelo: 0x1a2232, hemiI: 0.9, suelo: 0x2f3c3c, roca: 0x3a4252, nieve: 0xc2d0ea, disco: 0xeef2ff, az: -0.6, brumaCerca: 26, amb: 0.32, dif: 0.45 },
+    tormenta:  { cenit: 0x2c343d, horizonte: 0x76808a, sol: 0xc9d2dc, solI: 0.85, elev: 50, hemiCielo: 0xaab4be, hemiSuelo: 0x3b3f3a, hemiI: 0.85, suelo: 0x5a6548, roca: 0x5a5d60, nieve: 0xd6dde3, disco: 0xd9e0e6, az: 2.4, brumaCerca: 14, amb: 0.55, dif: 0.25 },
+  };
+  let estilo = 'cordillera', momento = null;
+  const geoCielo = new THREE.SphereGeometry(320, 32, 16);
+  geoCielo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(geoCielo.attributes.position.count * 3), 3));
+  const cieloMesh = new THREE.Mesh(geoCielo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+  cieloMesh.renderOrder = -10;
+  const texDisco = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.22, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })();
+  const disco = new THREE.Sprite(new THREE.SpriteMaterial({ map: texDisco, fog: false, depthWrite: false, transparent: true }));
+  disco.renderOrder = -9;
+  const cordillera = new THREE.Group();
+  const capas = []; // { mesh, k, alturas }
+  let sueloLejano = null;
+  const dirSol = new THREE.Vector3();
+
+  // Cresta procedural: suma de ondas con picos, determinista por capa.
+  function cresta(i, n, semilla, amp) {
+    const a = (i / n) * Math.PI * 2;
+    let h = 0;
+    const filo = (f, s) => 1 - Math.abs(Math.sin(a * f + semilla * s));
+    h = filo(2.5, 1) * 0.42 + filo(6, 2.1) * 0.28 + filo(14, 0.7) * 0.18 + filo(31, 3.3) * 0.12;
+    return amp * (0.18 + Math.pow(Math.max(0, h), 2.2) * 1.25);
+  }
+
+  function construirCordillera() {
+    limpiar(cordillera);
+    capas.length = 0;
+    const def = [ // radio, altura máxima, cuánta bruma (0 = nada, 1 = color del horizonte)
+      { r: 36, amp: 3.6, k: 0.06, semilla: 1.3, nieve: 9 },
+      { r: 64, amp: 14, k: 0.16, semilla: 4.1, nieve: 0.62 },
+      { r: 115, amp: 56, k: 0.26, semilla: 7.7, nieve: 0.29 },
+    ];
+    for (const c of def) {
+      const n = 260, pos = [], alt = [];
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const h = cresta(i, n, c.semilla, c.amp);
+        const cx = Math.sin(a), cz = -Math.cos(a);
+        // tres anillos: pie (más cerca), ladera y cresta: así las laderas reciben luz y sombra
+        pos.push(centro.x + cx * (c.r - c.amp * 0.9), -1.5, centro.z + cz * (c.r - c.amp * 0.9));
+        pos.push(centro.x + cx * (c.r - c.amp * 0.35), h * 0.55, centro.z + cz * (c.r - c.amp * 0.35));
+        pos.push(centro.x + cx * c.r, h, centro.z + cz * c.r);
+        alt.push(-1.5 / c.amp, 0.55 * h / c.amp, h / c.amp);
+      }
+      const idx = [];
+      for (let i = 0; i < n; i++) for (let f = 0; f < 2; f++) { const a = i * 3 + f, b = (i + 1) * 3 + f; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+      let geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      geo = geo.toNonIndexed(); // caras planas, estilo low-poly
+      geo.computeVertexNormals();
+      // altura relativa por vértice (para nieve) tras desindexar
+      const p = geo.attributes.position, rel = new Float32Array(p.count);
+      for (let v = 0; v < p.count; v++) rel[v] = Math.max(0, p.getY(v)) / c.amp;
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(p.count * 3), 3));
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false })); // sombreado propio (ver pintarCordillera)
+      m.renderOrder = -5;
+      cordillera.add(m);
+      capas.push({ mesh: m, k: c.k, rel, nieve: c.nieve });
+    }
+    sueloLejano = new THREE.Mesh(new THREE.CircleGeometry(140, 48), new THREE.MeshLambertMaterial({ color: 0x8a9a5a }));
+    sueloLejano.rotation.x = -Math.PI / 2; sueloLejano.position.set(centro.x, -0.05, centro.z); sueloLejano.receiveShadow = true;
+    cordillera.add(sueloLejano);
+  }
+
+  // Sombreado propio por cara: luz ambiente + luz directa según la orientación respecto del sol,
+  // y bruma por capa (mezcla con el color del horizonte). Así la nieve brilla y la roca no se lava.
+  function pintarCordillera(M) {
+    const horiz = new THREE.Color(M.horizonte), roca = new THREE.Color(M.roca), nieve = new THREE.Color(M.nieve), tmp = new THREE.Color(), n = new THREE.Vector3();
+    for (const c of capas) {
+      const geo = c.mesh.geometry, col = geo.attributes.color, nor = geo.attributes.normal;
+      const umbral = c.nieve; // solo la cordillera alta lleva nieve; las lomas cercanas, nunca
+      for (let v = 0; v < col.count; v++) {
+        const t = THREE.MathUtils.smoothstep(c.rel[v], umbral - 0.06, umbral + 0.04);
+        n.set(nor.getX(v), nor.getY(v), nor.getZ(v));
+        const luz = M.amb + M.dif * Math.max(0, n.dot(dirSol));
+        tmp.copy(roca).lerp(nieve, t).multiplyScalar(luz);
+        tmp.lerp(horiz, c.k * (1 - t * 0.6)); // bruma por capa; la nieve la resiste
+        col.setXYZ(v, tmp.r, tmp.g, tmp.b);
+      }
+      col.needsUpdate = true;
+    }
+    if (sueloLejano) sueloLejano.material.color.set(M.suelo);
+  }
+
+  function pintarCielo(M) {
+    const p = geoCielo.attributes.position, col = geoCielo.attributes.color;
+    const cen = new THREE.Color(M.cenit), hor = new THREE.Color(M.horizonte), tmp = new THREE.Color();
+    for (let v = 0; v < p.count; v++) {
+      const y = p.getY(v) / 320;
+      const t = y <= 0 ? 0 : Math.pow(y, 0.3);
+      tmp.copy(hor).lerp(cen, t);
+      col.setXYZ(v, tmp.r, tmp.g, tmp.b);
+    }
+    col.needsUpdate = true;
+  }
+
+  function momentoDe(d) {
+    const h = d.hora;
+    if (d.clima === 'tormenta') return 'tormenta';
+    if (h < 6.5 || h >= 20.5) return 'noche';
+    if (h < 8 || h >= 18.5) return 'atardecer';
+    return 'dia';
+  }
+
+  function luzCordillera(d) {
+    const nombre = momentoDe(d);
+    const M = { ...MOMENTOS[nombre] };
+    if (d.clima === 'niebla') { M.horizonte = 0xd5d9d8; M.cenit = 0xaab6bd; M.solI *= 0.6; }
+    // sol bajo al atardecer (sombras largas), alto de día; viene del poniente (izquierda) al atardecer
+    // de día el sol viene por detrás y de lado (cerros iluminados de frente, sombras largas hacia adelante);
+    // al atardecer, bajo desde el poniente, enciende la nieve como en la foto de la cordillera
+    const az = nombre === 'atardecer' ? (d.hora < 12 ? -M.az : M.az) : M.az;
+    const el = THREE.MathUtils.degToRad(M.elev);
+    dirSol.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
+    if (momento !== nombre + d.clima) { momento = nombre + d.clima; pintarCielo(M); pintarCordillera(M); }
+    scene.background = null;
+    if (!cieloMesh.parent) scene.add(cieloMesh, disco, cordillera);
+    horizonte.visible = false;
+    const bruma = new THREE.Color(M.horizonte);
+    scene.fog = d.clima === 'niebla' ? new THREE.Fog(bruma, 6, 26) : new THREE.Fog(bruma, M.brumaCerca, nombre === 'tormenta' ? 44 : 80);
+    hemi.color.set(M.hemiCielo); hemi.groundColor.set(M.hemiSuelo); hemi.intensity = M.hemiI;
+    sol.color.set(M.sol); sol.intensity = M.solI;
+    disco.material.color.set(M.disco);
+    disco.material.opacity = nombre === 'tormenta' ? 0 : 1;
+    const esc = nombre === 'noche' ? 16 : nombre === 'atardecer' ? 44 : 30;
+    disco.scale.set(esc, esc, 1);
+    renderer.toneMappingExposure = nombre === 'noche' ? 1.45 : 1;
+    colocarSol();
+    prepararClima(d.clima, d.bioma, nombre === 'noche');
+  }
+
+  function colocarSol() {
+    if (estilo !== 'cordillera') return;
+    sol.position.copy(foco).addScaledVector(dirSol, 30);
+    sol.target.position.copy(foco);
+    // el disco vive lejos, en la dirección del sol (más bajo que la luz real para que se vea sobre la cordillera)
+    const vis = dirSol.clone();
+    if (momento?.startsWith('atardecer')) vis.y = 0.05; // sol a ras de la cordillera
+    if (momento?.startsWith('noche')) { vis.set(-0.5, 0.34, -0.8); } // luna visible sobre la cordillera
+    disco.position.copy(camara.position).addScaledVector(vis.normalize(), 280);
+    cieloMesh.position.copy(camara.position);
+  }
+
+  // ── calidad automática y contador de cuadros ──
+  let calidad = 2, fpsMedido = 60, fpsEl = null, verFps = false;
+  const muestras = [];
+  function aplicarCalidad() {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, [1, 1.3, 1.75][calidad]));
+    renderer.shadowMap.enabled = calidad > 0;
+    sol.shadow.mapSize.set(calidad === 2 ? 2048 : 1024, calidad === 2 ? 2048 : 1024);
+    if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; }
+    if (canvas.parentElement) { const w = canvas.parentElement.clientWidth || 360; renderer.setSize(w, canvas.clientHeight || 420, false); }
+  }
+  function medir(ahora) {
+    muestras.push(ahora);
+    while (muestras.length && ahora - muestras[0] > 2000) muestras.shift();
+    if (muestras.length < 10) return;
+    fpsMedido = (muestras.length - 1) / ((muestras[muestras.length - 1] - muestras[0]) / 1000);
+    if (fpsEl) fpsEl.textContent = `${Math.round(fpsMedido)} cps · calidad ${['baja', 'media', 'alta'][calidad]}`;
+    // baja la calidad sola si no alcanza 30 cuadros por segundo de forma sostenida
+    if (fpsMedido < 27 && calidad > 0 && ahora - (medir.ultimo || 0) > 4000) { calidad--; medir.ultimo = ahora; muestras.length = 0; aplicarCalidad(); }
+  }
 
   // ── montañista ──
   const yo = new THREE.Group();
@@ -188,6 +364,7 @@ export function crearEscena({ onCelda }) {
     }
     centro.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
     construirHorizonte(pal);
+    if (estilo === 'cordillera') { construirCordillera(); momento = null; }
     ajustarCamara();
   }
 
@@ -226,15 +403,19 @@ export function crearEscena({ onCelda }) {
       }
     }
     if (noche && !estrellas) {
-      const n = 300, pos = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, e = Math.random() * 0.6 + 0.25; pos[i * 3] = centro.x + Math.cos(a) * 60 * Math.cos(e); pos[i * 3 + 1] = 60 * Math.sin(e); pos[i * 3 + 2] = centro.z + Math.sin(a) * 60 * Math.cos(e); }
+      const n = estilo === 'cordillera' ? 900 : 300, pos = new Float32Array(n * 3);
+      const RE = estilo === 'cordillera' ? 250 : 60;
+      for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, e = estilo === 'cordillera' ? Math.asin(Math.random() * 0.75 + 0.06) : Math.random() * 0.6 + 0.25; pos[i * 3] = centro.x + Math.cos(a) * RE * Math.cos(e); pos[i * 3 + 1] = RE * Math.sin(e); pos[i * 3 + 2] = centro.z + Math.sin(a) * RE * Math.cos(e); }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      estrellas = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.25, sizeAttenuation: true }));
+      estrellas = new THREE.Points(geo, estilo === 'cordillera' ? new THREE.PointsMaterial({ color: 0xf2f6ff, size: 3.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.95, depthWrite: false }) : new THREE.PointsMaterial({ color: 0xffffff, size: 0.25, sizeAttenuation: true }));
       scene.add(estrellas);
     } else if (!noche && estrellas) { scene.remove(estrellas); estrellas.geometry.dispose(); estrellas = null; }
   }
 
   function luz(d) {
+    if (estilo === 'cordillera') return luzCordillera(d);
+    if (cieloMesh.parent) scene.remove(cieloMesh, disco, cordillera);
+    horizonte.visible = true; renderer.toneMappingExposure = 1;
     const pal = PALETA[d.bioma] || PALETA.precordillera;
     const h = d.hora;
     const noche = h < 6.5 || h >= 20.5;
@@ -258,11 +439,25 @@ export function crearEscena({ onCelda }) {
 
   // ── cámara con arrastre y pellizco ──
   let azimut = 0, zoom = 1;
+  const CAM = { fov: 54, polar: 64, dist: 13.5, mira: 3.4, adelante: 3.4 };
+  let mirarZ = null, posAnterior = null;
   const foco = new THREE.Vector3();
   let focoListo = false;
   function ajustarCamara() {
     const ancho = canvas.clientWidth || 360, alto = canvas.clientHeight || 420;
     camara.aspect = ancho / alto;
+    if (estilo === 'cordillera') {
+      // cámara baja: se ve la cordillera, el cielo y las estrellas; el montañista queda en el tercio inferior
+      camara.fov = CAM.fov;
+      if (!focoListo) { foco.copy(centro); focoListo = true; }
+      const dist = CAM.dist * zoom, polar = THREE.MathUtils.degToRad(CAM.polar);
+      camara.position.set(foco.x + Math.sin(azimut) * dist * Math.sin(polar), dist * Math.cos(polar), foco.z + Math.cos(azimut) * dist * Math.sin(polar));
+      camara.lookAt(foco.x, CAM.mira, foco.z);
+      camara.updateProjectionMatrix();
+      colocarSol();
+      return;
+    }
+    camara.fov = 38;
     const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * camara.aspect);
     const dist = (5.9 / Math.tan(hfov / 2)) * zoom;
     const polar = THREE.MathUtils.degToRad(38);
@@ -306,13 +501,24 @@ export function crearEscena({ onCelda }) {
     rayo.setFromCamera(ptr, camara);
     const objetivos = [...celdas.values()].map(c => (c.base.visible ? c.base : c.niebla));
     const hit = rayo.intersectObjects(objetivos, false)[0];
-    if (hit?.object.userData.key) onCelda(hit.object.userData.key);
+    if (hit?.object.userData.key) {
+      const key = hit.object.userData.key, c = celdas.get(key);
+      if (estilo === 'cordillera' && c && c.centro.z < yo.position.z - 5) mirarZ = c.centro.z + 1.5; // acerca la zona lejana para afinar el toque
+      onCelda(key);
+    }
   });
   canvas.addEventListener('pointercancel', e => { punteros.delete(e.pointerId); arrastre = null; });
 
   // ── actualizar con los datos del juego ──
   function actualizar(d) {
     datos = d;
+    if (d.pos !== posAnterior) { mirarZ = null; posAnterior = d.pos; } // al caminar, la cámara vuelve a seguir al montañista
+    const nuevoEstilo = d.estilo || 'cordillera';
+    if (nuevoEstilo !== estilo) { estilo = nuevoEstilo; firmaTablero = ''; momento = null; if (estrellas) { scene.remove(estrellas); estrellas.geometry.dispose(); estrellas = null; } }
+    verFps = !!d.verFps;
+    if (verFps && !fpsEl) { fpsEl = document.createElement('div'); fpsEl.className = 'fps3d'; fpsEl.textContent = '… cps'; }
+    if (verFps && fpsEl && canvas.parentElement && !fpsEl.isConnected) canvas.parentElement.appendChild(fpsEl);
+    if (!verFps && fpsEl) { fpsEl.remove(); fpsEl = null; }
     const firma = JSON.stringify(d.celdas) + d.bioma;
     if (firma !== firmaTablero) { firmaTablero = firma; construir(d); yoListo = false; focoListo = false; }
     const vistas = new Set(d.vistas), conocidas = new Set(d.conocidas), ruta = d.ruta || [];
@@ -396,8 +602,10 @@ export function crearEscena({ onCelda }) {
     if (moviendo) { yo.position.add(dif.multiplyScalar(0.16)); yo.rotation.y = Math.atan2(-dif.x, -dif.z) || yo.rotation.y; }
     cuerpo.position.y = 0.45 + (moviendo ? Math.abs(Math.sin(t * 14)) * 0.05 : Math.sin(t * 2) * 0.01);
     // la cámara sigue al montañista para que quede en la parte media-alta del lienzo
-    const zMin = centro.z - 3.2, zMax = centro.z + 3.2;
-    const objetivoZ = THREE.MathUtils.clamp(yo.position.z + 1.6, zMin, zMax);
+    const cord = estilo === 'cordillera';
+    const zMin = centro.z - (cord ? 7 : 3.2), zMax = centro.z + (cord ? 5.5 : 3.2);
+    const objetivoZ = THREE.MathUtils.clamp(cord && mirarZ !== null ? mirarZ : yo.position.z + (cord ? -CAM.adelante : 1.6), zMin, zMax);
+    if (cord) clima.position.set(foco.x - centro.x, 0, foco.z - centro.z);
     if (Math.abs(foco.z - objetivoZ) > 0.01 || Math.abs(foco.x - centro.x) > 0.01) { foco.x += (centro.x - foco.x) * 0.08; foco.z += (objetivoZ - foco.z) * 0.08; ajustarCamara(); }
     // nubes de niebla, árboles con viento, fragmentos y riesgo
     for (const cel of celdas.values()) {
@@ -436,7 +644,9 @@ export function crearEscena({ onCelda }) {
       if (relampago <= 0 && Math.random() < 0.004) relampago = 1;
       if (relampago > 0) { hemi.intensity = 0.7 + relampago * 2; relampago -= 0.08; if (relampago <= 0) hemi.intensity = 0.7; }
     }
+    if (estrellas && estilo === 'cordillera') estrellas.material.opacity = 0.75 + Math.sin(t * 0.9) * 0.15;
     renderer.render(scene, camara);
+    medir(ahora);
     requestAnimationFrame(cuadro);
   }
 
@@ -462,6 +672,7 @@ export function crearEscena({ onCelda }) {
   function montar(contenedor) {
     for (const h of [...contenedor.children]) if (h !== canvas) h.remove();
     if (canvas.parentElement !== contenedor) contenedor.appendChild(canvas);
+    if (fpsEl) contenedor.appendChild(fpsEl);
     const ancho = contenedor.clientWidth || 360;
     const alto = Math.round(Math.min(window.innerHeight * 0.64, ancho * 1.3));
     renderer.setSize(ancho, alto, false);
@@ -473,5 +684,6 @@ export function crearEscena({ onCelda }) {
   window.addEventListener('resize', () => { if (canvas.isConnected) montar(canvas.parentElement); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pedirCuadro(); });
 
+  if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('debug')) window.__cam = { CAM, capas, rehacer: () => { ajustarCamara(); pedirCuadro(); } };
   return { canvas, montar, actualizar, efecto };
 }

@@ -1402,3 +1402,39 @@ Esta sección reemplaza lo que contradiga a §29.1–29.5.
 - **No aceptado:**
   - Eliminar agua, comida, fuerzas, oficio, retos e insignias: Juan pidió explícitamente el criterio de montaña y la exigencia creciente. El modo "simple" de Ajustes ya los apaga.
   - Quitar Duolingo: Juan decidió medir el inglés con Duolingo el 25-12-2026.
+
+## 32. Etapa visual (26-12-2026): un tramo de muestra, bioma precordillera
+- **Referencias** (`referencias/`, no se publica):
+  - Alfinia: terreno continuo, cámara baja, bruma, colores apagados.
+  - Atardecer en la cordillera: nieve encendida y cerros de abajo oscuros.
+  - Valle con sendero: paleta de día.
+  - Quillay, litre y espino: siluetas de los árboles.
+  - Domo geodésico: será el refugio, por decisión de Juan.
+- **Reglas:**
+  - No cambian reglas, costos ni datos guardados.
+  - Se trabaja en una rama aparte.
+  - La escena anterior queda como "Clásica" en Ajustes.
+  - Cada fase se revisa con capturas a 390×844 en cuatro condiciones (día, atardecer, noche y tormenta) y espera el OK de Juan.
+
+### 32.1 Fase 1: cámara y luz (rama `visual-fase1`)
+- **Cámara baja:**
+  - 64° desde la vertical, mirando a un punto 3,4 m sobre el suelo, con campo de visión de 54°.
+  - El montañista queda en el tercio inferior y se ven la cordillera, el cielo y las estrellas.
+- **Casillas lejanas:** al tocar una casilla lejana, la cámara se desliza hasta ella para afinar el toque. Al caminar, vuelve a seguir al montañista.
+- **Cordillera en tres capas** con bruma creciente:
+  - lomas cercanas sin nieve;
+  - cordón medio con algo de nieve;
+  - cordillera alta, aserrada y nevada en su mitad superior.
+  - Tienen sombreado propio por cara, sin mapeo de tonos, para que la nieve brille y la roca no se lave.
+- **Paleta limitada por momento:**
+  - día: sol por detrás y de lado, sombras largas hacia adelante;
+  - atardecer: sol bajo, nieve rosada y cielo naranja;
+  - noche: luna, 900 estrellas y exposición más alta para que el tablero se lea;
+  - tormenta: gris y bruma cercana.
+- **Bruma en dos niveles:** niebla de escena desde unos 26 m más la bruma propia de cada capa.
+- **Reto sobre el cielo:** la tarjeta del reto ahora va sobre el cielo del tablero, así los botones flotantes no la tapan al entrar.
+- **Calidad automática:** si se miden menos de 27 cuadros por segundo de forma sostenida, baja la resolución y luego apaga las sombras. El contador de cuadros es opcional en Ajustes.
+- **Pendiente para la Fase 2:**
+  - la niebla aún se ve como bolas blancas;
+  - el valle es una planicie verde;
+  - aparece una franja clara de bruma entre las lomas y el cordón medio, que se resuelve con el terreno continuo.

@@ -396,7 +396,7 @@ const usar3D = () => !sin3d && (E.perfil.graficos || '3d') === '3d';
 function datos3D() {
   const x = exp();
   const t = x.tablero;
-  const cl = climaHoy();
+  const cl = window.__climaDebug ? { tipo: window.__climaDebug } : climaHoy();
   const riesgo = criterio() && (cl.tipo === 'tormenta' || cl.tipo === 'viento')
     ? x.vistas.filter(k => X.riesgoGolpe(cl, t.celdas[k], nivelOficio()).p > 0) : [];
   return {
@@ -404,7 +404,8 @@ function datos3D() {
     refugios: t.refugios.map(p => X.k(...p)), activos: x.refugiosActivos, meta: X.k(...X.META), cumbre: t.cumbre,
     fragmentos: t.fragmentos.filter(f => !x.fragmentosRecogidos.includes(`${x.tramo}:${f}`)),
     pos: x.pos, ruta: ui.ruta || [], seleccion: ui.seleccion, clima: cl.tipo, riesgo, brujula: !!equipoActivo().brujula,
-    hora: new Date().getHours() + new Date().getMinutes() / 60,
+    hora: window.__horaDebug ?? (new Date().getHours() + new Date().getMinutes() / 60),
+    estilo: E.perfil.escena || 'cordillera', verFps: !!E.perfil.verFps,
     vivac: x.vivacArmado?.pos === x.pos ? x.pos : null,
   };
 }
@@ -702,7 +703,6 @@ function vistaSendero() {
     bajo = `<div class="bajo-tablero">
       <p class="pildora guia">${esc(guia)}</p>
       ${manoCartas()}
-      ${tarjetaReto()}
       ${ui.ofertaBitacora ? `<button class="btn ancho" data-a="abrirSheet" data-tipo="bitacora">📓 Anotar en la bitácora (suma oficio)</button>` : ''}
       ${criterio() ? (enRefugio(x.pos) ? `<button class="btn ancho" data-a="abrirSheet" data-tipo="abastecer">🎒 Abastecerte · 💧 ${x.agua} · 🍫 ${x.comida}</button>`
         : `<button class="btn ancho ${x.vivacArmado?.pos === x.pos ? 'activo' : ''}" data-a="armarVivac">${x.vivacArmado?.pos === x.pos ? '✓ Vivac armado aquí' : '⛺ Armar vivac aquí'} · ${esc(X.pronosticoVivac(X.calidadVivac({ terreno: t.celdas[x.pos], cl: climaHoy(), carpa: equipoActivo().carpa, nivel: nivelOficio(), comida: x.comida, agua: x.agua }) === null ? null : X.calidadVivac({ terreno: t.celdas[x.pos], cl: climaHoy(), carpa: equipoActivo().carpa, nivel: nivelOficio(), comida: x.comida, agua: x.agua }) + 1, nivelOficio()))}</button>`) : ''}
@@ -725,7 +725,7 @@ function vistaSendero() {
   <main class="sendero ${ui.ruta?.length ? 'jugando' : ''}">
     ${ui.ruta?.length ? '' : banners(hoy())}
     <p class="parte">${criterio() ? estadoCriterio() : ''}${esc(titulo)} · ${esc(textoClima(climaHoy()))}${manana ? ` · 📻 mañana: ${esc({ despejado: 'despejado', viento: 'viento', niebla: 'niebla', tormenta: 'tormenta' }[manana])}` : ''}</p>
-    <div class="lienzo b-${p.bioma.id}">${usar3D() ? '<div id="lienzo3d" class="lienzo3d"><p class="suave centro-txt">Cargando la montaña…</p></div>' : vistaTablero()}</div>
+    <div class="lienzo b-${p.bioma.id}">${usar3D() ? '<div id="lienzo3d" class="lienzo3d"><p class="suave centro-txt">Cargando la montaña…</p></div>' : vistaTablero()}${ui.sheet || !E.meta.configurado ? '' : `<div class="sobre-lienzo">${tarjetaReto()}</div>`}</div>
     ${bajo}
   </main>
   <div class="dock">${panel}</div>`;
@@ -1345,6 +1345,9 @@ function vistaAjustes() {
     <section class="tarjeta">
       <h3>🏔️ Gráficos</h3>
       <div class="fila2">${[['3d', '3D (montaña)'], ['2d', '2D ligero']].map(([v, t]) => `<button class="btn ${(E.perfil.graficos || '3d') === v ? 'activo' : ''}" data-a="ajusteGraficos" data-v="${v}">${t}</button>`).join('')}</div>
+      ${(E.perfil.graficos || '3d') === '3d' ? `<p class="etiqueta">Escena 3D</p><div class="fila2">${[['cordillera', '🏔️ Cordillera (nueva)'], ['clasica', '🧩 Clásica']].map(([v, t]) => `<button class="btn ${(E.perfil.escena || 'cordillera') === v ? 'activo' : ''}" data-a="ajusteEscena" data-v="${v}">${t}</button>`).join('')}</div>
+      <button class="btn ancho ${E.perfil.verFps ? 'activo' : ''}" data-a="ajusteFps">${E.perfil.verFps ? '✓ ' : ''}Mostrar cuadros por segundo (para medir en tu celular)</button>
+      <p class="suave">Si tu celular no alcanza 30 cuadros por segundo, la escena baja la calidad sola.</p>` : ''}
       <p class="suave">En 3D puedes girar la vista arrastrando con un dedo y acercar pellizcando. Si tu celular se calienta o va lento, usa 2D.${sin3d ? ' Este dispositivo no soporta 3D: se usa 2D.' : ''}</p>
     </section>
     <section class="tarjeta">
@@ -1860,6 +1863,8 @@ const A = {
   },
   ajusteModo: d => cambiar(() => { E.perfil.modoExpedicion = d.v; }),
   ajusteGraficos: d => cambiar(() => { E.perfil.graficos = d.v; }),
+  ajusteEscena: d => cambiar(() => { E.perfil.escena = d.v; }),
+  ajusteFps: () => cambiar(() => { E.perfil.verFps = !E.perfil.verFps; }),
   pruebaBorrarHoy: () => {
     if (!confirm('¿Borrar todo lo registrado hoy (energía, acciones, ánimo)?')) return;
     cambiar(() => { delete E.dias[hoy()]; });
