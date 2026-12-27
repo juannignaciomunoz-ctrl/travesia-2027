@@ -1667,7 +1667,7 @@ Desarrolla §9.4 (ruta B: fines de febrero de 2028; ensayo general en el sur en 
   - la entrada se aclara: $14.200 es residente, a verificar; $48.500 es la tarifa adulto general;
   - BPSP y la Guardería Coirón quedan explicados;
   - se agrega verificar la hora límite de salida desde Los Perros.
-  - Total base: unos $706.200 más el equipo que falte.
+  - Total base: unos $696.200 más el equipo que falte.
 - **Equipo:** se agrupa en categorías (refugio y sueño, ropa y calzado, cocina y agua, seguridad y documentos) con especificaciones:
   - carpa con varillas de aluminio;
   - saco de 0 a −5 °C de confort;
