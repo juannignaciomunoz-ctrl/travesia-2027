@@ -363,6 +363,7 @@ async function avanzar() {
       x.refugiosActivos.push(dest);
       if (dest === X.k(...X.META)) {
         if (crit && fuerzasLlegada >= 7 && pesoMochila() >= 1) darInsignia('cumbreLimpia');
+        if (usar3D() && escena3d) { render(); await escena3d.toma(dest); } // toma de cámara alrededor de la meta (se salta tocando)
         completarTramo(); ui.animando = false; await guardar(); render(); return;
       }
       toast(crit ? '🏠 ¡Refugio! Recuperas fuerzas y puedes abastecerte.' : '🏠 ¡Refugio alcanzado! Vas bien encaminado.');
@@ -406,7 +407,7 @@ function datos3D() {
     fragmentos: t.fragmentos.filter(f => !x.fragmentosRecogidos.includes(`${x.tramo}:${f}`)),
     pos: x.pos, ruta: ui.ruta || [], seleccion: ui.seleccion, clima: cl.tipo, riesgo, brujula: !!equipoActivo().brujula,
     hora: window.__horaDebug ?? (new Date().getHours() + new Date().getMinutes() / 60),
-    estilo: E.perfil.escena || 'cordillera', verFps: !!E.perfil.verFps,
+    estilo: E.perfil.escena || 'cordillera', verFps: !!E.perfil.verFps, reducir: !!E.perfil.reducirEfectos, sonido: !!E.perfil.sonido,
     vivac: x.vivacArmado?.pos === x.pos ? x.pos : null,
   };
 }
@@ -726,7 +727,7 @@ function vistaSendero() {
   <main class="sendero ${ui.ruta?.length ? 'jugando' : ''}">
     ${ui.ruta?.length ? '' : banners(hoy())}
     <button class="parte compacta" data-a="abrirSheet" data-tipo="queEs" data-clave="criterio">${criterio() ? `💪${x.fuerzas} 💧${x.agua} 🍫${x.comida} · ` : ''}${esc(titulo)} · ${({ despejado: '☀️', viento: '🌬️', niebla: '🌫️', tormenta: '⛈️' })[climaHoy().tipo] || ''}${manana ? ` · 📻 ${({ despejado: '☀️', viento: '🌬️', niebla: '🌫️', tormenta: '⛈️' })[manana]}` : ''} <span class="que-es">ver</span></button>
-    <div class="lienzo b-${p.bioma.id}">${usar3D() ? '<div id="lienzo3d" class="lienzo3d"><p class="suave centro-txt">Cargando la montaña…</p></div>' : vistaTablero()}${ui.sheet || !E.meta.configurado ? '' : `<div class="sobre-lienzo">${ui.completa ? '' : tarjetaReto()}</div>`}${usar3D() ? `<div class="botones-mapa">${ui.completa ? '<button class="btn-mapa" data-a="girarMapa" aria-label="Girar a horizontal o vertical">⟳</button>' : ''}<button class="btn-mapa" data-a="mapaCompleto" aria-label="${ui.completa ? 'Salir de pantalla completa' : 'Ver el mapa en pantalla completa'}">${ui.completa ? '✕' : '⛶'}</button></div>` : ''}</div>
+    <div class="lienzo b-${p.bioma.id}">${usar3D() ? '<div id="lienzo3d" class="lienzo3d"><p class="suave centro-txt">Cargando la montaña…</p></div>' : vistaTablero()}${ui.sheet || !E.meta.configurado ? '' : `<div class="sobre-lienzo">${ui.completa ? '' : tarjetaReto()}</div>`}${usar3D() ? `<div class="botones-mapa">${E.perfil.sonido ? '<button class="btn-mapa" data-a="ajusteSonido" aria-label="Silenciar el sonido ambiente">🔇</button>' : ''}${ui.completa ? '<button class="btn-mapa" data-a="girarMapa" aria-label="Girar a horizontal o vertical">⟳</button>' : ''}<button class="btn-mapa" data-a="mapaCompleto" aria-label="${ui.completa ? 'Salir de pantalla completa' : 'Ver el mapa en pantalla completa'}">${ui.completa ? '✕' : '⛶'}</button></div>` : ''}</div>
     ${bajo}
   </main>
   <div class="dock">${panel}</div>`;
@@ -1233,10 +1234,55 @@ function vistaSemanaTipo() {
   </main>`;
 }
 
+// ───────────────────────── Etapa 4: Circuito O (DISENO_JUEGO.md §35.2) ─────────────────────────
+function circuito() {
+  const c = (E.circuito ||= {});
+  c.presupuesto ||= C.CIRCUITO_O.presupuesto.map(p => ({ ...p }));
+  c.equipo ||= C.CIRCUITO_O.equipo.flatMap(g => g.items.map(n => ({ nombre: n, cat: g.cat, tengo: false, costo: 0 })));
+  c.reservas ||= C.CIRCUITO_O.reservas.map(n => ({ nombre: n, estado: 'pendiente' }));
+  return c;
+}
+const ahorradoO = () => Object.values(E.dias).reduce((s, d) => s + (d.acciones || []).filter(x => x.tipo === 'ahorroO').reduce((t, x) => t + (x.datos?.monto || 0), 0), 0);
+function vistaCircuito() {
+  const c = circuito(), D0 = C.CIRCUITO_O;
+  const total = c.presupuesto.reduce((s, p) => s + (Number(p.monto) || 0), 0);
+  const meta = c.meta || total, ahorrado = ahorradoO();
+  const pct = Math.min(100, Math.round((ahorrado / Math.max(1, meta)) * 100));
+  const meses = Math.max(0, Math.round((new Date(D0.fechaViaje) - new Date(hoy())) / 2.63e9));
+  const mes = f => { const [y, m] = f.split('-'); return ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Number(m) - 1] + ' ' + y; };
+  const ahoraMes = hoy().slice(0, 7);
+  return `<main class="pantalla con-nav">${cabeceraPagina('Circuito O')}
+    <section class="tarjeta destacada"><h3>🏕️ ${esc(D0.ruta)}</h3><p class="suave">Faltan unos ${meses} meses. Datos de la temporada 2026-27: cambian cada año, verifícalos antes de pagar.</p></section>
+    <section class="tarjeta"><h3>🗓️ Hitos <span class="suave">una guía, no plazos</span></h3><ul class="checklist">${D0.hitos.map(h => `<li><span>${h.fecha === ahoraMes ? '📍' : '·'}</span><div><strong>${mes(h.fecha)}</strong> · ${esc(h.texto)}</div></li>`).join('')}</ul></section>
+    <section class="tarjeta"><h3>💰 Ahorro</h3>
+      <p><strong>${fmtPeso(ahorrado)}</strong> de ${fmtPeso(meta)}</p>
+      <div class="barra-item"><span style="width:${pct}%"></span></div>
+      <div class="fila2"><button class="btn primario" data-a="abrirSheet" data-tipo="ahorroO">💰 Anotar ahorro</button>
+        <label class="mini">Meta (CLP)<input class="campo" type="number" inputmode="numeric" data-campo="metaO" value="${meta}"></label></div>
+      <p class="suave">Lo ahorrado suma tus registros de «💰 Ahorré plata para el viaje».</p></section>
+    <section class="tarjeta"><h3>🧾 Presupuesto estimado <span class="suave">editable</span></h3>
+      ${c.presupuesto.map((p, i) => `<div class="fila-pres"><div><strong>${esc(p.nombre)}</strong><small>${esc(p.nota || '')}</small></div><input class="campo" type="number" inputmode="numeric" data-campo="presO" data-i="${i}" value="${p.monto}"></div>`).join('')}
+      <p><strong>Total del viaje: ${fmtPeso(total)}</strong></p>
+      ${(() => { const falta = c.equipo.filter(q => !q.tengo).reduce((s, q) => s + (Number(q.costo) || 0), 0); return falta ? `<p class="suave">Más el equipo que te falta: ${fmtPeso(falta)} · en total ${fmtPeso(total + falta)}</p>` : ''; })()}
+      ${c.meta && c.meta !== total ? `<button class="btn ancho" data-a="metaOTotal">Usar el total como meta</button>` : ''}</section>
+    <section class="tarjeta"><h3>🎒 Equipo</h3><p class="suave">Marca lo que ya tienes. Pon un costo si te falta, para sumarlo al presupuesto.</p>
+      ${c.equipo.map((q, i) => `${i === 0 || c.equipo[i - 1].cat !== q.cat ? `<p class="etiqueta">${esc(q.cat || '')}</p>` : ''}<div class="fila-pres"><button class="check ${q.tengo ? 'on' : ''}" data-a="equipoO" data-i="${i}" aria-pressed="${q.tengo}">${q.tengo ? '✓' : ''}</button><span class="crece">${esc(q.nombre)}</span>${q.tengo ? '' : `<input class="campo costo-eq" type="number" inputmode="numeric" placeholder="costo" data-campo="costoEqO" data-i="${i}" value="${q.costo || ''}">`}</div>`).join('')}
+      <p class="suave">Te falta equipo por ${fmtPeso(c.equipo.filter(q => !q.tengo).reduce((s, q) => s + (Number(q.costo) || 0), 0))} (lo que hayas estimado).</p></section>
+    <section class="tarjeta"><h3>🎫 Reservas</h3>
+      ${c.reservas.map((r, i) => `<div class="fila-pres"><button class="check ${r.estado === 'reservado' ? 'on' : ''}" data-a="reservaO" data-i="${i}" aria-pressed="${r.estado === 'reservado'}">${r.estado === 'reservado' ? '✓' : ''}</button><span class="crece">${esc(r.nombre)}</span><small class="suave">${r.estado === 'reservado' ? 'reservado' : 'pendiente'}</small></div>`).join('')}
+      ${D0.avisos.map(t => `<p class="aviso-suave">${esc(t)}</p>`).join('')}</section>
+    <section class="tarjeta"><h3>🧭 Ensayo general · marzo de 2027</h3>
+      <p><strong>${esc(D0.ensayo.nombre)}</strong></p><p>${esc(D0.ensayo.datos)}</p><p>🚌 ${esc(D0.ensayo.acceso)}</p><p class="suave">${esc(D0.ensayo.alternativa)}</p>
+      <p class="suave">${D0.ensayo.fuentes.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">Fuente ${i + 1}</a>`).join(' · ')}</p>
+      <p class="aviso-suave">Por decidir: confirma el destino del ensayo y si se puede pernoctar fuera del camping (los senderos largos son ida y vuelta en el día). Cuando lo hagas, anótalo en ⛰️ Cerro › Volví con los días y la mochila: cuenta para «¿Estoy listo?».</p></section>
+    <button class="btn ancho" data-a="irPagina" data-p="montana">⛰️ ¿Estoy listo para el O? (datos de tus salidas)</button>
+  </main>`;
+}
+
 // ───────────────────────── Mochila ─────────────────────────
 function vistaMochila() {
   const grupos = [
-    ['⛰️ Montaña', [['montana', '⛰️', 'Cerros y preparación'], ['equipo', '🎒', 'Equipo'], ['bitacora', '📓', 'Bitácora y oficio'], ['recuerdos', '🃏', 'Cartas y recuerdos']]],
+    ['⛰️ Montaña', [['montana', '⛰️', 'Cerros y preparación'], ['circuito', '🏕️', 'Circuito O'], ['equipo', '🎒', 'Equipo'], ['bitacora', '📓', 'Bitácora y oficio'], ['recuerdos', '🃏', 'Cartas y recuerdos']]],
     ['🌱 Crecer', [['explorar', '🔎', 'Explorar caminos'], ['cursos', '🎓', 'Cursos'], ['linkedin', '💼', 'LinkedIn'], ['escaleras', '🧗', 'Escaleras'], ['siEntonces', '🔁', 'Si-entonces'], ['semanaTipo', '📅', 'Semana tipo']]],
     ['📖 Mi historia', [['logros', '🏆', 'Logros'], ['reparaciones', '🩹', 'Reparar']]],
     ['⚙️ Sistema', [['respaldo', '💾', 'Respaldo'], ['ajustes', '⚙️', 'Ajustes'], ['teoria', '🔬', 'Por qué funciona']]],
@@ -1430,7 +1476,8 @@ function vistaAjustes() {
       <div class="fila2">${[['3d', '3D (montaña)'], ['2d', '2D ligero']].map(([v, t]) => `<button class="btn ${(E.perfil.graficos || '3d') === v ? 'activo' : ''}" data-a="ajusteGraficos" data-v="${v}">${t}</button>`).join('')}</div>
       ${(E.perfil.graficos || '3d') === '3d' ? `<p class="etiqueta">Escena 3D</p><div class="fila2">${[['cordillera', '🏔️ Cordillera (nueva)'], ['clasica', '🧩 Clásica']].map(([v, t]) => `<button class="btn ${(E.perfil.escena || 'cordillera') === v ? 'activo' : ''}" data-a="ajusteEscena" data-v="${v}">${t}</button>`).join('')}</div>
       <button class="btn ancho ${E.perfil.verFps ? 'activo' : ''}" data-a="ajusteFps">${E.perfil.verFps ? '✓ ' : ''}Mostrar cuadros por segundo (para medir en tu celular)</button>
-      <p class="suave">Si tu celular no alcanza 30 cuadros por segundo, la escena baja la calidad sola.</p>` : ''}
+      <p class="suave">Si tu celular no alcanza 30 cuadros por segundo, la escena baja la calidad sola.</p>
+      <button class="btn ancho ${E.perfil.sonido ? 'activo' : ''}" data-a="ajusteSonido">${E.perfil.sonido ? '🔊 Sonido ambiente activado' : '🔈 Activar sonido ambiente (viento y río)'}</button>` : ''}
       <p class="suave">En 3D puedes girar la vista arrastrando con un dedo y acercar pellizcando. Si tu celular se calienta o va lento, usa 2D.${sin3d ? ' Este dispositivo no soporta 3D: se usa 2D.' : ''}</p>
     </section>
     <section class="tarjeta">
@@ -1641,6 +1688,7 @@ function vistaSheet() {
     cuerpo = `<h3>🏕️ Circuito O · ¿qué hiciste?</h3>
       <div class="pila">
         <button class="btn ancho izq" data-a="abrirSheet" data-tipo="ahorroO">💰 Ahorré plata para el viaje</button>
+        <button class="btn ancho izq" data-a="irMochila" data-p="circuito">🏕️ Ver mi plan del Circuito O</button>
         <button class="btn ancho izq" data-a="pasoCircuito" data-v="equipo">🎒 Conseguí o preparé equipo</button>
         <button class="btn ancho izq" data-a="pasoCircuito" data-v="reservas">📅 Avancé en reservas o trámites</button>
         <button class="btn ancho izq" data-a="pasoCircuito" data-v="info">📚 Me informé de la ruta o del parque</button>
@@ -1896,7 +1944,7 @@ function render() {
   if (!E.meta.configurado) html = vistaOnboarding() + vistaSheet();
   else if (ui.reentrada) html = vistaReentrada() + vistaSheet();
   else {
-    const paginas = { semanaTipo: vistaSemanaTipo, montana: vistaMontana, bitacora: vistaBitacora, explorar: vistaExplorar, equipo: vistaEquipo, linkedin: vistaLinkedin, cursos: vistaCursos, ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
+    const paginas = { circuito: vistaCircuito, semanaTipo: vistaSemanaTipo, montana: vistaMontana, bitacora: vistaBitacora, explorar: vistaExplorar, equipo: vistaEquipo, linkedin: vistaLinkedin, cursos: vistaCursos, ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
     const tabs = { sendero: vistaSendero, semana: vistaSemanaTab, atlas: vistaAtlas, mochila: vistaMochila };
     html = (ui.pagina ? paginas[ui.pagina]() : tabs[ui.tab]()) + nav() + vistaSheet();
   }
@@ -1994,6 +2042,7 @@ const A = {
   ajusteModo: d => cambiar(() => { E.perfil.modoExpedicion = d.v; }),
   ajusteGraficos: d => cambiar(() => { E.perfil.graficos = d.v; }),
   ajusteEscena: d => cambiar(() => { E.perfil.escena = d.v; }),
+  ajusteSonido: () => { const on = !E.perfil.sonido; escena3d?.sonido(on); cambiar(() => { E.perfil.sonido = on; }); },
   ajusteFps: () => cambiar(() => { E.perfil.verFps = !E.perfil.verFps; }),
   pruebaBorrarHoy: () => {
     if (!confirm('¿Borrar todo lo registrado hoy (energía, acciones, ánimo)?')) return;
@@ -2422,6 +2471,9 @@ const A = {
     cambiar(() => { E.cursos.push({ id: L.uuid(), titulo: val('ncEntidad') ? `${titulo} (${val('ncEntidad')})` : titulo, inicio, fin, estado: 'enCurso', costo: 0, modulos: Array.from({ length: n }, (_, i) => ({ id: L.uuid(), titulo: `Módulo ${i + 1}`, hecho: false, fecha: null })) }); });
     toast('🎓 Curso agregado. La ficha 🎓 aparece en «Hoy» mientras esté vigente.');
   },
+  equipoO: d => cambiar(() => { const q = circuito().equipo[Number(d.i)]; q.tengo = !q.tengo; }),
+  reservaO: d => cambiar(() => { const r = circuito().reservas[Number(d.i)]; r.estado = r.estado === 'reservado' ? 'pendiente' : 'reservado'; r.fecha = r.estado === 'reservado' ? hoy() : null; }),
+  metaOTotal: () => cambiar(() => { const c = circuito(); c.meta = c.presupuesto.reduce((s, p) => s + (Number(p.monto) || 0), 0); }),
   quitarCurso: d => { if (!confirm('¿Quitar este curso? Se borran sus módulos.')) return; cambiar(() => { E.cursos = E.cursos.filter(c => c.id !== d.c); }); },
   sheetSet: d => { ui.sheet[d.k] = d.v; render(); },
   guardarPeldano: () => {
@@ -2600,6 +2652,9 @@ raiz.addEventListener('change', async e => {
     } catch { toast('El archivo no se pudo leer como respaldo.'); }
     return;
   }
+  if (campo === 'metaO') { circuito().meta = Math.max(0, Number(el.value) || 0); await guardar(); render(); return; }
+  if (campo === 'presO') { circuito().presupuesto[Number(el.dataset.i)].monto = Math.max(0, Number(el.value) || 0); await guardar(); render(); return; }
+  if (campo === 'costoEqO') { circuito().equipo[Number(el.dataset.i)].costo = Math.max(0, Number(el.value) || 0); await guardar(); render(); return; }
   if (campo === 'ensayo') { ((E.ensayoFicha ||= {})[el.dataset.n] ||= {})[el.dataset.k] = el.value.trim(); await guardar(); return; }
   if (campo === 'cierreBloque') { (E.cierresBloque ||= {})[el.dataset.b] = el.value.trim(); await guardar(); return; }
   if (campo === 'inicioCurso' || campo === 'finCurso') { const c = E.cursos.find(x => x.id === el.dataset.c); if (c && el.value) c[campo === 'inicioCurso' ? 'inicio' : 'fin'] = el.value; await guardar(); render(); return; }
