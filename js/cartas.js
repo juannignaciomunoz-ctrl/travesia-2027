@@ -13,7 +13,7 @@ export const MISIONES = {
   montana:   { texto: 'Una caminata larga o una salida a cerro', tipos: ['salida', 'caminata'], beneficio: 'niebla' },
   circuitoO: { texto: 'Un paso del Circuito O: ahorro, equipo o información', tipos: ['pasoO', 'ahorroO'], beneficio: 'fuerzas' },
   estudio:   { texto: 'Leer de tu plan, un curso, Duolingo o una pregunta difícil', tipos: ['aldea', 'curso', 'duolingo', 'reflexion'], beneficio: 'energia' },
-  social:    { texto: 'Un ejercicio social, una decisión de coraje o una conversación', tipos: ['peldano', 'coraje', 'conversacion'], beneficio: 'fuerzas' },
+  social:    { texto: 'Un ejercicio social, una decisión de coraje o una conversación', tipos: ['peldano', 'coraje', 'conversacion', 'encuentro'], beneficio: 'fuerzas' },
   carrera:   { texto: 'Una conversación, un voluntariado o una postulación', tipos: ['conversacion', 'postulacion'], beneficio: 'niebla' },
   trabajo:   { texto: 'Un paso de LinkedIn o una postulación', tipos: ['linkedin', 'postulacion'], beneficio: 'niebla' },
   articulo:  { texto: 'Avanzar el artículo, aunque sea un párrafo', tipos: ['articulo'], beneficio: 'energia' },

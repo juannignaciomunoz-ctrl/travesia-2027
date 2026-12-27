@@ -881,7 +881,8 @@ export function crearEscena({ onCelda }) {
   // ── cámara con arrastre y pellizco ──
   let azimut = 0, zoom = 1;
   const CAM = { fov: 54, polar: 64, dist: 13.5, mira: 3.4, adelante: 3.4 };
-  let mirarZ = null, posAnterior = null;
+  let mirarZ = null, posAnterior = null, panZ = 0;
+  const completa = () => document.body.classList.contains('mapa-completo');
   const foco = new THREE.Vector3();
   let focoListo = false;
   function ajustarCamara() {
@@ -889,11 +890,13 @@ export function crearEscena({ onCelda }) {
     camara.aspect = ancho / alto;
     if (estilo === 'cordillera') {
       // cámara baja: se ve la cordillera, el cielo y las estrellas; el montañista queda en el tercio inferior
-      camara.fov = CAM.fov;
+      camara.fov = camara.aspect > 1.2 ? 38 : CAM.fov; // en horizontal, menos campo vertical (sin deformar la cordillera)
       if (!focoListo) { foco.copy(centro); focoListo = true; }
-      const dist = CAM.dist * zoom, polar = THREE.MathUtils.degToRad(CAM.polar);
+      // al acercar, la cámara baja y queda detrás del hombro del montañista (tercera persona)
+      const cerca = THREE.MathUtils.clamp((1 - zoom) / 0.6, 0, 1);
+      const dist = Math.max(9, CAM.dist * zoom), polar = THREE.MathUtils.degToRad(CAM.polar + cerca * 8);
       camara.position.set(foco.x + Math.sin(azimut) * dist * Math.sin(polar), dist * Math.cos(polar), foco.z + Math.cos(azimut) * dist * Math.sin(polar));
-      camara.lookAt(foco.x, CAM.mira, foco.z);
+      camara.lookAt(foco.x, CAM.mira * (1 - cerca * 0.5), foco.z);
       camara.updateProjectionMatrix();
       colocarSol();
       return;
@@ -914,7 +917,7 @@ export function crearEscena({ onCelda }) {
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
     punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (punteros.size === 1) arrastre = { x: e.clientX, y: e.clientY, az: azimut, movio: false };
+    if (punteros.size === 1) arrastre = { x: e.clientX, y: e.clientY, az: azimut, pan: panZ, movio: false };
     if (punteros.size === 2) { const [a, b] = [...punteros.values()]; distPellizco = Math.hypot(a.x - b.x, a.y - b.y); }
   });
   canvas.addEventListener('pointermove', e => {
@@ -922,13 +925,18 @@ export function crearEscena({ onCelda }) {
     punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (punteros.size === 2) {
       const [a, b] = [...punteros.values()]; const dd = Math.hypot(a.x - b.x, a.y - b.y);
-      if (distPellizco) zoom = THREE.MathUtils.clamp(zoom * distPellizco / dd, 0.65, 1.35);
+      if (distPellizco) zoom = THREE.MathUtils.clamp(zoom * distPellizco / dd, estilo === 'cordillera' ? 0.5 : 0.65, 1.35);
       distPellizco = dd; if (arrastre) arrastre.movio = true; ajustarCamara(); return;
     }
     if (arrastre) {
       const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
       if (Math.abs(dx) > 8 || Math.abs(dy) > 8) arrastre.movio = true;
-      if (arrastre.movio) { azimut = THREE.MathUtils.clamp(arrastre.az - dx * 0.006, -0.7, 0.7); ajustarCamara(); }
+      if (arrastre.movio) {
+        azimut = THREE.MathUtils.clamp(arrastre.az - dx * 0.006, -0.9, 0.9);
+        // en pantalla completa, arrastrar hacia arriba o abajo mira más adelante o atrás en el sendero
+        if (completa() && estilo === 'cordillera') panZ = THREE.MathUtils.clamp(arrastre.pan + dy * 0.035, -4, 12);
+        ajustarCamara();
+      }
     }
   });
   const rayo = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -944,7 +952,6 @@ export function crearEscena({ onCelda }) {
     const hit = rayo.intersectObjects(objetivos, false)[0];
     if (hit?.object.userData.key) {
       const key = hit.object.userData.key, c = celdas.get(key);
-      if (estilo === 'cordillera' && c && c.centro.z < yo.position.z - 5) mirarZ = c.centro.z + 1.5; // acerca la zona lejana para afinar el toque
       onCelda(key);
     }
   });
@@ -953,7 +960,7 @@ export function crearEscena({ onCelda }) {
   // ── actualizar con los datos del juego ──
   function actualizar(d) {
     datos = d;
-    if (d.pos !== posAnterior) { mirarZ = null; posAnterior = d.pos; } // al caminar, la cámara vuelve a seguir al montañista
+    if (d.pos !== posAnterior) { mirarZ = null; panZ = 0; posAnterior = d.pos; } // al caminar, la cámara vuelve a seguir al montañista
     const nuevoEstilo = d.estilo || 'cordillera';
     if (nuevoEstilo !== estilo) { estilo = nuevoEstilo; firmaTablero = ''; momento = null; if (estrellas) { scene.remove(estrellas); estrellas.geometry.dispose(); estrellas = null; } }
     verFps = !!d.verFps;
@@ -1048,9 +1055,12 @@ export function crearEscena({ onCelda }) {
     // la cámara sigue al montañista para que quede en la parte media-alta del lienzo
     const cord = estilo === 'cordillera';
     const zMin = centro.z - (cord ? 7 : 3.2), zMax = centro.z + (cord ? 5.5 : 3.2);
-    const objetivoZ = THREE.MathUtils.clamp(cord && mirarZ !== null ? mirarZ : yo.position.z + (cord ? -CAM.adelante : 1.6), zMin, zMax);
+    const cercaF = cord ? THREE.MathUtils.clamp((1 - zoom) / 0.6, 0, 1) : 0;
+    const apaisado = camara.aspect > 1.2; // en horizontal el montañista queda más arriba en el cuadro
+    const objetivoZ = THREE.MathUtils.clamp(yo.position.z + (cord ? -CAM.adelante * (1 - cercaF * 0.45) * (apaisado ? 0.25 : 1) - panZ : 1.6), zMin - (cord ? 4 : 0), zMax);
+    const objetivoX = centro.x + (yo.position.x - centro.x) * cercaF;
     if (cord) clima.position.set(foco.x - centro.x, 0, foco.z - centro.z);
-    if (Math.abs(foco.z - objetivoZ) > 0.01 || Math.abs(foco.x - centro.x) > 0.01) { foco.x += (centro.x - foco.x) * 0.08; foco.z += (objetivoZ - foco.z) * 0.08; ajustarCamara(); }
+    if (Math.abs(foco.z - objetivoZ) > 0.01 || Math.abs(foco.x - objetivoX) > 0.01) { foco.x += (objetivoX - foco.x) * 0.08; foco.z += (objetivoZ - foco.z) * 0.08; ajustarCamara(); }
     // nubes de niebla, árboles con viento, fragmentos y riesgo
     for (const cel of celdas.values()) {
       if (cel.nubes[0].visible) for (const n of cel.nubes) n.position.y = n.userData.y0 + Math.sin(t * 0.8 + n.userData.fase) * 0.06;
@@ -1118,8 +1128,10 @@ export function crearEscena({ onCelda }) {
     for (const h of [...contenedor.children]) if (h !== canvas) h.remove();
     if (canvas.parentElement !== contenedor) contenedor.appendChild(canvas);
     if (fpsEl) contenedor.appendChild(fpsEl);
-    const ancho = contenedor.clientWidth || 360;
-    const alto = Math.round(Math.min(window.innerHeight * 0.64, ancho * 1.3));
+    const full = completa();
+    canvas.style.touchAction = full ? 'none' : 'pan-y';
+    const ancho = full ? window.innerWidth : contenedor.clientWidth || 360;
+    const alto = full ? window.innerHeight : Math.round(Math.min(window.innerHeight * 0.64, ancho * 1.3));
     renderer.setSize(ancho, alto, false);
     canvas.style.width = '100%'; canvas.style.height = alto + 'px';
     ajustarCamara();
@@ -1129,6 +1141,6 @@ export function crearEscena({ onCelda }) {
   window.addEventListener('resize', () => { if (canvas.isConnected) montar(canvas.parentElement); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pedirCuadro(); });
 
-  if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('debug')) window.__cam = { CAM, capas, rehacer: () => { ajustarCamara(); pedirCuadro(); } };
+  if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('debug')) window.__cam = { CAM, capas, rehacer: () => { ajustarCamara(); pedirCuadro(); }, zoom: v => { zoom = v; ajustarCamara(); pedirCuadro(); } };
   return { canvas, montar, actualizar, efecto };
 }

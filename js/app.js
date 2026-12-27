@@ -724,15 +724,15 @@ function vistaSendero() {
   </div>
   <main class="sendero ${ui.ruta?.length ? 'jugando' : ''}">
     ${ui.ruta?.length ? '' : banners(hoy())}
-    <p class="parte">${criterio() ? estadoCriterio() : ''}${esc(titulo)} · ${esc(textoClima(climaHoy()))}${manana ? ` · 📻 mañana: ${esc({ despejado: 'despejado', viento: 'viento', niebla: 'niebla', tormenta: 'tormenta' }[manana])}` : ''}</p>
-    <div class="lienzo b-${p.bioma.id}">${usar3D() ? '<div id="lienzo3d" class="lienzo3d"><p class="suave centro-txt">Cargando la montaña…</p></div>' : vistaTablero()}${ui.sheet || !E.meta.configurado ? '' : `<div class="sobre-lienzo">${tarjetaReto()}</div>`}</div>
+    <button class="parte compacta" data-a="abrirSheet" data-tipo="queEs" data-clave="criterio">${criterio() ? `💪${x.fuerzas} 💧${x.agua} 🍫${x.comida} · ` : ''}${esc(titulo)} · ${({ despejado: '☀️', viento: '🌬️', niebla: '🌫️', tormenta: '⛈️' })[climaHoy().tipo] || ''}${manana ? ` · 📻 ${({ despejado: '☀️', viento: '🌬️', niebla: '🌫️', tormenta: '⛈️' })[manana]}` : ''} <span class="que-es">ver</span></button>
+    <div class="lienzo b-${p.bioma.id}">${usar3D() ? '<div id="lienzo3d" class="lienzo3d"><p class="suave centro-txt">Cargando la montaña…</p></div>' : vistaTablero()}${ui.sheet || !E.meta.configurado ? '' : `<div class="sobre-lienzo">${ui.completa ? '' : tarjetaReto()}</div>`}${usar3D() ? `<div class="botones-mapa">${ui.completa ? '<button class="btn-mapa" data-a="girarMapa" aria-label="Girar a horizontal o vertical">⟳</button>' : ''}<button class="btn-mapa" data-a="mapaCompleto" aria-label="${ui.completa ? 'Salir de pantalla completa' : 'Ver el mapa en pantalla completa'}">${ui.completa ? '✕' : '⛶'}</button></div>` : ''}</div>
     ${bajo}
   </main>
   <div class="dock">${panel}</div>`;
 }
 
 // ───────────────────────── hoja de registro ─────────────────────────
-const FICHAS_ORDEN = ['fuerza', 'caminata', 'salida', 'aldea', 'duolingo', 'curso', 'postulacion', 'linkedin', 'conversacion', 'articulo', 'circuitoO', 'peldano', 'orden', 'pausa'];
+const FICHAS_ORDEN = ['fuerza', 'caminata', 'salida', 'aldea', 'duolingo', 'curso', 'postulacion', 'linkedin', 'conversacion', 'articulo', 'circuitoO', 'peldano', 'encuentro', 'orden', 'pausa'];
 const cursoVigente = f => (E.cursos || []).some(c => f >= c.inicio && f <= c.fin);
 
 function bloquesAmanezco(d) {
@@ -767,8 +767,9 @@ function ficha(tipo, f) {
   const lleno = !L.puedeAgregar(d, tipo);
   const menu = (E.semanas[L.semanaISO(f).id]?.menu || []).includes(tipo);
   const etiqueta = tipo === 'aldea' && E.perfil.aldeaActual ? `Lectura S${D.PLAN_POR_ID[E.perfil.aldeaActual]?.semana ?? ''}` : fi.corto;
-  return `<button class="ficha ${n ? 'hecha' : ''} ${menu ? 'menu' : ''}" data-a="${def.subflujo ? 'abrirSheet' : 'agregar'}" data-tipo="${tipo}" ${lleno ? 'disabled' : ''} aria-label="${esc(def.nombre)}${n ? `, registrado ${n}` : ''}">
-    <span class="ficha-ic">${fi.icono}</span><span class="ficha-txt">${esc(etiqueta)}</span><span class="ficha-sub">${esc(fi.sub)}</span>
+  const accion = lleno && n ? 'quitarFicha' : def.subflujo ? 'abrirSheet' : 'agregar';
+  return `<button class="ficha ${n ? 'hecha' : ''}" data-a="${accion}" data-tipo="${tipo}" aria-label="${esc(def.nombre)}${n ? `, registrado ${n}. Toca para quitar` : ''}">
+    <span class="ficha-ic">${fi.icono}</span><span class="ficha-txt">${esc(etiqueta)}</span><span class="ficha-sub">${lleno && n ? 'toca para quitar' : esc(fi.sub)}</span>
     ${n ? `<span class="insignia">${def.tope > 1 ? n : '✓'}</span>` : `<span class="mas-destellos">+${def.destellos}⚡</span>`}</button>`;
 }
 
@@ -1664,7 +1665,7 @@ function vistaSheet() {
       falta: ['⛺ Para llegar', 'Cuánta energía necesitas para llegar al campamento de arriba. Es un rango porque la niebla esconde el terreno: lo que ya viste cuenta exacto, lo que no, entre 1 y 3 por casilla. Se vuelve exacto a medida que descubres.'],
       criterio: ['💪 Fuerzas, 💧 agua y 🍫 comida', ''],
     }[s.clave];
-    cuerpo = s.clave === 'criterio' ? `<h3>Tu cuerpo y tu mochila</h3>
+    cuerpo = s.clave === 'criterio' ? `<p class="aviso-suave">${esc(textoClima(climaHoy()))}</p>${criterio() ? estadoCriterio() : ''}<h3>Tu cuerpo y tu mochila</h3>
       <ul class="ayuda">
         <li><span class="ayuda-ic">💪</span><div><strong>Fuerzas (0 a 10)</strong><p>Tu condición física en la expedición. Bajan por golpes de clima, malas noches o por andar sin agua o comida. Con 3 o menos cada paso cuesta 1 ⚡ más. Con 0 te evacúan. <strong>Se recuperan al llegar a un refugio 🏠.</strong></p></div></li>
         <li><span class="ayuda-ic">💧</span><div><strong>Agua (máximo 3)</strong><p><strong>Gratis</strong>: se rellena sola al pasar por un río 🌊 o junto a uno, y en los refugios (botón «Abastecerte»).</p></div></li>
@@ -1760,6 +1761,7 @@ function render() {
   document.body.classList.toggle('zurdo', E.perfil.manoUso === 'izquierda');
   document.documentElement.dataset.tema = E.perfil.tema || 'sistema';
   document.body.classList.toggle('sin-efectos', !!E.perfil.reducirEfectos);
+  document.body.classList.toggle('mapa-completo', !!ui.completa && ui.tab === 'sendero' && !ui.pagina);
   try { localStorage.setItem('travesia-tema', E.perfil.tema || 'sistema'); } catch {}
   document.body.classList.toggle('en-sendero', E.meta.configurado && !ui.reentrada && ui.tab === 'sendero' && !ui.pagina);
   let html;
@@ -2042,6 +2044,28 @@ const A = {
     if (!reducirMovimiento()) el?.classList.add('pulso');
     setTimeout(() => cambiar(registrar), reducirMovimiento() ? 0 : 260);
     toast(`${D.FICHAS[d.tipo].icono} ${L.ACCIONES[d.tipo].nombre} · +${L.ACCIONES[d.tipo].destellos} ⚡`, () => cambiar(() => { const dia = diaMut(f); dia.acciones = dia.acciones.filter(x => x.id !== a.id); if (nuevaAldea) delete E.aldeas[nuevaAldea]; }));
+  },
+  mapaCompleto: () => {
+    ui.completa = !ui.completa;
+    if (ui.completa) document.documentElement.requestFullscreen?.().catch(() => {});
+    else { try { screen.orientation?.unlock?.(); } catch {} if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
+    window.scrollTo(0, 0);
+    render();
+  },
+  girarMapa: async () => {
+    const horizontal = !(screen.orientation?.type || '').startsWith('landscape');
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+      await screen.orientation.lock(horizontal ? 'landscape' : 'portrait');
+    } catch { toast('Tu celular no deja girar desde la app: activa la rotación automática y gira el teléfono.'); }
+  },
+  quitarFicha: d => {
+    const f = fechaRegistro(), dia = diaMut(f);
+    const i = dia.acciones.map(x => x.tipo).lastIndexOf(d.tipo);
+    if (i < 0) return;
+    const quitada = dia.acciones[i];
+    cambiar(() => { dia.acciones.splice(i, 1); });
+    toast(`Quitado: ${L.ACCIONES[d.tipo]?.nombre || d.tipo}`, () => cambiar(() => { diaMut(f).acciones.splice(i, 0, quitada); }));
   },
   quitar: d => cambiar(() => { const dia = diaMut(fechaRegistro()); dia.acciones = dia.acciones.filter(a => a.id !== d.id); }),
 
@@ -2408,6 +2432,7 @@ async function iniciar() {
 }
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && E) render(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ui.completa) { ui.completa = false; try { screen.orientation?.unlock?.(); } catch {} render(); } });
 // Al salir de la app se guarda lo escrito en los campos que se guardan solos (data-campo).
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') document.activeElement?.dispatchEvent?.(new Event('change', { bubbles: true })); });
 
