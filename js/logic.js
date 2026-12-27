@@ -158,6 +158,8 @@ export const ACCIONES = {
   pasoO:        { nombre: 'Paso del O', dim: 'circuitoO', destellos: 1, grupo: 'O', tope: 3 },
   ahorroO:      { nombre: 'Ahorro O', dim: 'circuitoO', destellos: 1, grupo: 'O', tope: 3, subflujo: true },
   peldano:      { nombre: 'Peldaño', dim: 'social', destellos: 3, grupo: 'peldano', tope: 2, subflujo: true },
+  cuaderno:     { nombre: 'Página del cuaderno', dim: 'estudio', destellos: 1, grupo: 'cuaderno', tope: 1 },
+  repaso:       { nombre: 'Sesión de repaso', dim: 'estudio', destellos: 1, grupo: 'repaso', tope: 1 },
   encuentro:    { nombre: 'Encuentro con alguien', dim: 'social', destellos: 1, grupo: 'encuentro', tope: 2 },
   pausa:        { nombre: 'Pausa elegida', dim: null, destellos: 1, grupo: 'pausa', tope: 1 },
   orden:        { nombre: 'Misión de orden (10 min)', dim: null, destellos: 2, grupo: 'orden', tope: 2, subflujo: true },

@@ -7,6 +7,7 @@ import * as C from './contenido.js';
 import * as RT from './retos.js';
 import * as M from './montana.js';
 import * as K from './cartas.js';
+import * as RP from './repaso.js';
 
 const PLAN_EXTRA = Object.fromEntries(C.PLANES_EXTRA.map(p => [p.id, p]));
 const planDe = id => D.PLAN_POR_ID[id] || PLAN_EXTRA[id];
@@ -75,7 +76,7 @@ function tarjetaEstaSemana(enHoja = false, soloEstudio = false) {
       ${filaCurso(curso, proximoCurso)}
       ${filaLibre(3, '🏔️', 'Torres del Paine')}${filaIngles()}
       ${soloEstudio ? '' : filaLinkedin()}
-      ${soloEstudio ? '' : filaAyer()}${soloEstudio ? '' : E.siEntonces.filter(s => s.activo).map(s => `<li><span class="ayuda-ic">🔁</span><div><strong>Si ${esc(s.si)}</strong><p>entonces ${esc(s.entonces)}</p></div></li>`).join('')}
+      ${soloEstudio ? '' : `<li><span class="ayuda-ic">📌</span><div><strong>Para hoy (${D.NOMBRE_DIA[diaSemana(hoy())]})</strong><p>${esc(semanaTipo()[diaSemana(hoy())]?.ancla || '')} · y Duolingo</p></div></li>`}${soloEstudio ? '' : filaAyer()}${soloEstudio ? '' : E.siEntonces.filter(s => s.activo).map(s => `<li><span class="ayuda-ic">🔁</span><div><strong>Si ${esc(s.si)}</strong><p>entonces ${esc(s.entonces)}</p></div></li>`).join('')}
       ${soloEstudio ? '' : `<li><span class="ayuda-ic">🧭</span><div><strong>Foco · ${esc(foco.nombre.toLowerCase())}</strong><p>💼 ${esc(foco.trabajo)}</p><p>⛰️ ${esc(foco.montana)}</p><p>🤝 ${esc(foco.gente)}</p></div></li>`}
     </ul></section>`;
 }
@@ -805,8 +806,10 @@ function vistaRegistro() {
   const esHoy = f === hoy();
   const d = diaDe(f);
   const todas = FICHAS_ORDEN.filter(t => !(t === 'aldea' && E.perfil.temporadaSinLectura) && !(t === 'curso' && !cursoVigente(f)));
-  const mias = fichasPrincipales(f, todas);
-  const resto = todas.filter(t => !mias.includes(t));
+  const tocaTodo = hoyToca(f, todas);
+  const toca = (d.energia && d.energia <= 2) ? tocaTodo.slice(0, 1) : tocaTodo; // con poca energía, solo lo mínimo
+  const mias = fichasPrincipales(f, todas).filter(t => !toca.includes(t)).slice(0, toca.length ? 4 : 5);
+  const resto = todas.filter(t => !mias.includes(t) && !toca.includes(t));
   const verMas = ui.masFichas || resto.some(t => d.acciones.some(a => a.tipo === t || (t === 'circuitoO' && ['pasoO', 'ahorroO'].includes(a.tipo))));
   const conNoche = !esHoy || new Date().getHours() >= 17;
   return `
@@ -815,7 +818,9 @@ function vistaRegistro() {
     <h4 class="paso-titulo">1 · ${esHoy && new Date().getHours() < 14 ? '¿Cómo amaneces?' : '¿Cómo amaneciste?'}</h4>
     ${bloqueAmanezco(f)}
     <h4 class="paso-titulo">2 · ¿Qué hiciste ${esHoy ? 'hoy' : 'ese día'}? <span class="suave">toca lo que hiciste</span></h4>
+    ${toca.length ? `<p class="etiqueta hoy-toca">📌 Para hoy · ${D.NOMBRE_DIA[diaSemana(f)]}: ${esc(semanaTipo()[diaSemana(f)]?.ancla || '')}${d.energia && d.energia <= 2 ? ' · con poca energía, solo lo mínimo o una pausa' : ''}</p><div class="fichas">${toca.map(t => ficha(t, f)).join('')}</div><p class="etiqueta">Tus otras fichas</p>` : ''}
     <div class="fichas">${mias.map(t => ficha(t, f)).join('')}</div>
+    ${esHoy && RP.hayRepaso(E.repaso || [], f) ? '<button class="btn ancho repaso-hoy" data-a="abrirSheet" data-tipo="repaso">🧠 Repaso de hoy · dos ideas en voz alta</button>' : ''}
     ${verMas ? `<div class="fichas">${resto.map(t => ficha(t, f)).join('')}</div>` : `<button class="btn ancho" data-a="masFichas">＋ Más fichas (${resto.length})</button>`}
     <p class="suave">Tus fichas son las del menú de la semana o las que más usas. Cámbialas en Semana › menú.</p>
     <details class="mas-hoy" ${ui.masHoy ? 'open' : ''}><summary data-a="toggleMasHoy">Más: ${conNoche ? 'noche y ' : ''}para mañana</summary>
@@ -968,9 +973,10 @@ function vistaProgreso() {
 // ───────────────────────── Atlas ─────────────────────────
 function vistaAtlas() {
   const seg = ui.segAtlas || 'planes';
-  const cab = `<div class="segmentos tres" role="tablist">
-      ${[['planes', '📚 Planes'], ['pensar', '🧠 Pensar'], ['mirarme', '💭 Mirarme']].map(([k, t]) => `<button role="tab" class="${seg === k ? 'activo' : ''}" data-a="segAtlas" data-v="${k}">${t}</button>`).join('')}
+  const cab = `<div class="segmentos cuatro" role="tablist">
+      ${[['planes', '📚 Planes'], ['cuaderno', '📓 Cuaderno'], ['pensar', '🧠 Pensar'], ['mirarme', '💭 Mirarme']].map(([k, t]) => `<button role="tab" class="${seg === k ? 'activo' : ''}" data-a="segAtlas" data-v="${k}">${t}</button>`).join('')}
     </div>`;
+  if (seg === 'cuaderno') return `<main class="pantalla con-nav">${cab}${vistaCuaderno()}</main>`;
   if (seg === 'pensar') return `<main class="pantalla con-nav">${cab}${vistaPensar()}</main>`;
   if (seg === 'mirarme') return `<main class="pantalla con-nav">${cab}${vistaMirarme()}</main>`;
   return vistaPlanes(cab);
@@ -985,7 +991,7 @@ function datosCielo() {
     id: bid, nombre: b.nombre,
     estrellas: PLANES_TODOS.filter(p => p.bloque === bid).map(p => ({ id: p.id, fecha: E.aldeas[p.id]?.fecha || null, estado: E.perfil.aldeaActual === p.id ? 'actual' : E.aldeas[p.id] ? 'vista' : 'pendiente' })),
   }));
-  return { constelaciones: cons };
+  return { constelaciones: cons, hilos: (E.hilos || []).map(h => [h.a, h.b]) };
 }
 function cielo2D() {
   const d = datosCielo();
@@ -1159,11 +1165,79 @@ const MOMENTOS_PIEZA = {
   ropaLimpia: 'Cuando llega ropa limpia: a la caja abierta sin doblar, el mismo día.',
 };
 
+// ───────────────────────── Etapa 3: estudio (DISENO_JUEGO.md §34) ─────────────────────────
+const diaSemana = f => new Date(f + 'T12:00:00').getDay();
+const semanaTipo = () => E.perfil.semanaTipo || D.SEMANA_TIPO;
+// Fichas que "tocan" ese día según la semana tipo (más Duolingo, que va todos los días).
+function hoyToca(f, todas) {
+  const t = semanaTipo()[diaSemana(f)] || { fichas: [] };
+  let lista = (t.fichas || []).filter(x => todas.includes(x));
+  if ((t.fichas || []).includes('curso') && !todas.includes('curso') && todas.includes('aldea')) lista = ['aldea', ...lista]; // sin curso vigente: lectura
+  return [...new Set([...lista, ...D.DIARIO])].filter(x => todas.includes(x));
+}
+const paginas = () => Object.entries(E.aldeas).filter(([, a]) => a?.cuaderno && (a.cuaderno.idea || a.cuaderno.donde || a.cuaderno.desacuerdo));
+const autorDe = p => (p.texto || '').split(/[,;:«(]/)[0].trim() || p.tema;
+function preguntasSugeridas(p) {
+  return [
+    `¿Cuál es la idea central de «${p.tema}»?`,
+    `¿Dónde ves «${p.tema}» en Chile o en ${p.libre ? 'tu experiencia' : 'la obra de esa semana'}?`,
+    `¿Qué le criticarías a ${autorDe(p)}?`,
+  ];
+}
+function cuadernoDe(id) {
+  const c = E.aldeas[id]?.cuaderno;
+  if (!c) return '<p class="suave">Esta semana aún no tiene página en el cuaderno.</p>';
+  return `<div class="pagina-cuaderno">${c.idea ? `<p><strong>Idea:</strong> ${esc(c.idea)}</p>` : ''}${c.donde ? `<p><strong>Dónde la veo:</strong> ${esc(c.donde)}</p>` : ''}${c.desacuerdo ? `<p><strong>No estoy de acuerdo:</strong> ${esc(c.desacuerdo)}</p>` : ''}${c.fuente ? `<p><strong>Fuente:</strong> ${esc(c.fuente)}</p>` : ''}${c.critico ? `<p><strong>Mejor crítico:</strong> ${esc(c.critico)}</p>` : ''}</div>`;
+}
+const nombreSemana = id => { const p = planDe(id); return p ? `P${p.plan}·S${p.semana} ${p.tema}` : id; };
+
+function vistaCuaderno() {
+  const pags = paginas().sort((a, b) => (b[1].cuaderno.fecha || '').localeCompare(a[1].cuaderno.fecha || ''));
+  const cursos = E.cursos || [];
+  const hilosOk = pags.length >= 3;
+  return `<div class="tarjeta-cab"><h2>📓 Cuaderno</h2></div>
+    <p class="suave">Todo lo que has estudiado en un lugar: páginas, cambios de opinión, conexiones, cursos e inglés. Es la base de tus dos ensayos.</p>
+    <div class="fila2"><button class="btn" data-a="abrirSheet" data-tipo="cambio">🔄 Cambié de opinión</button>
+      <button class="btn" data-a="abrirSheet" data-tipo="hilo">🧵 Conectar dos semanas</button></div>
+    ${hilosOk && !(E.hilos || []).length ? '<p class="suave">Ya tienes 3 páginas: buen momento para buscar qué une dos semanas.</p>' : ''}
+    ${RP.hayRepaso(E.repaso || [], hoy()) ? '<button class="btn primario ancho" data-a="abrirSheet" data-tipo="repaso">🧠 Repaso de hoy</button>' : ''}
+    <h3>✍️ Hacia los ensayos</h3>
+    ${[1, 2].map(n => { const fe = (E.ensayoFicha || {})[n] || {}; return `<details class="tarjeta"><summary>Ficha del ensayo ${n} ${n === 1 ? '(S24: Ymir, Eren y Mikasa)' : '(S22: tu caso chileno)'}</summary>
+      ${n === 2 ? `<label class="mini">Caso chileno<input class="campo" data-campo="ensayo" data-n="${n}" data-k="caso" value="${esc(fe.caso || '')}"></label>` : ''}
+      <label class="mini">Tres autores candidatos<input class="campo" data-campo="ensayo" data-n="${n}" data-k="autores" value="${esc(fe.autores || '')}" placeholder="Se pueden cambiar mientras lees"></label>
+      <label class="mini">Tesis tentativa<textarea class="campo" rows="2" data-campo="ensayo" data-n="${n}" data-k="tesis">${esc(fe.tesis || '')}</textarea></label></details>`; }).join('')}
+    ${Object.entries(BLOQUES_TODOS).filter(([bid]) => /^P[12]-/.test(bid) && PLANES_TODOS.some(p => p.bloque === bid && E.aldeas[p.id]?.cuaderno)).map(([bid, b]) => `<details class="tarjeta"><summary>Cierre de bloque · ${esc(b.nombre)}</summary><p class="pregunta">${esc(b.pregunta)}</p>
+      <textarea class="campo" rows="4" data-campo="cierreBloque" data-b="${bid}" placeholder="Tu respuesta en 3 a 5 líneas (opcional)">${esc((E.cierresBloque || {})[bid] || '')}</textarea></details>`).join('')}
+    <h3>Páginas</h3>
+    ${pags.length ? pags.map(([id, a]) => `<details class="tarjeta"><summary>${esc(nombreSemana(id))} <span class="suave">· ${esc(fmtDia(a.cuaderno.fecha || hoy()))}</span></summary>${cuadernoDe(id)}
+      <button class="enlace" data-a="verAldea" data-id="${id}">Abrir la semana</button></details>`).join('') : '<p class="suave">Abre una semana del Atlas y toca «📓 Escribir la página del cuaderno». Basta una línea por campo.</p>'}
+    ${(E.cambios || []).length ? `<h3>🔄 Cambié de opinión</h3>${[...E.cambios].reverse().map(c => `<section class="tarjeta sello"><p><strong>Antes pensaba:</strong> ${esc(c.antes)}</p><p><strong>Ahora pienso:</strong> ${esc(c.ahora)}</p>${c.porque ? `<p><strong>Por qué:</strong> ${esc(c.porque)}</p>` : ''}<p class="suave">${esc(fmtDia(c.fecha))}${c.aldea ? ` · ${esc(nombreSemana(c.aldea))}` : ''}</p></section>`).join('')}` : ''}
+    ${(E.hilos || []).length ? `<h3>🧵 Conexiones</h3><ul class="lista">${[...E.hilos].reverse().map(h => `<li><span><strong>${esc(nombreSemana(h.a))}</strong> ↔ <strong>${esc(nombreSemana(h.b))}</strong><br>${esc(h.texto)}</span></li>`).join('')}</ul>` : ''}
+    <h3>🎓 Cursos</h3>
+    ${cursos.length ? `<ul class="lista">${cursos.map(c => `<li><span>${esc(c.titulo)} <span class="suave">· ${c.modulos.filter(m => m.hecho).length} de ${c.modulos.length} módulos</span></span></li>`).join('')}</ul>` : '<p class="suave">Sin cursos todavía.</p>'}
+    <button class="enlace" data-a="irMochila" data-p="cursos">Ir a Mochila › Cursos</button>
+    <h3>🦉 Inglés</h3><p>Duolingo nivel ${fmtNivel(nivelIngles())}${ritmoIngles()}</p>
+    <h3>📄 Torpedos para los ensayos</h3>
+    <div class="fila2"><button class="btn" data-a="exportarTorpedo" data-plan="1">Ensayo 1 · plan 1</button><button class="btn" data-a="exportarTorpedo" data-plan="2">Ensayo 2 · ambos planes</button></div>
+    <p class="suave">El torpedo junta tu ficha del ensayo, tus cierres de bloque, tus páginas, conexiones y cambios de opinión. El del ensayo 2 cruza los dos planes, como pide METAS.</p>`;
+}
+
+function vistaSemanaTipo() {
+  const st = semanaTipo();
+  return `<main class="pantalla con-nav">${cabeceraPagina('Semana tipo')}
+    <p class="suave">Anclas por día, no horarios. En «Hoy» verás primero lo que toca ese día. Si no lo haces, no pasa nada: es una guía, no una deuda. Duolingo va todos los días.</p>
+    ${[1, 2, 3, 4, 5, 6, 0].map(n => `<section class="tarjeta"><h3>${D.NOMBRE_DIA[n][0].toUpperCase() + D.NOMBRE_DIA[n].slice(1)}</h3>
+      <p class="suave">${esc(st[n]?.ancla || '')}</p>
+      <div class="chips">${FICHAS_ORDEN.map(t => `<button class="chip ${(st[n]?.fichas || []).includes(t) ? 'activo' : ''}" data-a="semanaTipoFicha" data-n="${n}" data-t="${t}">${D.FICHAS[t].icono} ${esc(D.FICHAS[t].corto)}</button>`).join('')}</div></section>`).join('')}
+    <button class="enlace" data-a="semanaTipoReiniciar">Volver a la semana tipo original</button>
+  </main>`;
+}
+
 // ───────────────────────── Mochila ─────────────────────────
 function vistaMochila() {
   const grupos = [
     ['⛰️ Montaña', [['montana', '⛰️', 'Cerros y preparación'], ['equipo', '🎒', 'Equipo'], ['bitacora', '📓', 'Bitácora y oficio'], ['recuerdos', '🃏', 'Cartas y recuerdos']]],
-    ['🌱 Crecer', [['explorar', '🔎', 'Explorar caminos'], ['cursos', '🎓', 'Cursos'], ['linkedin', '💼', 'LinkedIn'], ['escaleras', '🧗', 'Escaleras'], ['siEntonces', '🔁', 'Si-entonces']]],
+    ['🌱 Crecer', [['explorar', '🔎', 'Explorar caminos'], ['cursos', '🎓', 'Cursos'], ['linkedin', '💼', 'LinkedIn'], ['escaleras', '🧗', 'Escaleras'], ['siEntonces', '🔁', 'Si-entonces'], ['semanaTipo', '📅', 'Semana tipo']]],
     ['📖 Mi historia', [['logros', '🏆', 'Logros'], ['reparaciones', '🩹', 'Reparar']]],
     ['⚙️ Sistema', [['respaldo', '💾', 'Respaldo'], ['ajustes', '⚙️', 'Ajustes'], ['teoria', '🔬', 'Por qué funciona']]],
   ];
@@ -1199,14 +1273,22 @@ function vistaLinkedin() {
 
 function vistaCursos() {
   return `<main class="pantalla con-nav">${cabeceraPagina('Cursos')}
-    <p class="suave">Se muestra el próximo módulo sin terminar, sin fechas obligatorias.</p>
+    <p class="suave">Se muestra el próximo módulo sin terminar, sin fechas obligatorias. La ficha 🎓 aparece en «Hoy» mientras el curso está vigente.</p>
+    <details class="tarjeta"><summary>➕ Agregar un curso propio</summary>
+      <label class="etiqueta" for="ncNombre">Nombre</label><input class="campo" id="ncNombre" placeholder="Ej.: Gestión por resultados">
+      <label class="etiqueta" for="ncEntidad">Entidad (opcional)</label><input class="campo" id="ncEntidad" placeholder="Ej.: CEPAL">
+      <div class="fila2"><label class="mini">Inicio<input class="campo" id="ncInicio" type="date" value="${hoy()}"></label><label class="mini">Término<input class="campo" id="ncFin" type="date" value="${L.sumarDias(hoy(), 90)}"></label></div>
+      <label class="mini">Número de módulos<input class="campo" id="ncModulos" type="number" inputmode="numeric" min="0" max="40" value="6"></label>
+      <button class="btn primario ancho" data-a="crearCurso">Agregar curso</button></details>
     ${(() => { const g = E.cursos.reduce((a, c) => a + (c.costo || 0), 0); return `<section class="tarjeta"><p><strong>💲 Presupuesto: ${fmtPeso(g)} de ${fmtPeso(200000)}</strong> · disponible ${fmtPeso(Math.max(0, 200000 - g))}</p><div class="barra-item"><span style="width:${Math.min(100, Math.round(g / 2000))}%"></span></div></section>`; })()}
-    ${E.cursos.map(c => `<section class="tarjeta"><h3>🎓 ${esc(c.titulo)}</h3><p class="suave">${esc(fmtDia(c.inicio))} – ${esc(fmtDia(c.fin))}</p>
+    ${E.cursos.map(c => `<section class="tarjeta"><h3>🎓 ${esc(c.titulo)}</h3>
+      <div class="fila2"><label class="mini">Inicio<input class="campo" type="date" data-campo="inicioCurso" data-c="${c.id}" value="${c.inicio}"></label><label class="mini">Término<input class="campo" type="date" data-campo="finCurso" data-c="${c.id}" value="${c.fin}"></label></div>
       <label class="etiqueta">Costo pagado</label><input class="campo" type="number" inputmode="numeric" min="0" data-campo="costoCurso" data-c="${c.id}" value="${c.costo || 0}">
       <div class="selector"><button class="btn cuadrado" data-a="modulos" data-c="${c.id}" data-d="-1" aria-label="Menos módulos">−</button>
         <div class="selector-centro"><strong>${c.modulos.length} módulos</strong><span class="suave">${c.modulos.filter(m => m.hecho).length} terminados</span></div>
         <button class="btn cuadrado" data-a="modulos" data-c="${c.id}" data-d="1" aria-label="Más módulos">＋</button></div>
       <ul class="lista">${c.modulos.map(m => `<li><button class="check ${m.hecho ? 'on' : ''}" data-a="marcarModulo" data-c="${c.id}" data-m="${m.id}" aria-pressed="${m.hecho}">${m.hecho ? '✓' : ''}</button><span class="crece">${esc(m.titulo)}</span></li>`).join('')}</ul>
+      <button class="enlace" data-a="quitarCurso" data-c="${c.id}">Quitar este curso</button>
     </section>`).join('')}
   </main>`;
 }
@@ -1631,7 +1713,53 @@ function vistaSheet() {
       <h3>${esc(p.tema)}</h3><p>📖 ${esc(p.texto)}</p><p>${p.libre ? '🎯' : '🎬'} ${esc(p.obra)}${p.libre ? '' : ' <span class="suave">· opcional: basta un capítulo, un resumen o saltarla</span>'}</p><p class="pregunta">${esc(p.preguntaBloque || BLOQUES_TODOS[p.bloque]?.pregunta || '')}</p>
       ${p.fuente ? `<p><a class="enlace-ext" href="${esc(p.fuente)}" target="_blank" rel="noopener">📎 Fuente</a></p>` : ''}
       <button class="btn ${E.aldeas[s.id] ? '' : 'primario'} ancho" data-a="toggleLibre" data-id="${s.id}">${E.aldeas[s.id] ? '↩︎ Marcar como pendiente' : '✓ La hice · +2 ⚡'}</button>
-      ${p.libre ? '' : E.perfil.aldeaActual === s.id ? '<p class="suave">Es tu aldea en curso.</p>' : `<button class="btn ancho" data-a="fijarAldea" data-id="${s.id}">Fijar como aldea en curso</button>`}`;
+      ${p.libre ? '' : E.perfil.aldeaActual === s.id ? '<p class="suave">Es tu aldea en curso.</p>' : `<button class="btn ancho" data-a="fijarAldea" data-id="${s.id}">Fijar como aldea en curso</button>`}
+      <div class="fila2"><button class="btn" data-a="abrirSheet" data-tipo="cuaderno" data-id="${s.id}">📓 ${E.aldeas[s.id]?.cuaderno ? 'Editar la página' : 'Escribir la página del cuaderno'}</button><button class="btn" data-a="abrirSheet" data-tipo="cambio" data-id="${s.id}">🔄 Cambié de opinión</button></div>
+      ${E.aldeas[s.id]?.cuaderno ? cuadernoDe(s.id) : ''}`;
+  } else if (s.tipo === 'cuaderno') {
+    const p = planDe(s.id);
+    const c = E.aldeas[s.id]?.cuaderno || {};
+    const existentes = (E.repaso || []).filter(r => r.aldea === s.id).map(r => r.pregunta);
+    const sug = existentes.length ? existentes : preguntasSugeridas(p).slice(0, 2);
+    cuerpo = `<h3>📓 ${esc(p.tema)}</h3><p class="suave">Unos 5 minutos a la semana; una línea por campo basta. Escribe o dicta con el micrófono del teclado.</p>
+      <label class="etiqueta" for="cIdea">Idea central</label><textarea class="campo" id="cIdea" rows="2">${esc(c.idea || '')}</textarea>
+      <label class="etiqueta" for="cDonde">Dónde la veo (en la obra o en Chile)</label><textarea class="campo" id="cDonde" rows="2">${esc(c.donde || '')}</textarea>
+      <label class="etiqueta" for="cDesac">En qué no estoy de acuerdo</label><textarea class="campo" id="cDesac" rows="2">${esc(c.desacuerdo || '')}</textarea>
+      <details class="notas" ${c.fuente || c.critico ? 'open' : ''}><summary>Para el ensayo (opcional)</summary>
+        <label class="etiqueta" for="cFuente">Cita, escena o fuente</label><input class="campo" id="cFuente" value="${esc(c.fuente || '')}" placeholder="Ej.: cap. 5; escena de Ymir en el camino">
+        <label class="etiqueta" for="cCritico">Mejor crítico (lectura en espejo)</label><input class="campo" id="cCritico" value="${esc(c.critico || '')}" placeholder="¿Quién le respondería mejor a este autor?"></details>
+      <p class="etiqueta">Preguntas para repasar <span class="suave">1 o 2 clave bastan · en voz alta a 1, 3 y 7 días, al mes y a los 3 meses · edítalas o bórralas</span></p>
+      ${[0, 1, 2].map(i => `<input class="campo" id="cP${i}" value="${esc(sug[i] || '')}" ${existentes.length && sug[i] ? 'readonly' : ''} placeholder="Pregunta ${i + 1} (opcional)">`).join('')}
+      <button class="btn primario ancho" data-a="guardarCuaderno" data-id="${s.id}">${E.aldeas[s.id]?.cuaderno ? 'Guardar cambios' : 'Guardar la página · +1 ⚡'}</button>`;
+  } else if (s.tipo === 'repaso') {
+    const it = (E.repaso || []).find(r => r.id === s.cola?.[s.i]);
+    if (!it) {
+      const quedan = RP.hayRepaso(E.repaso || [], hoy());
+      cuerpo = `<h3>🧠 Listo</h3><p>${s.hechas || 0} ${s.hechas === 1 ? 'idea repasada' : 'ideas repasadas'}. Recordar ya es practicar.${s.hechas ? ' +1 ⚡ por la sesión de hoy.' : ''}</p>
+        ${quedan && (s.hechas || 0) < RP.MAX_DIA ? '<button class="btn ancho" data-a="repasoUnaMas">Una más</button>' : ''}
+        <button class="btn primario ancho" data-a="cerrarSheet">Terminar</button>`;
+    } else {
+      cuerpo = `<p class="etiqueta">Repaso de ideas</p><h3 class="pregunta-repaso">${esc(it.pregunta)}</h3>
+        <p class="suave">Respóndela en voz alta, sin mirar. Después compara.</p>
+        ${s.ver ? (it.aldea ? cuadernoDe(it.aldea) : `<div class="pagina-cuaderno"><p><strong>Tu conexión:</strong> ${esc(it.respuesta || '')}</p></div>${it.a ? cuadernoDe(it.a) : ''}${it.b ? cuadernoDe(it.b) : ''}`) + `
+          <div class="fila3"><button class="btn" data-a="marcarRepaso" data-r="completa">✅ Salió completa</button><button class="btn" data-a="marcarRepaso" data-r="costo">🤏 Costó</button><button class="btn" data-a="marcarRepaso" data-r="escapo">🌫️ Se me escapó</button></div>
+          <p class="suave">Completa: se aleja. Costó: vuelve antes. Se me escapó: vuelve mañana.</p><button class="enlace" data-a="jubilarRepaso">Esta pregunta ya no me sirve</button>`
+        : '<button class="btn primario ancho" data-a="verCuadernoRepaso">Ver mi cuaderno</button>'}`;
+    }
+  } else if (s.tipo === 'cambio') {
+    cuerpo = `<h3>🔄 Cambié de opinión</h3><p class="suave">Contra el sesgo de confirmación: anotar cuando una lectura te mueve. Lleva un sello en tu cuaderno.</p>
+      <label class="etiqueta" for="cAntes">Antes pensaba…</label><textarea class="campo" id="cAntes" rows="2"></textarea>
+      <label class="etiqueta" for="cAhora">Ahora pienso…</label><textarea class="campo" id="cAhora" rows="2"></textarea>
+      <label class="etiqueta" for="cPorque">Por qué (opcional)</label><textarea class="campo" id="cPorque" rows="2"></textarea>
+      <button class="btn primario ancho" data-a="guardarCambio" data-id="${s.id || ''}">Guardar con sello</button>`;
+  } else if (s.tipo === 'hilo') {
+    const pags = Object.entries(E.aldeas).filter(([id, v]) => v && planDe(id));
+    cuerpo = `<h3>🧵 Conectar dos semanas</h3><p class="suave">Elige dos semanas con página y escribe en una frase qué las une. Así tu camino en el Observatorio muestra tus ideas conectadas.</p>
+      <p class="etiqueta">Primera semana</p><div class="chips">${pags.map(([id]) => `<button class="chip ${s.a === id ? 'activo' : ''}" data-a="sheetSet" data-k="a" data-v="${id}">${esc(nombreSemana(id))}</button>`).join('')}</div>
+      <p class="etiqueta">Segunda semana</p><div class="chips">${pags.filter(([id]) => id !== s.a).map(([id]) => `<button class="chip ${s.b === id ? 'activo' : ''}" data-a="sheetSet" data-k="b" data-v="${id}">${esc(nombreSemana(id))}</button>`).join('')}</div>
+      <label class="etiqueta" for="hTexto">Qué las une (máximo 280 caracteres)</label><input class="campo" id="hTexto" maxlength="280" placeholder="Ej.: las dos dudan de que la libertad sea solo elegir">
+      ${chips('hRepaso', [['si', '🧠 Volverla pregunta de repaso']], s.hRepaso, true)}
+      <button class="btn primario ancho" data-a="guardarHilo" ${s.a && s.b ? '' : 'disabled'}>Guardar conexión</button>`;
   } else if (s.tipo === 'reto') {
     const x = exp();
     const r = retoActual();
@@ -1768,7 +1896,7 @@ function render() {
   if (!E.meta.configurado) html = vistaOnboarding() + vistaSheet();
   else if (ui.reentrada) html = vistaReentrada() + vistaSheet();
   else {
-    const paginas = { montana: vistaMontana, bitacora: vistaBitacora, explorar: vistaExplorar, equipo: vistaEquipo, linkedin: vistaLinkedin, cursos: vistaCursos, ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
+    const paginas = { semanaTipo: vistaSemanaTipo, montana: vistaMontana, bitacora: vistaBitacora, explorar: vistaExplorar, equipo: vistaEquipo, linkedin: vistaLinkedin, cursos: vistaCursos, ajustes: vistaAjustes, respaldo: vistaRespaldo, logros: vistaLogros, siEntonces: vistaSiEntonces, reparaciones: vistaReparaciones, escaleras: vistaEscaleras, teoria: vistaTeoria, recuerdos: vistaRecuerdos };
     const tabs = { sendero: vistaSendero, semana: vistaSemanaTab, atlas: vistaAtlas, mochila: vistaMochila };
     html = (ui.pagina ? paginas[ui.pagina]() : tabs[ui.tab]()) + nav() + vistaSheet();
   }
@@ -2070,10 +2198,11 @@ const A = {
   quitar: d => cambiar(() => { const dia = diaMut(fechaRegistro()); dia.acciones = dia.acciones.filter(a => a.id !== d.id); }),
 
   abrirSheet: d => {
+    if (d.tipo === 'repaso') { A.abrirRepaso(); return; }
     const conTope = { peldano: 'peldano', ahorroO: 'ahorroO', linkedin: 'linkedin', circuitoO: 'pasoO', duolingo: 'duolingo' }[d.tipo];
     if (conTope && !L.puedeAgregar(diaDe(fechaRegistro()), conTope)) return;
     const vieneDeRegistro = ['registro', 'circuitoO', 'salida'].includes(ui.sheet?.tipo);
-    ui.sheet = { tipo: d.tipo, desde: d.desde, clave: d.clave, escalera: ui.ultimaEscalera || 'club', volverRegistro: vieneDeRegistro };
+    ui.sheet = { tipo: d.tipo, desde: d.desde, clave: d.clave, id: d.id, escalera: ui.ultimaEscalera || 'club', volverRegistro: vieneDeRegistro };
     render();
   },
   cerrarSheet: () => {
@@ -2197,6 +2326,103 @@ const A = {
     toast('🧺 Misión de orden · +2 ⚡. Si una zona cambió de estado, márcala.');
   },
   siEntoncesPieza: () => { ui.prefillEntonces = MOMENTOS_PIEZA[E.pieza.momento] || ''; ui.sheet = null; ui.tab = 'mochila'; ui.pagina = 'siEntonces'; render(); },
+  guardarCuaderno: d => {
+    const f = hoy(), id = d.id;
+    const val = x => document.getElementById(x)?.value.trim() || '';
+    const nuevo = !E.aldeas[id]?.cuaderno;
+    cambiar(() => {
+      E.aldeas[id] ||= { estado: 'visitada', fecha: f, posicionMetros: 0, cuaderno: null, criticos: [] };
+      E.aldeas[id].cuaderno = { idea: val('cIdea'), donde: val('cDonde'), desacuerdo: val('cDesac'), fuente: val('cFuente'), critico: val('cCritico'), fecha: E.aldeas[id].cuaderno?.fecha || f };
+      E.repaso ||= [];
+      const ya = new Set(E.repaso.filter(r => r.aldea === id).map(r => r.pregunta));
+      for (const i of [0, 1, 2]) { const q = val('cP' + i); if (q && !ya.has(q)) E.repaso.push(RP.nueva({ id: L.uuid(), pregunta: q, aldea: id, hoy: f })); }
+      if (nuevo && L.puedeAgregar(diaDe(f), 'cuaderno')) diaMut(f).acciones.push({ id: L.uuid(), tipo: 'cuaderno', datos: { aldea: id } });
+      ui.sheet = null;
+    });
+    const muchas = RP.activas(E.repaso || []) >= 20;
+    toast(muchas ? '📓 Guardada. Tienes varias ideas en repaso: puedes jubilar las que ya no te sirvan desde el repaso.' : nuevo ? '📓 Página guardada · +1 ⚡. Sus preguntas vuelven mañana para repasarlas.' : '📓 Página actualizada.');
+  },
+  abrirRepaso: () => {
+    E.repaso = RP.repartir(E.repaso || [], hoy());
+    ui.sheet = { tipo: 'repaso', cola: RP.colaHoy(E.repaso, hoy()).map(r => r.id), i: 0, ver: false, hechas: 0 };
+    render();
+  },
+  verCuadernoRepaso: () => { ui.sheet.ver = true; render(); },
+  marcarRepaso: d => {
+    const s = ui.sheet, f = hoy();
+    const id = s.cola[s.i];
+    cambiar(() => {
+      E.repaso = E.repaso.map(r => (r.id === id ? RP.marcar(r, d.r, f) : r));
+      s.i++; s.ver = false; s.hechas = (s.hechas || 0) + 1;
+      // +1 ⚡ por la sesión de repaso del día (no por pregunta: «una más» es por curiosidad)
+      if (s.hechas >= Math.min(RP.POR_DIA, s.cola.length) && L.puedeAgregar(diaDe(f), 'repaso')) diaMut(f).acciones.push({ id: L.uuid(), tipo: 'repaso' });
+    });
+  },
+  jubilarRepaso: () => { const s = ui.sheet, id = s.cola[s.i]; cambiar(() => { E.repaso = E.repaso.map(r => (r.id === id ? { ...r, archivada: true } : r)); s.i++; s.ver = false; }); toast('Pregunta jubilada: sigue en tu cuaderno.'); },
+  repasoUnaMas: () => {
+    const s = ui.sheet;
+    const siguiente = RP.pendientes(E.repaso || [], hoy()).find(r => !s.cola.includes(r.id));
+    if (!siguiente) return;
+    s.cola.push(siguiente.id); render();
+  },
+  guardarCambio: d => {
+    const f = hoy(), val = x => document.getElementById(x)?.value.trim() || '';
+    if (!val('cAntes') || !val('cAhora')) { toast('Escribe qué pensabas antes y qué piensas ahora.'); return; }
+    cambiar(() => {
+      (E.cambios ||= []).push({ id: L.uuid(), antes: val('cAntes'), ahora: val('cAhora'), porque: val('cPorque'), aldea: d.id || null, fecha: f });
+      ui.sheet = null;
+    });
+    toast('🔄 Cambio de opinión guardado, con su sello en el cuaderno.');
+  },
+  guardarHilo: () => {
+    const s = ui.sheet, f = hoy();
+    const texto = document.getElementById('hTexto')?.value.trim() || '';
+    if (!texto) { toast('Escribe en una frase qué une las dos semanas.'); return; }
+    cambiar(() => {
+      (E.hilos ||= []).push({ id: L.uuid(), a: s.a, b: s.b, texto, fecha: f });
+      if ((s.hRepaso || []).includes('si')) (E.repaso ||= []).push({ ...RP.nueva({ id: L.uuid(), pregunta: `¿Qué une «${planDe(s.a)?.tema}» con «${planDe(s.b)?.tema}»?`, origen: 'hilo', hoy: f }), respuesta: texto, a: s.a, b: s.b });
+      ui.sheet = null;
+    });
+    toast('🧵 Conexión guardada: ya se ve en tu Observatorio.');
+  },
+  exportarTorpedo: d => {
+    const plan = Number(d.plan);
+    const titulo = plan === 1 ? 'Libertad, voluntad y destino' : 'Poder, territorio y comunidad';
+    const lineas = [`# Torpedo · ensayo ${plan} · ${titulo}`, '', `Exportado el ${hoy()} desde Travesía 2027.`, ''];
+    const fe = (E.ensayoFicha || {})[plan] || {};
+    if (fe.caso || fe.autores || fe.tesis) lineas.push('## Ficha del ensayo', '', ...(fe.caso ? [`- Caso: ${fe.caso}`] : []), ...(fe.autores ? [`- Autores: ${fe.autores}`] : []), ...(fe.tesis ? [`- Tesis tentativa: ${fe.tesis}`] : []), '');
+    const planes = plan === 2 ? ['P1-', 'P2-'] : ['P1-'];
+    for (const [bid, b] of Object.entries(BLOQUES_TODOS).filter(([k]) => planes.some(x => k.startsWith(x)))) {
+      const sem = PLANES_TODOS.filter(p => p.bloque === bid && E.aldeas[p.id]?.cuaderno);
+      if (!sem.length) continue;
+      lineas.push(`## ${b.nombre}`, '', `**Pregunta del bloque:** ${b.pregunta}`, '');
+      if ((E.cierresBloque || {})[bid]) lineas.push(`**Mi cierre:** ${E.cierresBloque[bid]}`, '');
+      for (const p of sem) { const c = E.aldeas[p.id].cuaderno; lineas.push(`### Plan ${p.plan} · semana ${p.semana}: ${p.tema}`, '', `- Idea: ${c.idea}`, `- Dónde la veo: ${c.donde}`, `- No estoy de acuerdo: ${c.desacuerdo}`, ...(c.fuente ? [`- Fuente: ${c.fuente}`] : []), ...(c.critico ? [`- Mejor crítico: ${c.critico}`] : []), ''); }
+    }
+    const delPlan = id => (plan === 2 ? [1, 2] : [1]).includes(planDe(id)?.plan);
+    const hilos = (E.hilos || []).filter(h => delPlan(h.a) || delPlan(h.b));
+    if (hilos.length) { lineas.push('## Conexiones', ''); for (const h of hilos) lineas.push(`- ${nombreSemana(h.a)} ↔ ${nombreSemana(h.b)}: ${h.texto}`); lineas.push(''); }
+    const cambios = (E.cambios || []).filter(c => !c.aldea || delPlan(c.aldea));
+    if (cambios.length) { lineas.push('## Cambié de opinión', ''); for (const c of cambios) lineas.push(`- Antes: ${c.antes} → Ahora: ${c.ahora}${c.porque ? ` (por qué: ${c.porque})` : ''}`); lineas.push(''); }
+    descargar(`torpedo-plan-${plan}-${hoy()}.md`, lineas.join('\n'), 'text/markdown');
+    toast('📄 Torpedo descargado.');
+  },
+  semanaTipoFicha: d => cambiar(() => {
+    const st = (E.perfil.semanaTipo ||= JSON.parse(JSON.stringify(D.SEMANA_TIPO)));
+    const dia = (st[d.n] ||= { ancla: '', fichas: [] });
+    dia.fichas = dia.fichas.includes(d.t) ? dia.fichas.filter(x => x !== d.t) : [...dia.fichas, d.t];
+  }),
+  semanaTipoReiniciar: () => { if (confirm('¿Volver a la semana tipo original?')) cambiar(() => { delete E.perfil.semanaTipo; }); },
+  crearCurso: () => {
+    const val = x => document.getElementById(x)?.value.trim() || '';
+    const titulo = val('ncNombre');
+    if (!titulo) { toast('Escribe el nombre del curso.'); return; }
+    const inicio = val('ncInicio') || hoy(), fin = val('ncFin') || L.sumarDias(inicio, 90);
+    const n = Math.max(0, Math.min(40, Number(val('ncModulos')) || 0));
+    cambiar(() => { E.cursos.push({ id: L.uuid(), titulo: val('ncEntidad') ? `${titulo} (${val('ncEntidad')})` : titulo, inicio, fin, estado: 'enCurso', costo: 0, modulos: Array.from({ length: n }, (_, i) => ({ id: L.uuid(), titulo: `Módulo ${i + 1}`, hecho: false, fecha: null })) }); });
+    toast('🎓 Curso agregado. La ficha 🎓 aparece en «Hoy» mientras esté vigente.');
+  },
+  quitarCurso: d => { if (!confirm('¿Quitar este curso? Se borran sus módulos.')) return; cambiar(() => { E.cursos = E.cursos.filter(c => c.id !== d.c); }); },
   sheetSet: d => { ui.sheet[d.k] = d.v; render(); },
   guardarPeldano: () => {
     const s = ui.sheet;
@@ -2374,6 +2600,9 @@ raiz.addEventListener('change', async e => {
     } catch { toast('El archivo no se pudo leer como respaldo.'); }
     return;
   }
+  if (campo === 'ensayo') { ((E.ensayoFicha ||= {})[el.dataset.n] ||= {})[el.dataset.k] = el.value.trim(); await guardar(); return; }
+  if (campo === 'cierreBloque') { (E.cierresBloque ||= {})[el.dataset.b] = el.value.trim(); await guardar(); return; }
+  if (campo === 'inicioCurso' || campo === 'finCurso') { const c = E.cursos.find(x => x.id === el.dataset.c); if (c && el.value) c[campo === 'inicioCurso' ? 'inicio' : 'fin'] = el.value; await guardar(); render(); return; }
   if (campo === 'costoCurso') { const c = E.cursos.find(x => x.id === el.dataset.c); if (c) c.costo = Math.max(0, Number(el.value) || 0); await guardar(); render(); return; }
   if (campo === 'animoNota') { diaMut(el.dataset.f).animoNota = el.value.trim(); await guardar(); return; }
   const sem = semMut(semanaActualId());
@@ -2397,6 +2626,7 @@ async function migrar() {
   for (const [k, v] of Object.entries({ fuerzas: 10, agua: 0, comida: 0, pasosJornada: 0, bitacora: [], insignias: [], descansoHasta: null, ultimaActividad: null, vivacArmado: null, dia: null })) if (E.expedicion[k] === undefined) E.expedicion[k] = v;
   E.expedicion.ultimoRefugio ||= X.k(...X.INICIO);
   E.expedicion.cartas ||= [];
+  E.repaso ||= []; E.cambios ||= []; E.hilos ||= [];
   // §31.7: la altitud que ya llevabas por cerrar semanas no baja con el progreso único.
   if (!E.perfil.progresoV31) { E.expedicion.metrosHeredados = Object.values(E.semanas || {}).reduce((s, w) => s + L.metrosSemana(w), 0); E.perfil.progresoV31 = true; }
   if (!E.perfil.temaV31) { if (!E.perfil.temaV30 || E.perfil.tema === 'expediente') E.perfil.tema = 'sistema'; E.perfil.temaV30 = true; E.perfil.temaV31 = true; }
