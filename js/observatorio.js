@@ -129,6 +129,16 @@ export function crearObservatorio({ onEstrella, reducir = () => false }) {
       const et = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaTexto(con.nombre, hay ? '#e8eef2' : '#6f8293'), transparent: true, depthWrite: false, opacity: hay ? 0.95 : 0.35 }));
       et.scale.set(16, 3, 1); et.position.copy(centro); grupo.add(et);
     });
+    // conexiones entre semanas (etapa 3): líneas punteadas entre estrellas, aunque estén en constelaciones distintas
+    const porId = new Map(sprites.map(s => [s.userData.id, s.position]));
+    for (const [a, b] of d.hilos || []) {
+      const pa = porId.get(a), pb = porId.get(b);
+      if (!pa || !pb) continue;
+      const curva = new THREE.QuadraticBezierCurve3(pa, pa.clone().add(pb).multiplyScalar(0.5).multiplyScalar(1.06), pb);
+      const g = new THREE.BufferGeometry().setFromPoints(curva.getPoints(24));
+      const l = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0xffe9a8, dashSize: 1.2, gapSize: 0.7, transparent: true, opacity: 0.9 }));
+      l.computeLineDistances(); grupo.add(l);
+    }
     if (yawObj !== null) { yaw = yawObj; }
     pedir();
   }

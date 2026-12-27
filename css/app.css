@@ -799,3 +799,14 @@ body.mapa-completo .fps3d { top: calc(124px + env(safe-area-inset-top)); bottom:
   body.mapa-completo .dock-fila { flex-direction: column; }
   body.mapa-completo .hud { max-width: 60%; }
 }
+
+/* Etapa 3 */
+.segmentos.cuatro { display: grid; grid-template-columns: repeat(4, 1fr); }
+.segmentos.cuatro button { font-size: .8rem; padding-left: 2px; padding-right: 2px; }
+.pagina-cuaderno { background: var(--superficie-2); border-left: 3px solid var(--acento); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.pagina-cuaderno p { margin: 4px 0; }
+.pregunta-repaso { font-size: 1.3rem; line-height: 1.35; margin: 10px 0 14px; }
+.tarjeta.sello { border-left: 4px solid #c9a227; position: relative; }
+.tarjeta.sello::after { content: '🔄'; position: absolute; right: 10px; top: 8px; opacity: .6; }
+.hoy-toca { color: var(--acento); }
+.repaso-hoy { margin-top: 8px; }

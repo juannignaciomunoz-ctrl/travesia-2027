@@ -1491,3 +1491,99 @@ Esta sección reemplaza lo que contradiga a §29.1–29.5.
   - ⟳ intenta girar a horizontal. Si el celular no lo permite, se avisa que active la rotación automática.
   - En horizontal, los botones van al costado y el campo de visión se ajusta.
 - **Nueva ficha 🤝 Encuentro** (social, +1 ⚡, hasta 2 al día): para visitas, juntas o conversar con alguien sin que sea un ejercicio de la escalera. También cumple cartas sociales.
+
+## 34. "Hoy toca", cursos propios y etapa 3: estudio (26-12-2026)
+
+### 34.1 "Hoy toca" (semana tipo)
+- **Por qué:** Juan siente que registra "un menjunje de cosas" sin orden.
+- **Criterio:** su regla 3 descarta horarios minuto a minuto. Se usan **anclas por día**, que son planes si-entonces atados a un contexto: "si es martes a las 18:00, BodBot" (Gollwitzer y Sheeran, 2006). Los hábitos se forman repitiendo en el mismo contexto (Lally et al., 2010).
+- **Semana tipo aprobada por Juan** (Duolingo, todos los días después de almorzar):
+
+  | Día | Ancla | Extra |
+  |---|---|---|
+  | Lunes | Postulación o LinkedIn | Lectura |
+  | Martes | Fuerza 18–20 | Duolingo |
+  | Miércoles | Curso | Encuentro |
+  | Jueves | Fuerza 18–20 | Lectura |
+  | Viernes | Descanso si hay cerro; 10 min de orden | Circuito O |
+  | Sábado | Cerro o caminata con mochila | — |
+  | Domingo | Cerrar la semana y elegir el menú | Pausa |
+
+- **Dónde se ve:**
+  - "Hoy" muestra primero un bloque **Hoy toca** con esas fichas;
+  - "Esta semana" lo resume.
+- **Sin castigo:** no hay deuda, contador ni aviso si no se hace.
+- **Editable:** en Mochila › Semana tipo.
+
+### 34.2 Cursos propios
+- En Mochila › Cursos se puede **agregar un curso propio**: nombre, entidad, fecha de inicio, fecha de término y número de módulos.
+- Se pueden **editar las fechas** de cualquier curso y quitarlo.
+- La ficha 🎓 aparece en "Hoy" cuando el curso está vigente.
+
+### 34.3 Etapa 3: cuaderno, repaso espaciado, cambios de opinión y conexiones
+Se basa en §6.2–§6.6 y en METAS §5: entender la idea, no recitar; repaso mínimo de ideas, no de frases.
+- **Cuaderno, una página por semana del plan** (en la aldea, máximo 3 minutos):
+  - tres campos: idea central, dónde la veo (en la obra o en Chile) y en qué no estoy de acuerdo;
+  - después, 2 o 3 **preguntas de repaso** sugeridas y editables;
+  - +3 ⚡, una por aldea.
+- **Repaso espaciado de ideas** (§6.6):
+  - escalones: 1 → 3 → 7 → 30 días → **asentada**;
+  - "Salió completa" sube un escalón;
+  - "Costó" vuelve a la mitad del último intervalo, con mínimo 1 día;
+  - "Se me escapó" vuelve a 1 día;
+  - cada intento da +1 ⚡, hasta 5 al día.
+  - Hoy muestra **2 preguntas** más "una más", hasta 5.
+  - Si hay más de 6 pendientes, las sobrantes se reparten de a 2 por día, en silencio.
+  - **Nunca se muestra el tamaño de la cola.**
+  - Flujo: pregunta → responder en voz alta sin mirar → "Ver mi cuaderno" → marcar cómo salió.
+- **Cambié de opinión** (contra el sesgo de confirmación):
+  - "antes pensaba / ahora pienso / por qué";
+  - +2 ⚡, uno por semana;
+  - lleva un sello en el cuaderno.
+- **Conexiones (hilos):**
+  - se abren con **3 páginas** escritas, para no pedir conexiones sin material (consejo de la revisión del PC);
+  - unen dos semanas con una frase de hasta 140 caracteres;
+  - se dibujan como líneas en el Observatorio: así "el camino" muestra las ideas conectadas;
+  - un hilo se puede volver pregunta de repaso con 1 toque.
+- **Atlas › 📓 Cuaderno:** historial de estudio en un solo lugar:
+  - páginas;
+  - preguntas (sin mostrar cuántas tocan);
+  - cambios de opinión;
+  - conexiones;
+  - cursos con módulos hechos;
+  - nivel de Duolingo.
+
+  Tiene un botón para **exportar el torpedo** de cada plan en texto, como base para los ensayos (S24 y S22).
+
+### 34.4 Correcciones tras la revisión de Gemini (26-12-2026)
+- **"Para hoy"** reemplaza a "Hoy toca", que tenía tono de deber.
+  - Con energía de 1 o 2 al despertar, solo muestra lo mínimo.
+  - Un miércoles sin curso vigente sugiere lectura.
+  - Gollwitzer y Sheeran y Lally et al. solo respaldan las anclas con señal fija (BodBot martes y jueves a las 18:00; Duolingo después de almorzar). El resto agrupa temas para bajar la fatiga de decisión.
+- **Repaso:**
+  - Se corrigió un error: tras un "Costó", la respuesta completa siguiente repite el intervalo del escalón antes de subir. Antes una pregunta podía asentarse con solo 3 días.
+  - Repaso final a los 90 días.
+  - Prioridad a los escalones bajos.
+  - El reparto respeta un cupo de 2 preguntas por día.
+  - Se pueden jubilar preguntas.
+  - Aviso neutro con 20 o más preguntas activas.
+  - Las preguntas de conexión muestran la frase y ambas páginas.
+- **Economía:**
+  - el repaso da +1 ⚡ por sesión diaria, no por pregunta ("una más" no da ⚡);
+  - la página del cuaderno da +1 ⚡ (la visita ya da +2);
+  - "Cambié de opinión" y las conexiones no dan ⚡: su recompensa es el sello y la línea en el Observatorio.
+- **Conexiones:**
+  - se pueden crear desde el primer día entre semanas recorridas, también las previas;
+  - las 3 páginas solo activan una sugerencia;
+  - hasta 280 caracteres;
+  - en el Observatorio son líneas punteadas, distintas del trazo cronológico.
+- **Cuaderno:**
+  - campos opcionales "cita, escena o fuente" y "mejor crítico" (lectura en espejo);
+  - 2 preguntas sugeridas, no 3;
+  - tiempo realista: unos 5 minutos a la semana.
+- **Hacia los ensayos:**
+  - ficha del ensayo por plan (caso chileno, tres autores y tesis tentativa);
+  - cierre de bloque opcional (3 a 5 líneas);
+  - torpedo del ensayo 1 con el plan 1 y del ensayo 2 cruzando ambos planes.
+- **No aceptado:** sacar Duolingo del Cuaderno. Juan pidió ver en un solo lugar todo lo que estudia, inglés incluido.
+- **Pendiente:** conectar una semana con el caso chileno o con un curso.

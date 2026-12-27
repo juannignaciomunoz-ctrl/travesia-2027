@@ -255,6 +255,8 @@ export const FICHAS = {
   salida: { icono: '⛰️', corto: 'Cerro', sub: 'preparar o anotar salida' },
   orden: { icono: '🧺', corto: 'Orden', sub: 'misión de 10 min' },
   encuentro: { icono: '🤝', corto: 'Encuentro', sub: 'visita, junta o conversar' },
+  cuaderno: { icono: '📓', corto: 'Cuaderno', sub: 'página de la semana' },
+  repaso: { icono: '🧠', corto: 'Repaso', sub: 'idea en voz alta' },
   linkedin: { icono: '💼', corto: 'LinkedIn', sub: 'un paso del perfil' },
   aldea: { icono: '📖', corto: 'Lectura', sub: 'texto u obra del plan' },
   curso: { icono: '🎓', corto: 'Curso', sub: 'avancé un módulo' },
@@ -367,3 +369,17 @@ export const AYUDA = {
     ['💾', 'Respaldo', 'Descarga un archivo con todos tus datos. Hazlo cada 2 semanas.'],
   ] },
 };
+
+// Semana tipo aprobada por Juan (DISENO_JUEGO.md §34.1). Anclas por día, sin horarios rígidos (regla 3).
+// 0 = domingo … 6 = sábado. Duolingo va todos los días, después de almorzar.
+export const SEMANA_TIPO = {
+  1: { ancla: 'Trabajo: una postulación o un paso de LinkedIn', fichas: ['postulacion', 'linkedin', 'aldea'] },
+  2: { ancla: 'Fuerza BodBot 18–20', fichas: ['fuerza'] },
+  3: { ancla: 'Curso: un módulo', fichas: ['curso', 'encuentro'] },
+  4: { ancla: 'Fuerza BodBot 18–20', fichas: ['fuerza', 'aldea'] },
+  5: { ancla: 'Descanso si hay cerro mañana · 10 min de orden', fichas: ['orden', 'circuitoO'] },
+  6: { ancla: 'Cerro o caminata con mochila (90–120 min)', fichas: ['salida', 'caminata'] },
+  0: { ancla: 'Cerrar la semana y elegir el menú', fichas: ['pausa'] },
+};
+export const DIARIO = ['duolingo'];
+export const NOMBRE_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
