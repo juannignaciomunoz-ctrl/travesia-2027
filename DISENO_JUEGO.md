@@ -1474,3 +1474,20 @@ Esta sección reemplaza lo que contradiga a §29.1–29.5.
   - alturas y tamaños varían por casilla, con opacidad baja y acumulativa;
   - el color es el del aire según la hora, no blanco puro;
   - el terreno desconocido ondula bajo la bruma.
+
+## 33. Ajustes tras probarlo en el celular (26-12-2026)
+- **Rendimiento:** Juan midió entre 60 y 90 cuadros por segundo. Sobra margen.
+- **Fichas "preseleccionadas":** el borde naranjo punteado de las fichas del menú semanal parecía una selección. Al tocarlas para "desmarcarlas", Juan las registraba y quedaban bloqueadas.
+  - Se quitó ese borde.
+  - Una ficha ya registrada se quita tocándola de nuevo ("toca para quitar"), con opción de deshacer.
+- **Estado del Sendero:** fuerzas, agua, comida, tramo y clima pasan de una tarjeta grande a una sola línea corta. El detalle, incluido el texto del clima, se abre al tocarla.
+- **Cámara:**
+  - Siempre sigue al montañista desde atrás.
+  - Al acercar, baja y queda detrás del hombro, y también lo sigue de lado.
+  - Se quitó el deslizamiento automático hacia casillas lejanas: ponía la cámara delante del montañista.
+  - El giro horizontal llega hasta ±0,9.
+- **Pantalla completa (⛶):** el mapa ocupa toda la pantalla.
+  - Arrastrar en vertical mira más adelante o atrás en el sendero.
+  - ⟳ intenta girar a horizontal. Si el celular no lo permite, se avisa que active la rotación automática.
+  - En horizontal, los botones van al costado y el campo de visión se ajusta.
+- **Nueva ficha 🤝 Encuentro** (social, +1 ⚡, hasta 2 al día): para visitas, juntas o conversar con alguien sin que sea un ejercicio de la escalera. También cumple cartas sociales.
