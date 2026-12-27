@@ -658,6 +658,7 @@ export function crearEscena({ onCelda }) {
     const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 4), mat(0xdddddd)); asta.position.set(0.32, 0.55, -0.2);
     const bandera = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.12), new THREE.MeshLambertMaterial({ color: activo ? 0x2f8a63 : 0xd0452e, side: THREE.DoubleSide })); bandera.position.set(0.42, 0.74, -0.2); bandera.userData.ondea = true;
     g.add(asta, bandera);
+    ponerHumo(g);
     g.scale.setScalar(1.15);
     return g;
   }
@@ -691,11 +692,160 @@ export function crearEscena({ onCelda }) {
   mochila.position.set(0, 0.52, 0.18);
   const piernas = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.26, 8), mat(0x34495e));
   piernas.position.y = 0.13;
-  for (const m of [cuerpo, cabeza, gorro, mochila, piernas]) { m.castShadow = true; yo.add(m); }
+  for (const m of [cuerpo, cabeza, gorro, mochila]) { m.castShadow = true; yo.add(m); }
   yo.scale.setScalar(1.35);
   scene.add(yo);
   const yoDestino = new THREE.Vector3();
   let yoListo = false;
+  // ══════════ Fase 4: vida (DISENO_JUEGO.md §35.1) ══════════
+  let reducir = false;
+  const reducido = () => reducir || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  // Montañista articulado: piernas y brazos que oscilan desde la cadera y el hombro.
+  function extremidad(largo, grosor, color) {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(grosor, grosor * 0.85, largo, 6), mat(color));
+    m.position.y = -largo / 2; m.castShadow = true;
+    g.add(m);
+    return g;
+  }
+  const piernaI = extremidad(0.28, 0.06, 0x34495e), piernaD = extremidad(0.28, 0.06, 0x34495e);
+  piernaI.position.set(-0.075, 0.28, 0); piernaD.position.set(0.075, 0.28, 0);
+  const brazoI = extremidad(0.3, 0.045, 0xd9452b), brazoD = extremidad(0.3, 0.045, 0xd9452b);
+  brazoI.position.set(-0.2, 0.66, 0); brazoD.position.set(0.2, 0.66, 0);
+  const bota = () => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.14), mat(0x3a2a1e)); b.position.set(0, -0.29, -0.02); return b; };
+  piernaI.add(bota()); piernaD.add(bota());
+  const baston = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 4), mat(0x9aa3a8)); baston.position.set(0, -0.28, -0.05); brazoD.add(baston);
+  function animarMontanista(t, moviendo) {
+    const s = moviendo ? Math.sin(t * 11) : 0;
+    piernaI.rotation.x = s * 0.6; piernaD.rotation.x = -s * 0.6;
+    brazoI.rotation.x = -s * 0.5; brazoD.rotation.x = s * 0.5;
+    brazoI.rotation.z = 0.12; brazoD.rotation.z = -0.12;
+  }
+
+  // Humo del domo: bocanadas suaves que suben y se deshacen.
+  const texHumo = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(235,235,235,0.75)'); gr.addColorStop(1, 'rgba(235,235,235,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+  })();
+  const humos = []; // { grupo, sprites[] }
+  function ponerHumo(grupoDomo) {
+    const chimenea = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.22, 6), mat(0x55595c));
+    chimenea.position.set(-0.18, 0.5, -0.1); grupoDomo.add(chimenea);
+    const sprites = [];
+    for (let i = 0; i < 6; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texHumo, transparent: true, depthWrite: false, opacity: 0 }));
+      sp.userData.fase = i / 6; sp.position.set(-0.18, 0.62, -0.1); grupoDomo.add(sp); sprites.push(sp);
+    }
+    humos.push({ grupo: grupoDomo, sprites });
+  }
+  function animarHumo(t) {
+    for (let k = humos.length - 1; k >= 0; k--) {
+      const h = humos[k];
+      if (!h.grupo.parent) { humos.splice(k, 1); continue; }
+      for (const sp of h.sprites) {
+        const f = (t * 0.18 + sp.userData.fase) % 1;
+        sp.position.set(-0.18 + Math.sin(f * 5 + sp.userData.fase * 9) * 0.05 + f * 0.15, 0.62 + f * 0.9, -0.1);
+        const e = 0.16 + f * 0.55; sp.scale.set(e, e, 1);
+        sp.material.opacity = reducido() || calidad === 0 ? 0 : Math.sin(f * Math.PI) * 0.8;
+      }
+    }
+  }
+
+  // Cóndor: cuerpo oscuro con collar blanco y alas largas con "dedos"; planea en círculos.
+  const condor = (() => {
+    const g = new THREE.Group();
+    const negro = mat(0x1d1d1f), blanco = mat(0xf2f2f2);
+    const cuerpo = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.6, 6), negro); cuerpo.rotation.x = Math.PI / 2; g.add(cuerpo);
+    const collar = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), blanco); collar.position.z = -0.22; g.add(collar);
+    const ala = lado => {
+      const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(lado * 1.1, -0.06); s.lineTo(lado * 1.25, 0.08); s.lineTo(lado * 0.2, 0.16); s.lineTo(0, 0.1);
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshLambertMaterial({ color: 0x232325, side: THREE.DoubleSide }));
+      m.rotation.x = -Math.PI / 2; const piv = new THREE.Group(); piv.add(m); return piv;
+    };
+    const ai = ala(-1), ad = ala(1); g.add(ai, ad);
+    g.userData = { ai, ad };
+    g.scale.setScalar(3);
+    return g;
+  })();
+  function animarCondor(t) {
+    const visible = estilo === 'cordillera' && calidad > 0 && momento && (momento.startsWith('dia') || momento.startsWith('atardecer')) && !reducido();
+    condor.visible = !!visible;
+    if (!visible) return;
+    if (!condor.parent) scene.add(condor);
+    const r = 10, a = t * 0.08;
+    condor.position.set(foco.x + Math.cos(a) * r, 10.5 + Math.sin(t * 0.3) * 0.8, foco.z - 13 + Math.sin(a) * r * 0.5); // alto sobre el valle: se ve desde abajo, como silueta
+    condor.rotation.y = -a + Math.PI; condor.rotation.z = Math.sin(t * 0.5) * 0.25;
+    const aleteo = Math.sin(t * 6) > 0.97 ? Math.sin(t * 30) * 0.3 : 0; // casi siempre planea
+    condor.userData.ai.rotation.z = 0.08 + aleteo; condor.userData.ad.rotation.z = -0.08 - aleteo;
+  }
+
+  // Toma de cámara al llegar a la meta: gira alrededor por unos segundos; se salta tocando.
+  let toma = null;
+  function tomaMeta(key, ms = 2200) {
+    const c = celdas.get(key);
+    if (!c || reducido() || estilo !== 'cordillera') return Promise.resolve();
+    return new Promise(res => {
+      toma = { centro: c.centro.clone(), alto: c.alto, t0: performance.now(), ms, fin: () => { toma = null; ajustarCamara(); res(); } };
+      pedirCuadro();
+    });
+  }
+  function animarToma(ahora) {
+    if (!toma) return false;
+    const f = (ahora - toma.t0) / toma.ms;
+    if (f >= 1) { toma.fin(); return false; }
+    const a = f * 0.8 - 0.4, d = 6 - f * 1.2; // arco suave, sin giro completo
+    camara.position.set(toma.centro.x + Math.sin(a) * d, toma.alto + 2.4 - f * 0.6, toma.centro.z + Math.cos(a) * d);
+    camara.lookAt(toma.centro.x, toma.alto + 0.6, toma.centro.z);
+    return true;
+  }
+
+  // Sonido ambiente sintetizado: viento (ruido grave con ráfagas) y río (ruido filtrado), sin archivos.
+  let audio = null, sonidoOn = false;
+  function crearAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    const ctx = new Ctx();
+    const largo = ctx.sampleRate * 2, buf = ctx.createBuffer(1, largo, ctx.sampleRate), d = buf.getChannelData(0);
+    let ult = 0;
+    for (let i = 0; i < largo; i++) { const blanco = Math.random() * 2 - 1; ult = (ult + 0.02 * blanco) / 1.02; d[i] = ult * 3.5; } // ruido café
+    const fuente = () => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; };
+    const vientoF = ctx.createBiquadFilter(); vientoF.type = 'lowpass'; vientoF.frequency.value = 500;
+    const vientoG = ctx.createGain(); vientoG.gain.value = 0;
+    fuente().connect(vientoF).connect(vientoG).connect(ctx.destination);
+    const rioF = ctx.createBiquadFilter(); rioF.type = 'bandpass'; rioF.frequency.value = 1400; rioF.Q.value = 0.6;
+    const rioG = ctx.createGain(); rioG.gain.value = 0;
+    const blancoBuf = ctx.createBuffer(1, largo, ctx.sampleRate), b = blancoBuf.getChannelData(0);
+    for (let i = 0; i < largo; i++) b[i] = Math.random() * 2 - 1;
+    const sr = ctx.createBufferSource(); sr.buffer = blancoBuf; sr.loop = true; sr.start();
+    sr.connect(rioF).connect(rioG).connect(ctx.destination);
+    return { ctx, vientoG, vientoF, rioG };
+  }
+  function ponerSonido(on) {
+    sonidoOn = on;
+    if (on && !audio) audio = crearAudio();
+    if (!audio) return;
+    if (on && !document.hidden) audio.ctx.resume(); else audio.ctx.suspend();
+  }
+  document.addEventListener('visibilitychange', () => { if (audio) { if (document.hidden || !sonidoOn) audio.ctx.suspend(); else audio.ctx.resume(); } });
+  let ultimoSonido = 0;
+  function actualizarSonido(t) {
+    if (!audio || !sonidoOn || t - ultimoSonido < 0.25) return;
+    ultimoSonido = t;
+    const viento = datos?.clima === 'viento' ? 0.32 : datos?.clima === 'tormenta' ? 0.38 : 0.12;
+    const rafaga = 0.6 + Math.sin(t * 0.4) * 0.25 + Math.sin(t * 1.3) * 0.15;
+    audio.vientoG.gain.setTargetAtTime(viento * rafaga, audio.ctx.currentTime, 0.4);
+    audio.vientoF.frequency.setTargetAtTime(380 + rafaga * 300, audio.ctx.currentTime, 0.5);
+    // río: según la distancia a la casilla de río descubierta más cercana
+    let dmin = 99;
+    const vistas = new Set(datos?.vistas || []);
+    for (const [k, c] of celdas) if (c.terreno === 'rio' && vistas.has(k)) dmin = Math.min(dmin, c.centro.distanceTo(yo.position));
+    audio.rioG.gain.setTargetAtTime(dmin < 6 ? 0.16 * (1 - dmin / 6) : 0, audio.ctx.currentTime, 0.5);
+  }
+
+  yo.add(piernaI, piernaD, brazoI, brazoD);
 
   // ── utilidades ──
   const posCelda = (c, r) => new THREE.Vector3(c * W + (r % 2 ? W / 2 : 0), 0, -r * DY);
@@ -915,6 +1065,8 @@ export function crearEscena({ onCelda }) {
   let arrastre = null, distPellizco = 0;
   canvas.style.touchAction = 'pan-y'; // deslizar vertical baja la página; horizontal gira la cámara
   canvas.addEventListener('pointerdown', e => {
+    if (toma) { toma.fin(); return; } // tocar salta la toma de la meta
+    if (audio && sonidoOn && audio.ctx.state === 'suspended') audio.ctx.resume();
     canvas.setPointerCapture(e.pointerId);
     punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (punteros.size === 1) arrastre = { x: e.clientX, y: e.clientY, az: azimut, pan: panZ, movio: false };
@@ -961,6 +1113,8 @@ export function crearEscena({ onCelda }) {
   function actualizar(d) {
     datos = d;
     if (d.pos !== posAnterior) { mirarZ = null; panZ = 0; posAnterior = d.pos; } // al caminar, la cámara vuelve a seguir al montañista
+    reducir = !!d.reducir;
+    if (!!d.sonido !== sonidoOn) ponerSonido(!!d.sonido);
     const nuevoEstilo = d.estilo || 'cordillera';
     if (nuevoEstilo !== estilo) { estilo = nuevoEstilo; firmaTablero = ''; momento = null; if (estrellas) { scene.remove(estrellas); estrellas.geometry.dispose(); estrellas = null; } }
     verFps = !!d.verFps;
@@ -1045,13 +1199,15 @@ export function crearEscena({ onCelda }) {
   let corriendo = false, t0 = performance.now(), relampago = 0;
   function pedirCuadro() { if (!corriendo && canvas.isConnected) { corriendo = true; requestAnimationFrame(cuadro); } }
   function cuadro(ahora) {
-    if (!canvas.isConnected || document.hidden) { corriendo = false; return; }
+    if (!canvas.isConnected || document.hidden) { corriendo = false; if (audio && audio.ctx.state === 'running') audio.ctx.suspend(); return; }
+    if (audio && sonidoOn && audio.ctx.state === 'suspended' && !document.hidden) audio.ctx.resume();
     const t = (ahora - t0) / 1000;
     // caminar suave hacia el destino
     const dif = yoDestino.clone().sub(yo.position);
     const moviendo = dif.length() > 0.01;
     if (moviendo) { yo.position.add(dif.multiplyScalar(0.16)); yo.rotation.y = Math.atan2(-dif.x, -dif.z) || yo.rotation.y; }
-    cuerpo.position.y = 0.45 + (moviendo ? Math.abs(Math.sin(t * 14)) * 0.05 : Math.sin(t * 2) * 0.01);
+    cuerpo.position.y = 0.45 + (moviendo ? Math.abs(Math.sin(t * 11)) * 0.03 : Math.sin(t * 2) * 0.008);
+    animarMontanista(t, moviendo); animarHumo(t); animarCondor(t); actualizarSonido(t);
     // la cámara sigue al montañista para que quede en la parte media-alta del lienzo
     const cord = estilo === 'cordillera';
     const zMin = centro.z - (cord ? 7 : 3.2), zMax = centro.z + (cord ? 5.5 : 3.2);
@@ -1099,6 +1255,7 @@ export function crearEscena({ onCelda }) {
       if (relampago > 0) { hemi.intensity = 0.7 + relampago * 2; relampago -= 0.08; if (relampago <= 0) hemi.intensity = 0.7; }
     }
     if (estilo === 'cordillera') animarTerreno(t);
+    animarToma(ahora);
     if (estrellas && estilo === 'cordillera') estrellas.material.opacity = 0.75 + Math.sin(t * 0.9) * 0.15;
     renderer.render(scene, camara);
     medir(ahora);
@@ -1142,5 +1299,5 @@ export function crearEscena({ onCelda }) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pedirCuadro(); });
 
   if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('debug')) window.__cam = { CAM, capas, rehacer: () => { ajustarCamara(); pedirCuadro(); }, zoom: v => { zoom = v; ajustarCamara(); pedirCuadro(); } };
-  return { canvas, montar, actualizar, efecto };
+  return { canvas, montar, actualizar, efecto, toma: tomaMeta, sonido: ponerSonido };
 }

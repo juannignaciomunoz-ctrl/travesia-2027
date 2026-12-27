@@ -1587,3 +1587,105 @@ Se basa en §6.2–§6.6 y en METAS §5: entender la idea, no recitar; repaso m�
   - torpedo del ensayo 1 con el plan 1 y del ensayo 2 cruzando ambos planes.
 - **No aceptado:** sacar Duolingo del Cuaderno. Juan pidió ver en un solo lugar todo lo que estudia, inglés incluido.
 - **Pendiente:** conectar una semana con el caso chileno o con un curso.
+
+## 35. Fase 4 visual (vida) y etapa 4: Circuito O completo (26-12-2026)
+
+### 35.1 Fase 4: vida en la escena Cordillera
+- **Montañista articulado:** piernas y brazos que oscilan al caminar y respiración suave en reposo.
+- **Humo** que sube del domo por una chimenea de estufa.
+- **Cóndor** planeando en círculos amplios sobre el valle. Solo de día y al atardecer.
+- **Toma al llegar a la meta:** al llegar al ⛺ o a la 🗻, la cámara gira lento alrededor de la meta por unos 3 segundos antes del resumen del tramo. Se salta tocando la pantalla.
+- **Sonido ambiente:** viento y río sintetizados en el celular (sin archivos de audio), más fuerte cerca de un río que ya descubriste.
+  - Apagado por defecto; se activa en Ajustes.
+  - Se pausa si la app no está visible.
+- Todo se apaga con "Reducir efectos" o con el movimiento reducido del celular.
+
+### 35.2 Etapa 4: página Mochila › Circuito O
+Desarrolla §9.4 (ruta B: fines de febrero de 2028; ensayo general en el sur en marzo de 2027). Los datos son de la temporada 2026-27 y se marcan "verificar": cambian cada temporada.
+- **Hitos con fecha** (sin alertas):
+  - marzo de 2027: ensayo general en el sur;
+  - desde mediados de 2027: atento a la apertura de reservas de la temporada 2027-28, y reservar apenas abra (las de 2026-27 ya estaban abiertas en noviembre de 2026);
+  - enero de 2028: pasajes;
+  - fines de febrero de 2028: el O.
+  - Aviso: la temporada 2026-27 del O va del 1 de noviembre al 31 de marzo, pero Dickson, Los Perros, Serón y Cuernos cierran antes, del 27 al 30 de marzo.
+- **Presupuesto estimado, editable** (CLP, temporada 2026-27):
+
+  | Ítem | Monto estimado | Fuente |
+  |---|---|---|
+  | Vuelo Santiago–Punta Arenas, ida y vuelta | $120.000–160.000 | Ida desde $58.990–80.990 según la fecha en Google Flights, noviembre de 2026 |
+  | Bus Punta Arenas–Puerto Natales, ida y vuelta | $20.000–30.000 | Bus-Sur y Fernández, $9.800–15.000 por tramo |
+  | Bus Natales–Torres del Paine, ida y vuelta | $35.000 | Bus-Sur, temporada 2026-27 |
+  | Minibús Laguna Amarga–Centro de Bienvenida | $5.000 por tramo | |
+  | Entrada al parque | $14.200 | METAS, residentes; pasesparques.cl muestra $48.500 adultos 2+ días; verificar |
+  | Camping Vértice (Dickson, Los Perros, Grey, Paine Grande) | $9.000 por noche, chilenos | Paine Grande ≈ US$13 |
+  | Camping Las Torres (Serón, Francés o Cuernos, Central) | US$50 por noche en temporada alta | No se encontró tarifa en CLP para chilenos; verificar |
+  | Comida 8 días y gas | Estimación propia, editable | El gas se compra en Puerto Natales: no se puede llevar en avión |
+
+- **Ahorro:**
+  - meta editable, que parte del total del presupuesto;
+  - ahorrado = suma de los registros 💰 Ahorro O;
+  - barra de avance (es plata real, no una deuda de juego).
+- **Equipo:** checklist editable con "lo tengo" y costo estimado:
+  - carpa resistente al viento;
+  - saco de dormir con confort cercano a 0 °C;
+  - colchoneta aislante;
+  - cocinilla;
+  - mochila de 50 a 60 L;
+  - chaqueta y pantalón impermeables;
+  - capa térmica y polar;
+  - gorro y guantes;
+  - bastones;
+  - frontal;
+  - botiquín;
+  - bolsas estancas;
+  - protector solar y lentes.
+- **Reservas:** lista con estado (pendiente / reservado):
+  - Serón (Las Torres), Dickson (Vértice), Los Perros (Vértice), Grey (Vértice), Paine Grande (Vértice), Francés o Cuernos (Las Torres), Central (Las Torres);
+  - pase del parque en pasesparques.cl;
+  - registro del O (en 2026-27: app BPSP);
+  - buses.
+  - **Se resuelve el PUNTO A REVISAR de §9.4:** el boletín oficial del parque 2026-27 indica que los campamentos CONAF Torres, Paso e Italiano están cerrados de forma permanente. Los Perros → Grey se hace en un día (15 a 18 km, por el Paso John Gardner, de unos 1.180 a 1.200 m).
+- **Ensayo general de marzo de 2027 (recomendado): Travesía Las Horquetas, Parque Nacional Cerro Castillo (Aysén):**
+  - unos 42 a 57 km en 3 a 5 días, con unos +2.000 m;
+  - campamentos Río Turbio, El Bosque, Porteadores y Neozelandés;
+  - temporada de noviembre a abril; ticket de 3 o más días, $37.750 (verificar);
+  - acceso: vuelo a Balmaceda y Carretera Austral hasta Las Horquetas.
+  - Alternativa: Dientes de Navarino. Es más remoto, con sendero poco marcado, y cierra el 1 de abril; no se recomienda como primer ensayo.
+  - **PUNTO A REVISAR POR JUAN:** confirmar el destino.
+- **Preparación objetiva:** enlace a "¿Estoy listo? Circuito O" (Cerros y preparación, §29.6).
+
+### 35.3 Correcciones tras la revisión de Gemini (26-12-2026)
+- **Ensayo general:** Cerro Castillo (4 a 5 días, más de +2.000 m) era desproporcionado para marzo de 2027. Hoy la salida más exigente de Juan es El Carbón (+683 m). Se reemplaza por:
+  - **Altos de Lircay** (verificado en CONAF y pasesparques.cl): campamento base en el camping Antahuara, 3 días y 2 noches con mochila completa; El Enladrillado (11 km, unas 9 h) y Laguna del Alto (14 km, unas 8 h) en el día, con hora límite de ingreso; bus a Talca y micro rural.
+  - Alternativa: Huerquehue (camping CONAF sin reserva y bus desde Pucón).
+  - Cerro Castillo queda como proyecto posterior.
+- **Reservas y vuelos:** revisar las reservas desde marzo de 2027, cada semana. Comprar los vuelos apenas estén confirmados los campamentos, no en enero de 2028.
+- **Presupuesto:**
+  - nuevas líneas: equipaje en bodega, traslados, comidas en tránsito y seguro (por cotizar);
+  - imprevistos del 15 %;
+  - el equipo faltante se suma aparte;
+  - la entrada se aclara: $14.200 es residente, a verificar; $48.500 es la tarifa adulto general;
+  - BPSP y la Guardería Coirón quedan explicados;
+  - se agrega verificar la hora límite de salida desde Los Perros.
+  - Total base: unos $706.200 más el equipo que falte.
+- **Equipo:** se agrupa en categorías (refugio y sueño, ropa y calzado, cocina y agua, seguridad y documentos) con especificaciones:
+  - carpa con varillas de aluminio;
+  - saco de 0 a −5 °C de confort;
+  - colchoneta con R ≥ 3;
+  - polainas;
+  - bolsa estanca interior;
+  - manta térmica;
+  - batería externa;
+  - copias impresas;
+  - kit de reparación.
+- **Hitos:** sin "vencido" ni ✅ automáticos, son una guía y no plazos. El estado del Circuito O entra en el respaldo JSON como parte del estado.
+- **Fase 4:**
+  - la toma de la meta dura unos 2,2 s, con un arco suave y solo en la meta final;
+  - el sonido se crea al activarlo, se pausa al salir del Sendero o de la app, y tiene un botón 🔇 en el mapa;
+  - el cóndor y el humo se apagan con calidad baja, con "Reducir efectos" y en la escena Clásica;
+  - la chimenea es de estufa cerrada del refugio, no una fogata.
+- **No aceptado (tiene fuente):** sacar Cuernos de la lista de cierre temprano y quitar el precio del minibús. Ambos están respaldados por guías de 2026-27.
+- **PUNTOS A REVISAR POR JUAN:**
+  - destino del ensayo general;
+  - si se puede pernoctar fuera del camping en Altos de Lircay;
+  - la fecha de apertura de las reservas 2027-28.

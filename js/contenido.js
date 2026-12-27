@@ -233,3 +233,53 @@ export const FASES_PIEZA = [
   { id: 'zonas', nombre: 'Recuperar zonas', meta: 'Una zona a la vez, sin vaciar muebles.' },
   { id: 'mantencion', nombre: 'Mantener', meta: 'Lo de hoy a su lugar al sacártelo; 20 min a la semana.' },
 ];
+
+// ───────────────────────── Circuito O, ruta B (DISENO_JUEGO.md §35.2) ─────────────────────────
+// Datos de la temporada 2026-27, consultados el 26-12-2026. Cambian cada temporada: todo se marca «verificar».
+export const CIRCUITO_O = {
+  ruta: 'Ruta B · fines de febrero de 2028',
+  fechaViaje: '2028-02-20',
+  hitos: [
+    { fecha: '2027-03', texto: 'Ensayo general: 3 días y 2 noches con carpa y mochila completa (ver abajo)' },
+    { fecha: '2027-03', texto: 'Desde marzo, revisar cada semana si abrieron las reservas 2027-28 de Vértice y Las Torres, y reservar apenas abran' },
+    { fecha: '2027-07', texto: 'Comprar los vuelos apenas estén confirmados todos los campamentos (antes que en temporada alta sube el precio)' },
+    { fecha: '2027-10', texto: 'Equipo completo y probado con lluvia o viento' },
+    { fecha: '2028-01', texto: 'Pase del parque y registro del O; copias impresas de todo' },
+    { fecha: '2028-02', texto: 'Circuito O' },
+  ],
+  avisos: [
+    'La temporada 2026-27 del O fue del 1 de noviembre al 31 de marzo, pero Dickson, Los Perros, Serón y Cuernos cerraron antes (27 a 30 de marzo).',
+    'Los campamentos CONAF Torres, Paso e Italiano están cerrados de forma permanente (boletín oficial del parque 2026-27): de Los Perros a Grey se cruza el Paso John Gardner en un solo día. Verifica la hora límite de salida desde Los Perros.',
+    'Sin reserva confirmada no se puede entrar a los circuitos. En 2026-27 el O pedía además registro previo en la app Booking Patagonia Safety Passport (BPSP) y registro en la Guardería Coirón: verifica las reglas vigentes de CONAF.',
+  ],
+  presupuesto: [
+    { id: 'vuelo', nombre: 'Vuelo Santiago–Punta Arenas, ida y vuelta', monto: 140000, nota: 'Ida desde $58.990–80.990 según fecha (Google Flights, nov. 2026)' },
+    { id: 'bodega', nombre: 'Equipaje en bodega, ida y vuelta', monto: 60000, nota: 'Bastones, estacas y cocinilla no van en cabina. Estimación: verificar' },
+    { id: 'traslados', nombre: 'Traslados a aeropuertos y terminales', monto: 15000, nota: 'Estimación propia' },
+    { id: 'busPuq', nombre: 'Bus Punta Arenas–Puerto Natales, ida y vuelta', monto: 25000, nota: 'Bus-Sur y Fernández, $9.800–15.000 por tramo' },
+    { id: 'natales', nombre: 'Alojamiento en Puerto Natales (2 noches)', monto: 40000, nota: 'Estimación propia: hostal o camping' },
+    { id: 'comidaCiudad', nombre: 'Comidas en tránsito (2 a 3 días)', monto: 20000, nota: 'Estimación propia' },
+    { id: 'busParque', nombre: 'Bus Natales–Torres del Paine, ida y vuelta', monto: 35000, nota: 'Bus-Sur, temporada 2026-27' },
+    { id: 'minibus', nombre: 'Minibús Laguna Amarga–Centro de Bienvenida (2 tramos)', monto: 10000, nota: '$5.000 por tramo, en efectivo' },
+    { id: 'entrada', nombre: 'Entrada al parque', monto: 14200, nota: 'Tarifa residente según METAS: verificar ($48.500 es la tarifa adulto general en pasesparques.cl)' },
+    { id: 'vertice', nombre: 'Camping Vértice: Dickson, Los Perros, Grey y Paine Grande (4 noches)', monto: 36000, nota: '$9.000 por noche para chilenos, sitio con carpa propia (Paine Grande ≈ US$13). Verificar 2027-28' },
+    { id: 'torres', nombre: 'Camping Las Torres: Serón, Francés o Cuernos y Central (3 noches)', monto: 141000, nota: '≈ US$50 por noche en temporada alta, sitio con carpa propia; los equipados cuestan más. Sin tarifa chilena encontrada: verificar' },
+    { id: 'comida', nombre: 'Comida 8 días y gas', monto: 70000, nota: 'Estimación propia. El gas se compra en Puerto Natales: no se puede volar con él' },
+    { id: 'seguro', nombre: 'Seguro de viaje o rescate', monto: 0, nota: 'Por cotizar: FONASA o Isapre no cubren rescate de montaña ni pérdida de reservas' },
+    { id: 'imprevistos', nombre: 'Imprevistos (15 %)', monto: 90000, nota: 'Por si el clima obliga a esperar un día, cambia un bus o hay que salir antes' },
+  ],
+  equipo: [
+    { cat: 'Refugio y sueño', items: ['Carpa con varillas de aluminio, vientos extra y estacas en V', 'Saco de dormir con confort de 0 °C a −5 °C, en bolsa estanca', 'Colchoneta aislante (R ≥ 3)', 'Kit de reparación: cinta, férula de varilla, parche, cordín'] },
+    { cat: 'Ropa y calzado', items: ['Botas impermeables ya amoldadas', 'Calcetines técnicos y un par seco solo para dormir', 'Polainas para el barro', 'Chaqueta impermeable con costuras selladas', 'Pantalón impermeable', 'Capa térmica, polar y chaqueta de abrigo liviana', 'Pantalón de secado rápido (sin algodón)', 'Gorro, cuello y guantes cortaviento'] },
+    { cat: 'Cocina y agua', items: ['Cocinilla (gas en Puerto Natales)', 'Olla, jarro y cubierto', 'Encendedor y uno de respaldo', 'Botellas para 2 L', 'Pastillas o filtro para el agua'] },
+    { cat: 'Seguridad y documentos', items: ['Mochila de 50 a 60 L con bolsa estanca interior', 'Bastones', 'Frontal y pilas de repuesto', 'Batería externa y mapa sin señal', 'Botiquín para 8 días (ampollas, venda, sales)', 'Manta térmica y silbato', 'Protector solar y lentes', 'Copias impresas de reservas, pase y cédula', 'Bolsa para la basura (no dejar rastro)'] },
+  ],
+  reservas: ['Serón (Las Torres)', 'Dickson (Vértice)', 'Los Perros (Vértice)', 'Grey (Vértice)', 'Paine Grande (Vértice)', 'Francés o Cuernos (Las Torres)', 'Central (Las Torres)', 'Pase del parque (pasesparques.cl)', 'Registro del O (en 2026-27: app BPSP + Guardería Coirón)', 'Vuelos', 'Buses Natales–Torres'],
+  ensayo: {
+    nombre: 'Reserva Nacional Altos de Lircay (Maule) · 3 días y 2 noches',
+    datos: 'Campamento base en el camping Antahuara (CONAF, a 800 m de la administración) con la mochila completa. Día 2: El Enladrillado, 11 km y unas 9 h ida y vuelta hasta una meseta de roca de unos 2.200 m. Día 3: Laguna del Alto, 14 km y unas 8 h. Los senderos largos tienen hora límite de ingreso (11:00 en enero y febrero; 10:00 de marzo a diciembre, de martes a domingo).',
+    acceso: 'Bus Santiago–Talca y micro rural desde el terminal rural de Talca a Vilches. Entrada en pasesparques.cl. Lleva 2 L de agua por persona al Enladrillado (roca expuesta al sol).',
+    fuentes: ['https://www.conaf.cl/parques/reserva-nacional-altos-de-lircay', 'https://www.pasesparques.cl/es/undefined-undefined/reserva-nacional-altos-de-lircay-3441', 'https://www.andeshandbook.org/senderismo/ruta/780/el_enladrillado'],
+    alternativa: 'Alternativa: Parque Nacional Huerquehue (Pucón), camping CONAF de 22 sitios sin reserva y sendero Los Lagos (10,8 km de ida, unos 700 m), bus desde Pucón. Cerro Castillo (Las Horquetas, 4 a 5 días, más de +2.000 m) queda como proyecto posterior, cuando la escalera de cerros lo respalde.',
+  },
+};
